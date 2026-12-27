@@ -70,6 +70,27 @@ public partial class MccTests
     }
 
     /*
+     * Этот тест проверяет, что справочник знает российские коды, которых нет в международном стандарте, и коды переводов.
+     */
+    [Theory(Timeout = TestTimeouts.DATABASE)]
+    [InlineData("3990", "Экосистема Яндекса", "Yandex ecosystem")]
+    [InlineData("3991", "Экосистема Сбера", "Sber ecosystem")]
+    [InlineData("6538", "Перевод с карты", "Transfer from a card")]
+    [InlineData("9390", "Госуслуги", "Gosuslugi public services")]
+    public async Task GetMccs_ContainsCode(string code, string name, string englishName)
+    {
+        // Arrange
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        await using ApiFixture api = await ApiFixture.StartAsync(cancellationToken);
+
+        // Act
+        MccDetails[] mccs = await api.GetAsync<MccDetails[]>("/api/mcc", cancellationToken);
+
+        // Assert
+        Assert.Contains(new MccDetails(code, name, englishName), mccs);
+    }
+
+    /*
      * Этот тест проверяет, что в справочнике нет неверных кодов и пустых названий.
      */
     [Fact(Timeout = TestTimeouts.DATABASE)]
