@@ -23,6 +23,7 @@ public partial class Home : LocalizedComponentBase<WebTexts>, IDisposable
 
     private CancellationTokenSource _loading = new();
     private HomeView _view;
+    private FlowGrouping _grouping;
     private DateOnly _today;
     private BudgetPeriod _period = BudgetPeriod.CurrentMonth;
     private BudgetPeriod _shownPeriod = BudgetPeriod.CurrentMonth;
@@ -74,6 +75,7 @@ public partial class Home : LocalizedComponentBase<WebTexts>, IDisposable
     protected override async Task OnInitializedAsync()
     {
         _view = await ViewStorage.ReadAsync();
+        _grouping = await ViewStorage.ReadGroupingAsync();
 
         await LoadAsync();
     }
@@ -159,6 +161,14 @@ public partial class Home : LocalizedComponentBase<WebTexts>, IDisposable
         _view = view;
 
         await Task.WhenAll(ViewStorage.SaveAsync(view), LoadAsync());
+    }
+
+    // Отчёт содержит суммы по всем признакам, поэтому загружать его заново не нужно.
+    private async Task SelectGroupingAsync(FlowGrouping grouping)
+    {
+        _grouping = grouping;
+
+        await ViewStorage.SaveGroupingAsync(grouping);
     }
 
     private async Task SelectPeriodAsync(BudgetPeriod period)

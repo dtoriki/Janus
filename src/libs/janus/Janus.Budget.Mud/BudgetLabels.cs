@@ -6,7 +6,7 @@ using Microsoft.Extensions.Localization;
 namespace Janus.Budget.Mud;
 
 /*
- * Названия категорий, дат и периодов на языке страницы.
+ * Названия категорий, линий рисунка, дат и периодов на языке страницы.
  */
 internal static class BudgetLabels
 {
@@ -16,6 +16,20 @@ internal static class BudgetLabels
     public static string GetCategory(IStringLocalizer localizer, string? category)
     {
         return category ?? localizer[BudgetMudTexts.NO_CATEGORY];
+    }
+
+    public static string GetLane(IStringLocalizer localizer, FlowLane lane, FlowGrouping grouping, IReadOnlyList<MccDetails> mccs)
+    {
+        return (grouping, lane.IsRest, lane.Key) switch
+        {
+            (FlowGrouping.Mcc, true, _) => localizer[BudgetMudTexts.MCC_REST],
+            (FlowGrouping.Mcc, false, null) => localizer[BudgetMudTexts.NO_MCC],
+            (FlowGrouping.Mcc, false, string code) => MccNames.GetName(mccs, code),
+            (FlowGrouping.Title, true, _) => localizer[BudgetMudTexts.TITLE_REST],
+            (FlowGrouping.Title, false, _) => lane.Key ?? localizer[BudgetMudTexts.NO_TITLE],
+            (_, true, _) => localizer[BudgetMudTexts.CATEGORY_REST],
+            _ => GetCategory(localizer, lane.Key),
+        };
     }
 
     public static string GetOperation(IStringLocalizer localizer, OperationDetails operation)

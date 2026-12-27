@@ -110,8 +110,15 @@ internal sealed class BudgetReader
     {
         var totals = await GetOperations(userId)
             .Where(operation => operation.Date >= from && operation.Date <= to && operation.Kind != OperationKind.Transfer)
-            .GroupBy(operation => new { operation.Kind, Category = (string?)operation.Category!.Name })
-            .Select(group => new { group.Key.Kind, group.Key.Category, Amount = group.Sum(operation => operation.Amount) })
+            .GroupBy(operation => new { operation.Kind, Category = (string?)operation.Category!.Name, operation.Mcc, operation.Title })
+            .Select(group => new
+            {
+                group.Key.Kind,
+                group.Key.Category,
+                group.Key.Mcc,
+                group.Key.Title,
+                Amount = group.Sum(operation => operation.Amount),
+            })
             .ToArrayAsync(cancellationToken)
             .ConfigureAwait(false);
 
@@ -123,7 +130,28 @@ internal sealed class BudgetReader
         {
             return totals
                 .Where(total => total.Kind == kind)
-                .Select(total => new CategoryTotal(total.Category, total.Amount))
+                .GroupBy(total => total.Category)
+                .Select(group => new CategoryTotal(group.Key, group.Sum(total => total.Amount)))
+                .OrderByDescending(total => total.Amount)
+                .ToArray();
+        }
+
+        MccTotal[] SelectMccTotals(OperationKind kind)
+        {
+            return totals
+                .Where(total => total.Kind == kind)
+                .GroupBy(total => total.Mcc)
+                .Select(group => new MccTotal(group.Key, group.Sum(total => total.Amount)))
+                .OrderByDescending(total => total.Amount)
+                .ToArray();
+        }
+
+        TitleTotal[] SelectTitleTotals(OperationKind kind)
+        {
+            return totals
+                .Where(total => total.Kind == kind)
+                .GroupBy(total => total.Title)
+                .Select(group => new TitleTotal(group.Key, group.Sum(total => total.Amount)))
                 .OrderByDescending(total => total.Amount)
                 .ToArray();
         }
@@ -131,6 +159,10 @@ internal sealed class BudgetReader
         return new FlowReport(
             SelectTotals(OperationKind.Income),
             SelectTotals(OperationKind.Expense),
+            SelectMccTotals(OperationKind.Income),
+            SelectMccTotals(OperationKind.Expense),
+            SelectTitleTotals(OperationKind.Income),
+            SelectTitleTotals(OperationKind.Expense),
             await GetTotalBalanceAsync(userId, to, cancellationToken).ConfigureAwait(false),
             firstOperationOn);
     }

@@ -42,6 +42,14 @@ public sealed class BudgetMudTexts
     internal const string CHANGE_ALL = "ChangeAll";
     internal const string CHANGE_CUSTOM = "ChangeCustom";
     internal const string FLOW_TITLE = "FlowTitle";
+    internal const string GROUPING = "Grouping";
+    internal const string GROUPING_CATEGORY = "GroupingCategory";
+    internal const string GROUPING_MCC = "GroupingMcc";
+    internal const string GROUPING_TITLE = "GroupingTitle";
+    internal const string NO_MCC = "NoMcc";
+    internal const string MCC_REST = "MccRest";
+    internal const string NO_TITLE = "NoTitle";
+    internal const string TITLE_REST = "TitleRest";
     internal const string BALANCE_NOW = "BalanceNow";
     internal const string BALANCE_ON = "BalanceOn";
     internal const string MONEY_IN = "MoneyIn";

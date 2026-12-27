@@ -11,6 +11,10 @@
         <p>@BudgetLabels.GetChange(Localizer, Period.Kind, IncomeTotal - ExpenseTotal)</p>
     </div>
 
+    <div class="budget-flow__grouping">
+        <FlowGroupingSwitch Value="Grouping" ValueChanged="GroupingChanged" />
+    </div>
+
     <div class="budget-flow__side budget-flow__side--in">
         <div class="budget-flow__sum">@Localizer[BudgetMudTexts.MONEY_IN]<strong>@MoneyText.Format(IncomeTotal)</strong></div>
         @RenderLanes(_income, BudgetMudTexts.NO_INCOME)
@@ -26,7 +30,8 @@
         @<ul>
             @foreach (FlowLane lane in lanes)
             {
-                <li @key="lane"><span>@(lane.IsRest ? Localizer[BudgetMudTexts.CATEGORY_REST] : BudgetLabels.GetCategory(Localizer, lane.Category))</span><b>@MoneyText.Format(lane.Amount)</b></li>
+                string name = BudgetLabels.GetLane(Localizer, lane, Grouping, Mccs);
+                <li @key="lane"><span title="@name">@name</span><b>@MoneyText.Format(lane.Amount)</b></li>
             }
             @if (lanes.Length == 0)
             {

@@ -123,6 +123,30 @@
   <data name="FlowTitle" xml:space="preserve">
     <value>Money flow for the period</value>
   </data>
+  <data name="Grouping" xml:space="preserve">
+    <value>Group by</value>
+  </data>
+  <data name="GroupingCategory" xml:space="preserve">
+    <value>By category</value>
+  </data>
+  <data name="GroupingMcc" xml:space="preserve">
+    <value>By MCC</value>
+  </data>
+  <data name="NoMcc" xml:space="preserve">
+    <value>No MCC</value>
+  </data>
+  <data name="MccRest" xml:space="preserve">
+    <value>Other MCCs</value>
+  </data>
+  <data name="GroupingTitle" xml:space="preserve">
+    <value>By name</value>
+  </data>
+  <data name="NoTitle" xml:space="preserve">
+    <value>No name</value>
+  </data>
+  <data name="TitleRest" xml:space="preserve">
+    <value>Other names</value>
+  </data>
   <data name="BalanceNow" xml:space="preserve">
     <value>In your accounts now</value>
   </data>

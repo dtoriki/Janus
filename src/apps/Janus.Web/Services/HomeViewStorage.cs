@@ -3,10 +3,11 @@ using Microsoft.JSInterop;
 
 namespace Janus.Web.Services;
 
-// Хранит выбранный вид главной страницы в браузере, как тему и язык.
+// Хранит выбранные вид и группировку главной страницы в браузере, как тему и язык.
 internal sealed class HomeViewStorage
 {
-    private const string STORAGE_KEY = "janus-home-view";
+    private const string VIEW_KEY = "janus-home-view";
+    private const string GROUPING_KEY = "janus-home-grouping";
 
     private readonly IJSRuntime _jsRuntime;
 
@@ -17,26 +18,48 @@ internal sealed class HomeViewStorage
         _jsRuntime = jsRuntime;
     }
 
-    public async Task<HomeView> ReadAsync()
+    public Task<HomeView> ReadAsync()
+    {
+        return ReadAsync(VIEW_KEY, HomeView.Flow);
+    }
+
+    public Task SaveAsync(HomeView view)
+    {
+        return SaveAsync(VIEW_KEY, view);
+    }
+
+    public Task<FlowGrouping> ReadGroupingAsync()
+    {
+        return ReadAsync(GROUPING_KEY, FlowGrouping.Category);
+    }
+
+    public Task SaveGroupingAsync(FlowGrouping grouping)
+    {
+        return SaveAsync(GROUPING_KEY, grouping);
+    }
+
+    private async Task<TValue> ReadAsync<TValue>(string key, TValue defaultValue)
+        where TValue : struct, Enum
     {
         try
         {
-            string? value = await _jsRuntime.InvokeAsync<string?>("localStorage.getItem", STORAGE_KEY);
+            string? text = await _jsRuntime.InvokeAsync<string?>("localStorage.getItem", key);
 
-            return Enum.TryParse(value, ignoreCase: true, out HomeView view) && Enum.IsDefined(view) ? view : HomeView.Flow;
+            return Enum.TryParse(text, ignoreCase: true, out TValue value) && Enum.IsDefined(value) ? value : defaultValue;
         }
         catch (JSException)
         {
             // Браузер запрещает данные сайтов: выбор действует до закрытия страницы.
-            return HomeView.Flow;
+            return defaultValue;
         }
     }
 
-    public async Task SaveAsync(HomeView view)
+    private async Task SaveAsync<TValue>(string key, TValue value)
+        where TValue : struct, Enum
     {
         try
         {
-            await _jsRuntime.InvokeVoidAsync("localStorage.setItem", STORAGE_KEY, view.ToString().ToLowerInvariant());
+            await _jsRuntime.InvokeVoidAsync("localStorage.setItem", key, value.ToString().ToLowerInvariant());
         }
         catch (JSException)
         {

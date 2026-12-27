@@ -6,7 +6,8 @@
  *
  * Тесты покрывают следующие аспекты:
  * 1. Чтение сохранённого вида, пустого и испорченного значения.
- * 2. Работа без доступа к хранилищу браузера.
+ * 2. Чтение и сохранение группировки отдельно от вида.
+ * 3. Работа без доступа к хранилищу браузера.
  */
 
 using Janus.Budget.Mud;
@@ -42,6 +43,46 @@ public partial class HomeViewStorageTests
 
         // Assert
         Assert.Equal(expected, view.ToString());
+    }
+
+    /*
+     * Этот тест проверяет, что непонятное значение заменяется группировкой по категориям.
+     */
+    [Theory(Timeout = TestTimeouts.UNIT)]
+    [InlineData("mcc", "Mcc")]
+    [InlineData("title", "Title")]
+    [InlineData("category", "Category")]
+    [InlineData("7", "Category")]
+    [InlineData(null, "Category")]
+    public async Task ReadGroupingAsync_ReturnsSavedGrouping(string? saved, string expected)
+    {
+        // Arrange
+        Mock<IJSRuntime> jsRuntime = new();
+        jsRuntime.Setup(runtime => runtime.InvokeAsync<string?>("localStorage.getItem", new object?[] { "janus-home-grouping" })).ReturnsAsync(saved);
+        HomeViewStorage storage = new(jsRuntime.Object);
+
+        // Act
+        FlowGrouping grouping = await storage.ReadGroupingAsync();
+
+        // Assert
+        Assert.Equal(expected, grouping.ToString());
+    }
+
+    /*
+     * Этот тест проверяет, что группировка сохраняется под своим ключом и не затирает выбранный вид.
+     */
+    [Fact(Timeout = TestTimeouts.UNIT)]
+    public async Task SaveGroupingAsync_WritesOwnKey()
+    {
+        // Arrange
+        Mock<IJSRuntime> jsRuntime = new();
+        HomeViewStorage storage = new(jsRuntime.Object);
+
+        // Act
+        await storage.SaveGroupingAsync(FlowGrouping.Mcc);
+
+        // Assert
+        Assert.Equal(["janus-home-grouping", "mcc"], (object?[])jsRuntime.Invocations.Single().Arguments[1]);
     }
 
     /*

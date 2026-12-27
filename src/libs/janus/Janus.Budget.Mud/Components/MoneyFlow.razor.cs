@@ -9,11 +9,11 @@ namespace Janus.Budget.Mud.Components;
 /// Вид «Поток»: доходы периода стекаются к кругу с остатком, расходы выходят из него.
 /// </summary>
 /// <remarks>
-/// С каждой стороны показано не больше шести категорий, самые мелкие сложены в одну линию «Другие категории».
+/// С каждой стороны показано не больше шести линий, самые мелкие сложены в одну линию.
 /// </remarks>
 public partial class MoneyFlow : LocalizedComponentBase<BudgetMudTexts>
 {
-    // Записи с массивами равны, только если равны ссылки, поэтому данные создаются один раз на отчёт.
+    // Записи с массивами равны, только если равны ссылки, поэтому данные создаются один раз на отчёт и признак группировки.
     private sealed record FlowDrawing(decimal[] Ins, decimal[] Outs, double Scale);
 
     private const double SCALE = 1.3;
@@ -24,6 +24,7 @@ public partial class MoneyFlow : LocalizedComponentBase<BudgetMudTexts>
     private FlowLane[] _expenses = [];
     private FlowDrawing _drawing = new([], [], SCALE);
     private FlowReport? _shownReport;
+    private FlowGrouping _shownGrouping;
 
     private decimal IncomeTotal => _income.Sum(lane => lane.Amount);
 
@@ -62,6 +63,24 @@ public partial class MoneyFlow : LocalizedComponentBase<BudgetMudTexts>
     public EventCallback<BudgetPeriod> PeriodChanged { get; set; }
 
     /// <summary>
+    /// Возвращает или задаёт признак, по которому сложены доходы и расходы.
+    /// </summary>
+    [Parameter]
+    public FlowGrouping Grouping { get; set; }
+
+    /// <summary>
+    /// Возвращает или задаёт обработчик выбора признака.
+    /// </summary>
+    [Parameter]
+    public EventCallback<FlowGrouping> GroupingChanged { get; set; }
+
+    /// <summary>
+    /// Возвращает или задаёт справочник MCC, чьи названия подписывают линии.
+    /// </summary>
+    [Parameter]
+    public IReadOnlyList<MccDetails> Mccs { get; set; } = [];
+
+    /// <summary>
     /// Возвращает или задаёт сегодняшний день пользователя.
     /// </summary>
     [Parameter]
@@ -78,14 +97,19 @@ public partial class MoneyFlow : LocalizedComponentBase<BudgetMudTexts>
     /// <inheritdoc/>
     protected override void OnParametersSet()
     {
-        if (ReferenceEquals(_shownReport, Report))
+        if (ReferenceEquals(_shownReport, Report) && _shownGrouping == Grouping)
         {
             return;
         }
 
         _shownReport = Report;
-        _income = FlowLanes.Create(Report.Income);
-        _expenses = FlowLanes.Create(Report.Expenses);
+        _shownGrouping = Grouping;
+        (_income, _expenses) = Grouping switch
+        {
+            FlowGrouping.Mcc => (FlowLanes.Create(Report.IncomeByMcc), FlowLanes.Create(Report.ExpensesByMcc)),
+            FlowGrouping.Title => (FlowLanes.Create(Report.IncomeByTitle), FlowLanes.Create(Report.ExpensesByTitle)),
+            _ => (FlowLanes.Create(Report.Income), FlowLanes.Create(Report.Expenses)),
+        };
         _drawing = new FlowDrawing(
             _income.Select(lane => lane.Amount).ToArray(),
             _expenses.Select(lane => lane.Amount).ToArray(),
