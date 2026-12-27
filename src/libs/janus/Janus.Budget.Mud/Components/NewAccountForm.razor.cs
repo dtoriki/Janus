@@ -49,6 +49,12 @@ public partial class NewAccountForm : LocalizedComponentBase<BudgetMudTexts>
     public EventCallback OnComplete { get; set; }
 
     /// <summary>
+    /// Возвращает или задаёт обработчик нажатия на кнопку загрузки выписки.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnImport { get; set; }
+
+    /// <summary>
     /// Инициализирует новый экземпляр класса <see cref="NewAccountForm"/>.
     /// </summary>
     public NewAccountForm()

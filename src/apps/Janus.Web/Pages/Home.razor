@@ -37,7 +37,7 @@ else
             <div class="budget-lists budget-lists--flow">
                 <section id="accounts">
                     <h2>@Localizer[WebTexts.ACCOUNTS]</h2>
-                    <AccountList Accounts="_accounts" OnSelect="EditAccountAsync" OnCreate="CreateAccount" />
+                    <AccountList Accounts="_accounts" OnSelect="EditAccountAsync" OnCreate="CreateAccount" OnImport="OpenImport" />
                 </section>
                 <section id="operations">
                     <h2>@Localizer[WebTexts.LAST_OPERATIONS]</h2>
@@ -55,7 +55,7 @@ else
                 </section>
                 <section id="accounts" class="budget-lists__now">
                     <h2>@Localizer[WebTexts.NOW]</h2>
-                    <AccountList Accounts="_accounts" OnSelect="EditAccountAsync" OnCreate="CreateAccount" />
+                    <AccountList Accounts="_accounts" OnSelect="EditAccountAsync" OnCreate="CreateAccount" OnImport="OpenImport" />
                 </section>
                 <section class="budget-lists__next">
                     <h2>@Localizer[WebTexts.NEXT]</h2>

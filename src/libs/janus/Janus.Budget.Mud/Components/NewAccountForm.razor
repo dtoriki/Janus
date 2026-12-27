@@ -36,6 +36,7 @@
                 <p class="budget-form__error" role="alert">@_failure</p>
             }
             <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary">@Localizer[BudgetMudTexts.CREATE_ACCOUNT]</MudButton>
+            <button type="button" class="budget-link budget-link--bank" @onclick="OnImport"><BankIcon IsDecorative="true" />@Localizer[BudgetMudTexts.IMPORT_TITLE]</button>
             @if (!IsFirst)
             {
                 <button type="button" class="budget-link" @onclick="OnComplete">@Localizer[BudgetMudTexts.CANCEL]</button>

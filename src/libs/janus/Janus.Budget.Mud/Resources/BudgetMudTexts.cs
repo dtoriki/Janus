@@ -102,6 +102,29 @@ public sealed class BudgetMudTexts
     internal const string GO_HOME = "GoHome";
     internal const string ANOTHER_ACCOUNT = "AnotherAccount";
     internal const string NOTHING_YET = "NothingYet";
+    internal const string ALFA_BANK = "AlfaBank";
+    internal const string IMPORT_TITLE = "ImportTitle";
+    internal const string IMPORT_TEXT = "ImportText";
+    internal const string IMPORT_CHOOSE_FILE = "ImportChooseFile";
+    internal const string IMPORT_READING = "ImportReading";
+    internal const string IMPORT_SAVING = "ImportSaving";
+    internal const string IMPORT_TOO_LARGE = "ImportTooLarge";
+    internal const string IMPORT_FILE_FAILED = "ImportFileFailed";
+    internal const string IMPORT_PERIOD = "ImportPeriod";
+    internal const string IMPORT_FOREIGN = "ImportForeign";
+    internal const string IMPORT_TOTALS = "ImportTotals";
+    internal const string IMPORT_TARGET = "ImportTarget";
+    internal const string IMPORT_SKIP = "ImportSkip";
+    internal const string IMPORT_BALANCE_NEW = "ImportBalanceNew";
+    internal const string IMPORT_BALANCE_EXISTING = "ImportBalanceExisting";
+    internal const string IMPORT_MANUAL_HINT = "ImportManualHint";
+    internal const string IMPORT_CATEGORIES = "ImportCategories";
+    internal const string IMPORT_CATEGORIES_HINT = "ImportCategoriesHint";
+    internal const string IMPORT_START = "ImportStart";
+    internal const string IMPORT_ADDED = "ImportAdded";
+    internal const string IMPORT_KNOWN = "ImportKnown";
+    internal const string IMPORT_REMOVED = "ImportRemoved";
+    internal const string IMPORT_ANOTHER = "ImportAnother";
 
     /// <summary>
     /// Инициализирует новый экземпляр класса <see cref="BudgetMudTexts"/>.

@@ -7,4 +7,5 @@ namespace Janus.Budget.Contracts;
 /// <param name="Name">Название.</param>
 /// <param name="OpeningBalance">Остаток до первой операции, в рублях.</param>
 /// <param name="Balance">Остаток на запрошенный день, в рублях.</param>
-public sealed record AccountDetails(Guid Id, string Name, decimal OpeningBalance, decimal Balance);
+/// <param name="Bank">Банк, из выписки которого загружены операции, либо <see langword="null"/>.</param>
+public sealed record AccountDetails(Guid Id, string Name, decimal OpeningBalance, decimal Balance, Bank? Bank = null);

@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Components;
 namespace Janus.Budget.Mud.Components;
 
 /// <summary>
-/// Список счетов с остатками и кнопка нового счёта.
+/// Список счетов с остатками, кнопки нового счёта и загрузки выписки.
 /// </summary>
 public partial class AccountList : LocalizedComponentBase<BudgetMudTexts>
 {
@@ -28,6 +28,12 @@ public partial class AccountList : LocalizedComponentBase<BudgetMudTexts>
     /// </summary>
     [Parameter]
     public EventCallback OnCreate { get; set; }
+
+    /// <summary>
+    /// Возвращает или задаёт обработчик нажатия на кнопку загрузки выписки.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnImport { get; set; }
 
     /// <summary>
     /// Инициализирует новый экземпляр класса <see cref="AccountList"/>.

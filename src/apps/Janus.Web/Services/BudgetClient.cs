@@ -80,6 +80,16 @@ internal sealed class BudgetClient
         return SaveAsync("api/operations", id, request);
     }
 
+    public Task<(StatementPreview? Result, string? Failure)> PreviewStatementAsync(PreviewStatementRequest request)
+    {
+        return PostAsync<PreviewStatementRequest, StatementPreview>("api/statements/alfa-bank/preview", request);
+    }
+
+    public Task<(ImportResult? Result, string? Failure)> ImportStatementAsync(ImportStatementRequest request)
+    {
+        return PostAsync<ImportStatementRequest, ImportResult>("api/statements/alfa-bank", request);
+    }
+
     public Task<string?> DeleteAccountAsync(Guid id)
     {
         return SendAsync(HttpMethod.Delete, $"api/accounts/{id}", null);
@@ -120,11 +130,27 @@ internal sealed class BudgetClient
             : SendAsync(HttpMethod.Put, $"{uri}/{id}", content);
     }
 
+    // Возвращает ответ API либо причину отказа.
+    private async Task<(TResult? Result, string? Failure)> PostAsync<TRequest, TResult>(string uri, TRequest content)
+        where TResult : class
+    {
+        using HttpRequestMessage request = CreateRequest(HttpMethod.Post, uri, JsonContent.Create(content));
+        using HttpResponseMessage response = await _client.SendAsync(request);
+
+        if (response.IsSuccessStatusCode)
+        {
+            TResult result = await response.Content.ReadFromJsonAsync<TResult>()
+                ?? throw new JsonException($"Пустой ответ на запрос {uri}.");
+
+            return (result, null);
+        }
+
+        return (null, await ReadReasonAsync(response) ?? throw new HttpRequestException(null, null, response.StatusCode));
+    }
+
     private async Task<string?> SendAsync(HttpMethod method, string uri, HttpContent? content)
     {
-        using HttpRequestMessage request = new(method, uri) { Content = content };
-        request.Headers.AcceptLanguage.ParseAdd(CultureInfo.CurrentUICulture.Name);
-
+        using HttpRequestMessage request = CreateRequest(method, uri, content);
         using HttpResponseMessage response = await _client.SendAsync(request);
 
         // Удалённая в другой вкладке запись уже отсутствует: этого пользователь и хотел.
@@ -134,6 +160,15 @@ internal sealed class BudgetClient
         }
 
         return await ReadReasonAsync(response) ?? throw new HttpRequestException(null, null, response.StatusCode);
+    }
+
+    // Причину отказа API называет на языке страницы.
+    private static HttpRequestMessage CreateRequest(HttpMethod method, string uri, HttpContent? content)
+    {
+        HttpRequestMessage request = new(method, uri) { Content = content };
+        request.Headers.AcceptLanguage.ParseAdd(CultureInfo.CurrentUICulture.Name);
+
+        return request;
     }
 
     private static async Task<string?> ReadReasonAsync(HttpResponseMessage response)

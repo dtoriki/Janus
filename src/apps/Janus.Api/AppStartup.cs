@@ -50,6 +50,7 @@ public sealed class AppStartup
         services.AddJanusBudgetData(_configuration);
         services.AddScoped<BudgetReader>();
         services.AddScoped<BudgetWriter>();
+        services.AddScoped<StatementImporter>();
 
         ConfigureAuthentication(services, options);
 

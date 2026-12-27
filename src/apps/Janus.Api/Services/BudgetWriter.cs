@@ -41,6 +41,12 @@ internal sealed class BudgetWriter
         return string.IsNullOrWhiteSpace(request.Name) ? ApiTexts.CATEGORY_NAME_REQUIRED : null;
     }
 
+    // Лишние знаки база округлила бы молча, и остаток разошёлся бы с тем, что ввёл пользователь.
+    public static bool IsAmountValid(decimal amount)
+    {
+        return amount <= BudgetLimits.AMOUNT_MAX && decimal.Round(amount, BudgetLimits.AMOUNT_SCALE) == amount;
+    }
+
     public async Task<string?> ValidateAsync(Guid userId, SaveOperationRequest request, CancellationToken cancellationToken)
     {
         if (request.Amount <= 0 || !IsAmountValid(request.Amount))
@@ -278,12 +284,6 @@ internal sealed class BudgetWriter
         return _context.Operations.AnyAsync(
             operation => operation.AccountId == accountId || operation.TargetAccountId == accountId,
             cancellationToken);
-    }
-
-    // Лишние знаки база округлила бы молча, и остаток разошёлся бы с тем, что ввёл пользователь.
-    private static bool IsAmountValid(decimal amount)
-    {
-        return amount <= BudgetLimits.AMOUNT_MAX && decimal.Round(amount, BudgetLimits.AMOUNT_SCALE) == amount;
     }
 
     private static void Apply(AccountEntity account, SaveAccountRequest request)

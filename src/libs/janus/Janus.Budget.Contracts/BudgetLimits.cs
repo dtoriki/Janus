@@ -31,6 +31,11 @@ public static class BudgetLimits
     public const int BALANCE_MAX_DAYS = 366;
 
     /// <summary>
+    /// Наибольший размер файла выписки, в байтах.
+    /// </summary>
+    public const int STATEMENT_MAX_SIZE = 5 * 1024 * 1024;
+
+    /// <summary>
     /// Число знаков после запятой в сумме.
     /// </summary>
     public const int AMOUNT_SCALE = 2;

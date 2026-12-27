@@ -45,4 +45,19 @@
   <data name="PeriodInvalid" xml:space="preserve">
     <value>Период задан неверно.</value>
   </data>
+  <data name="StatementUnreadable" xml:space="preserve">
+    <value>Не удалось прочитать файл. Нужна выписка в формате XLSX.</value>
+  </data>
+  <data name="StatementNotAlfaBank" xml:space="preserve">
+    <value>Это не похоже на выписку Альфа-Банка: в файле нет нужных столбцов.</value>
+  </data>
+  <data name="StatementEmpty" xml:space="preserve">
+    <value>В выписке нет операций в рублях.</value>
+  </data>
+  <data name="StatementRowInvalid" xml:space="preserve">
+    <value>Не удалось разобрать строку {0}. Ничего не загружено.</value>
+  </data>
+  <data name="StatementAccountsInvalid" xml:space="preserve">
+    <value>Выберите для каждого счёта выписки свой счёт.</value>
+  </data>
 </root>

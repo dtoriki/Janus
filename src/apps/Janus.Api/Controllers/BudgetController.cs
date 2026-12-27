@@ -41,9 +41,10 @@ public abstract class BudgetController : ControllerBase
     /// </summary>
     /// <param name="textKey">Ключ текста с причиной.</param>
     /// <param name="statusCode">Код ответа.</param>
+    /// <param name="arguments">Значения для подстановки в текст.</param>
     /// <returns>Ответ API.</returns>
-    protected ObjectResult Refuse(string textKey, int statusCode = StatusCodes.Status400BadRequest)
+    protected ObjectResult Refuse(string textKey, int statusCode = StatusCodes.Status400BadRequest, params object[] arguments)
     {
-        return Problem(_localizer[textKey], statusCode: statusCode);
+        return Problem(_localizer[textKey, arguments], statusCode: statusCode);
     }
 }

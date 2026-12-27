@@ -303,4 +303,73 @@
   <data name="NothingYet" xml:space="preserve">
     <value>Nothing yet</value>
   </data>
+  <data name="AlfaBank" xml:space="preserve">
+    <value>Alfa-Bank</value>
+  </data>
+  <data name="ImportTitle" xml:space="preserve">
+    <value>Import from Alfa-Bank</value>
+  </data>
+  <data name="ImportText" xml:space="preserve">
+    <value>Export the account transactions as XLSX and choose the file. Transactions you already imported won't repeat.</value>
+  </data>
+  <data name="ImportChooseFile" xml:space="preserve">
+    <value>Choose an XLSX file</value>
+  </data>
+  <data name="ImportReading" xml:space="preserve">
+    <value>Reading the statement…</value>
+  </data>
+  <data name="ImportSaving" xml:space="preserve">
+    <value>Saving transactions…</value>
+  </data>
+  <data name="ImportTooLarge" xml:space="preserve">
+    <value>The file is larger than 5 MB. Export a shorter period.</value>
+  </data>
+  <data name="ImportFileFailed" xml:space="preserve">
+    <value>The file can't be read. Choose it again.</value>
+  </data>
+  <data name="ImportPeriod" xml:space="preserve">
+    <value>Transactions from {0} to {1}</value>
+  </data>
+  <data name="ImportForeign" xml:space="preserve">
+    <value>Transactions in other currencies won't be imported: {0}.</value>
+  </data>
+  <data name="ImportTotals" xml:space="preserve">
+    <value>Transactions: {0}. In {1}, out {2}.</value>
+  </data>
+  <data name="ImportTarget" xml:space="preserve">
+    <value>Import to</value>
+  </data>
+  <data name="ImportSkip" xml:space="preserve">
+    <value>Don't import</value>
+  </data>
+  <data name="ImportBalanceNew" xml:space="preserve">
+    <value>Check the balance in the bank app: the statement doesn't include it.</value>
+  </data>
+  <data name="ImportBalanceExisting" xml:space="preserve">
+    <value>Optional. If you enter it, the opening balance changes so that today's balance matches.</value>
+  </data>
+  <data name="ImportManualHint" xml:space="preserve">
+    <value>Transactions you entered by hand aren't matched with the statement and may repeat.</value>
+  </data>
+  <data name="ImportCategories" xml:space="preserve">
+    <value>Use categories from the statement</value>
+  </data>
+  <data name="ImportCategoriesHint" xml:space="preserve">
+    <value>A category you don't have yet will be added to your list. Your own categories of transactions with the same title come first.</value>
+  </data>
+  <data name="ImportStart" xml:space="preserve">
+    <value>Import transactions</value>
+  </data>
+  <data name="ImportAdded" xml:space="preserve">
+    <value>Transactions added: {0}</value>
+  </data>
+  <data name="ImportKnown" xml:space="preserve">
+    <value>Already imported: {0}</value>
+  </data>
+  <data name="ImportRemoved" xml:space="preserve">
+    <value>Removed because the bank cancelled or changed them: {0}</value>
+  </data>
+  <data name="ImportAnother" xml:space="preserve">
+    <value>Import another file</value>
+  </data>
 </root>

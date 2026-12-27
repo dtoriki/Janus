@@ -692,6 +692,112 @@
     margin-right: auto;
 }
 
+/* Загрузка выписки */
+
+.budget-bank {
+    flex: none;
+    border-radius: 22%;
+    vertical-align: -4px;
+}
+
+.budget-row__name .budget-bank {
+    margin-right: 6px;
+}
+
+.budget-link--bank {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.budget-import {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 28px 24px 64px;
+}
+
+.budget-import h1 {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 32px;
+    line-height: 1.2;
+}
+
+.budget-import .budget-link {
+    align-self: flex-start;
+}
+
+.budget-import__result {
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.budget-import__result .budget-form__hint {
+    font-weight: 400;
+}
+
+.budget-import__account {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+    margin: 0;
+    padding: 8px 20px 20px;
+    border: 1px solid var(--janus-line);
+    border-radius: 16px;
+}
+
+.budget-import__account legend {
+    padding: 0 6px;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.budget-import__account legend span {
+    font-weight: 400;
+    color: var(--janus-text-muted);
+}
+
+.budget-file {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 84px;
+    padding: 12px 20px;
+    border: 1px dashed var(--mud-palette-lines-inputs);
+    border-radius: 16px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.budget-file:hover {
+    background: var(--mud-palette-surface);
+}
+
+.budget-file:focus-within {
+    outline: 2px solid var(--janus-text);
+    outline-offset: 2px;
+}
+
+/* Поле занимает всю рамку: файл можно и перетащить. */
+.budget-file input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    cursor: pointer;
+    opacity: 0;
+}
+
+.budget-file[aria-disabled="true"] input {
+    cursor: default;
+}
+
 /* Новый счёт */
 
 .budget-start {
@@ -873,6 +979,14 @@
 
     .budget-title {
         padding: 16px 16px 0;
+        font-size: 26px;
+    }
+
+    .budget-import {
+        padding: 16px 16px 32px;
+    }
+
+    .budget-import h1 {
         font-size: 26px;
     }
 

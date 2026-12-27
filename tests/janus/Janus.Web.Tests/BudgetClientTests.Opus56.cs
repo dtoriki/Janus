@@ -8,6 +8,7 @@
  * 1. Адреса запросов и язык, на котором API называет причину отказа.
  * 2. Результат записи: успех, отказ с причиной и ошибка без причины.
  * 3. Категория по коду MCC: найденная и отсутствующая.
+ * 4. Загрузка выписки: итог или причина отказа.
  */
 
 using System.Globalization;
@@ -58,6 +59,24 @@ public partial class BudgetClientTests
 
         // Assert
         Assert.Equal(expected, category?.Name);
+    }
+
+    /*
+     * Этот тест проверяет, что загрузка выписки возвращает либо итог, либо причину отказа.
+     */
+    [Theory(Timeout = TestTimeouts.UNIT)]
+    [InlineData(HttpStatusCode.OK, """{"addedCount":2,"knownCount":1,"removedCount":0}""", "application/json", 2, null)]
+    [InlineData(HttpStatusCode.BadRequest, """{"detail":"Причина"}""", "application/problem+json", null, "Причина")]
+    public async Task ImportStatementAsync_ReturnsResultOrReason(HttpStatusCode status, string body, string mediaType, int? added, string? failure)
+    {
+        // Arrange
+        BudgetClient client = CreateClient(status, body, mediaType);
+
+        // Act
+        (ImportResult? result, string? reason) = await client.ImportStatementAsync(new ImportStatementRequest());
+
+        // Assert
+        Assert.Equal((added, failure), (result?.AddedCount, reason));
     }
 
     /*

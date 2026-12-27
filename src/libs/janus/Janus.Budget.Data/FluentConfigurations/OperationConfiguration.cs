@@ -13,6 +13,7 @@ namespace Janus.Budget.Data.FluentConfigurations;
 public sealed class OperationConfiguration : EntityBaseImplConfiguration<OperationEntity, Guid>
 {
     private const string TABLE_NAME = "operations";
+    private const int IMPORT_KEY_MAX_LENGTH = 64;
 
     /// <summary>
     /// Инициализирует новый экземпляр класса <see cref="OperationConfiguration"/>.
@@ -48,6 +49,8 @@ public sealed class OperationConfiguration : EntityBaseImplConfiguration<Operati
         builder.Property(operation => operation.CategoryId).HasColumnName("category_id");
         builder.Property(operation => operation.Mcc).HasColumnName("mcc").HasMaxLength(MccCode.LENGTH);
         builder.Property(operation => operation.Title).HasColumnName("title").HasMaxLength(BudgetLimits.OPERATION_TITLE_MAX_LENGTH);
+        builder.Property(operation => operation.ImportKey).HasColumnName("import_key").HasMaxLength(IMPORT_KEY_MAX_LENGTH);
+        builder.Property(operation => operation.IsPending).HasColumnName("is_pending");
 
         // Счёт с операциями удалить нельзя: вместе с ним изменилась бы история.
         builder.HasOne<AccountEntity>().WithMany().HasForeignKey(operation => operation.AccountId).OnDelete(DeleteBehavior.Restrict);
@@ -64,5 +67,8 @@ public sealed class OperationConfiguration : EntityBaseImplConfiguration<Operati
 
         builder.HasKey(operation => operation.Id);
         builder.HasIndex(operation => new { operation.UserId, operation.Date });
+
+        // Одна и та же операция из двух выписок не должна попасть в базу дважды.
+        builder.HasIndex(operation => new { operation.UserId, operation.ImportKey }).IsUnique();
     }
 }
