@@ -8,7 +8,8 @@
  * 1. Остаток счёта учитывает доходы, расходы и обе стороны перевода.
  * 2. Плановый платёж входит в остаток только с наступлением его даты.
  * 3. Отчёт о движении денег складывает категории и не считает переводы.
- * 4. Остатки по дням, порядок и число операций.
+ * 4. Отчёт о движении денег складывает операции с одним названием.
+ * 5. Остатки по дням, порядок и число операций.
  */
 
 using System.Globalization;
@@ -60,6 +61,28 @@ public partial class BudgetReportsTests
         Assert.Equal(
             "Зарплата=500|Продукты=150,Кафе=50|1300|2026-12-20",
             string.Join('|', Format(report.Income), Format(report.Expenses), Format(report.ClosingBalance), report.FirstOperationOn?.ToString("yyyy-MM-dd")));
+    }
+
+    /*
+     * Этот тест проверяет суммы по названиям: категории и MCC на них не влияют, операция без названия остаётся отдельной.
+     */
+    [Fact(Timeout = TestTimeouts.DATABASE)]
+    public async Task GetFlow_ReturnsTitleTotals_AcrossCategoriesAndMccs()
+    {
+        // Arrange
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        await using ApiFixture api = await ApiFixture.StartAsync(cancellationToken);
+        Guid card = await api.CreateAccountAsync("Карта", 1000m, cancellationToken);
+        SaveOperationRequest operation = new() { Kind = OperationKind.Expense, Date = _today, Amount = 40m, AccountId = card, Title = "Самокат" };
+        await api.CreateOperationAsync(operation with { Category = "Продукты" }, cancellationToken);
+        await api.CreateOperationAsync(operation with { Mcc = "5411" }, cancellationToken);
+        await api.CreateOperationAsync(operation with { Title = null }, cancellationToken);
+
+        // Act
+        FlowReport report = await api.GetAsync<FlowReport>("/api/reports/flow?from=2026-12-01&to=2026-12-20", cancellationToken);
+
+        // Assert
+        Assert.Equal([new TitleTotal("Самокат", 80m), new TitleTotal(null, 40m)], report.ExpensesByTitle);
     }
 
     /*

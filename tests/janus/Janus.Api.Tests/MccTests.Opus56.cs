@@ -7,7 +7,8 @@
  * Тесты покрывают следующие аспекты:
  * 1. Код из четырёх цифр принимается, остальные значения и код у перевода отклоняются.
  * 2. Справочник одинаков для всех и содержит правильные коды с названиями.
- * 3. По коду находится категория последней операции того же вида и того же пользователя.
+ * 3. Отчёт о движении денег складывает операции с одним кодом, даже если их категории разные.
+ * 4. По коду находится категория последней операции того же вида и того же пользователя.
  */
 
 using System.Net;
@@ -107,6 +108,47 @@ public partial class MccTests
         Assert.DoesNotContain(mccs, mcc => !MccCode.IsValid(mcc.Code)
             || string.IsNullOrWhiteSpace(mcc.Name)
             || string.IsNullOrWhiteSpace(mcc.EnglishName));
+    }
+
+    /*
+     * Этот тест проверяет суммы по MCC: две категории с одним кодом складываются, операция без кода остаётся отдельной.
+     */
+    [Fact(Timeout = TestTimeouts.DATABASE)]
+    public async Task GetFlow_ReturnsMccTotals_AcrossCategories()
+    {
+        // Arrange
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        await using ApiFixture api = await ApiFixture.StartAsync(cancellationToken);
+        Guid accountId = await api.CreateAccountAsync("Карта", 0m, cancellationToken);
+        await api.CreateOperationAsync(CreateOperation(accountId, OperationKind.Expense, "Продукты", MCC), cancellationToken);
+        await api.CreateOperationAsync(CreateOperation(accountId, OperationKind.Expense, "Дом", MCC), cancellationToken);
+        await api.CreateOperationAsync(CreateOperation(accountId, OperationKind.Expense, "Дом", null), cancellationToken);
+
+        // Act
+        FlowReport report = await api.GetAsync<FlowReport>("/api/reports/flow?from=2026-12-01&to=2026-12-31", cancellationToken);
+
+        // Assert
+        Assert.Equal([new MccTotal(MCC, 10m), new MccTotal(null, 5m)], report.ExpensesByMcc);
+    }
+
+    /*
+     * Этот тест проверяет, что категории складываются без учёта MCC: у одной категории могут быть разные коды.
+     */
+    [Fact(Timeout = TestTimeouts.DATABASE)]
+    public async Task GetFlow_ReturnsCategoryTotals_AcrossMccs()
+    {
+        // Arrange
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        await using ApiFixture api = await ApiFixture.StartAsync(cancellationToken);
+        Guid accountId = await api.CreateAccountAsync("Карта", 0m, cancellationToken);
+        await api.CreateOperationAsync(CreateOperation(accountId, OperationKind.Expense, "Дом", MCC), cancellationToken);
+        await api.CreateOperationAsync(CreateOperation(accountId, OperationKind.Expense, "Дом", "5812"), cancellationToken);
+
+        // Act
+        FlowReport report = await api.GetAsync<FlowReport>("/api/reports/flow?from=2026-12-01&to=2026-12-31", cancellationToken);
+
+        // Assert
+        Assert.Equal([new CategoryTotal("Дом", 10m)], report.Expenses);
     }
 
     /*

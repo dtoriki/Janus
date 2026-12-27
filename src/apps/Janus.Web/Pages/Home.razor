@@ -33,7 +33,7 @@ else
 
         @if (_view == HomeView.Flow && _report is not null)
         {
-            <MoneyFlow Report="_report" Period="_shownPeriod" PeriodChanged="SelectPeriodAsync" Today="_today" />
+            <MoneyFlow Report="_report" Period="_shownPeriod" PeriodChanged="SelectPeriodAsync" Grouping="_grouping" GroupingChanged="SelectGroupingAsync" Mccs="_mccs" Today="_today" />
             <div class="budget-lists budget-lists--flow">
                 <section id="accounts">
                     <h2>@Localizer[WebTexts.ACCOUNTS]</h2>

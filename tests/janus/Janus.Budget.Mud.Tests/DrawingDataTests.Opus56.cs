@@ -5,7 +5,7 @@
  * В этом файле тестируется класс FlowLanes, TimelineScale и TimelineMark.
  *
  * Тесты покрывают следующие аспекты:
- * 1. Категории, которые не помещаются на рисунке, складываются в одну линию.
+ * 1. Категории и MCC, которые не помещаются на рисунке, складываются в одну линию.
  * 2. Шкала остатков включает ноль и состоит из круглых чисел.
  * 3. Подписаны самые крупные операции, которые не мешают друг другу.
  */
@@ -38,7 +38,23 @@ public partial class DrawingDataTests
         FlowLane[] lanes = FlowLanes.Create(totals);
 
         // Assert
-        Assert.Equal(expected, string.Join(',', lanes.Select(lane => $"{(lane.IsRest ? "rest" : lane.Category)}={lane.Amount}")));
+        Assert.Equal(expected, string.Join(',', lanes.Select(lane => $"{(lane.IsRest ? "rest" : lane.Key)}={lane.Amount}")));
+    }
+
+    /*
+     * Этот тест проверяет, что суммы по MCC складываются по тем же правилам, а линия без кода остаётся отдельной.
+     */
+    [Fact(Timeout = TestTimeouts.UNIT)]
+    public void CreateLanes_ReturnsOrderedMccs()
+    {
+        // Arrange
+        MccTotal[] totals = [new MccTotal("5812", 1m), new MccTotal(null, 3m), new MccTotal("5411", 2m)];
+
+        // Act
+        FlowLane[] lanes = FlowLanes.Create(totals);
+
+        // Assert
+        Assert.Equal([new FlowLane(null, 3m), new FlowLane("5411", 2m), new FlowLane("5812", 1m)], lanes);
     }
 
     /*

@@ -8,6 +8,7 @@
  * 1. Названия периодов и дней на русском и английском языках.
  * 2. Прогноз до ближайшего дохода и без него.
  * 3. Операция без названия подписана категорией, видом перевода или отметкой, что категории нет.
+ * 4. Линия рисунка подписана по признаку группировки.
  */
 
 using System.Globalization;
@@ -110,6 +111,33 @@ public partial class BudgetLabelsTests
 
         // Act
         string label = BudgetLabels.GetOperation(localizer, operation);
+
+        // Assert
+        Assert.Equal(expected, label);
+    }
+
+    /*
+     * Этот тест проверяет подписи линий: название группы, отсутствие признака и сумма мелких групп.
+     */
+    [Theory(Timeout = TestTimeouts.UNIT)]
+    [InlineData("ru", FlowGrouping.Category, "Кафе", false, "Кафе")]
+    [InlineData("ru", FlowGrouping.Category, null, false, "Без категории")]
+    [InlineData("ru", FlowGrouping.Category, null, true, "Другие категории")]
+    [InlineData("ru", FlowGrouping.Mcc, "5411", false, "Супермаркеты")]
+    [InlineData("en", FlowGrouping.Mcc, "5411", false, "Supermarkets")]
+    [InlineData("ru", FlowGrouping.Mcc, null, false, "Без MCC")]
+    [InlineData("ru", FlowGrouping.Mcc, null, true, "Другие MCC")]
+    [InlineData("ru", FlowGrouping.Title, "5411", false, "5411")]
+    [InlineData("ru", FlowGrouping.Title, null, false, "Без названия")]
+    [InlineData("en", FlowGrouping.Title, null, true, "Other names")]
+    public void GetLane_ReturnsLabel_ForGrouping(string language, FlowGrouping grouping, string? key, bool isRest, string expected)
+    {
+        // Arrange
+        IStringLocalizer localizer = CreateLocalizer(language);
+        MccDetails[] mccs = [new MccDetails("5411", "Супермаркеты", "Supermarkets")];
+
+        // Act
+        string label = BudgetLabels.GetLane(localizer, new FlowLane(key, 100m, isRest), grouping, mccs);
 
         // Assert
         Assert.Equal(expected, label);

@@ -1,0 +1,9 @@
+@namespace Janus.Budget.Mud.Components
+@inherits LocalizedComponentBase<BudgetMudTexts>
+
+<div class="budget-view-switch budget-view-switch--text" role="group" aria-label="@Localizer[BudgetMudTexts.GROUPING]">
+    @foreach ((FlowGrouping grouping, string key) in _groupings)
+    {
+        <button @key="grouping" type="button" aria-pressed="@(grouping == Value ? "true" : "false")" @onclick="@(() => ValueChanged.InvokeAsync(grouping))">@Localizer[key]</button>
+    }
+</div>

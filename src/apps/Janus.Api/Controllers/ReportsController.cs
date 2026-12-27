@@ -31,7 +31,7 @@ public sealed class ReportsController : BudgetController
     }
 
     /// <summary>
-    /// Возвращает доходы и расходы за период по категориям.
+    /// Возвращает доходы и расходы за период по категориям, MCC и названиям операций.
     /// </summary>
     /// <param name="from">Первый день периода.</param>
     /// <param name="to">Последний день периода.</param>
