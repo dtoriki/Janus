@@ -17,6 +17,7 @@ public sealed class WebTexts
     internal const string SIGN_OUT = "SignOut";
     internal const string HOME_TITLE = "HomeTitle";
     internal const string NEW_ACCOUNT_TITLE = "NewAccountTitle";
+    internal const string IMPORT_TITLE = "ImportTitle";
     internal const string NOT_FOUND_TITLE = "NotFoundTitle";
     internal const string GO_HOME = "GoHome";
     internal const string ACCOUNTS = "Accounts";

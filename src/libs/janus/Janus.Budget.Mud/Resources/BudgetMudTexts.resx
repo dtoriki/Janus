@@ -303,4 +303,73 @@
   <data name="NothingYet" xml:space="preserve">
     <value>Пока пусто</value>
   </data>
+  <data name="AlfaBank" xml:space="preserve">
+    <value>Альфа-Банк</value>
+  </data>
+  <data name="ImportTitle" xml:space="preserve">
+    <value>Импорт из Альфа-Банка</value>
+  </data>
+  <data name="ImportText" xml:space="preserve">
+    <value>Выгрузите операции по счёту в формате XLSX и выберите файл. Уже загруженные операции не повторятся.</value>
+  </data>
+  <data name="ImportChooseFile" xml:space="preserve">
+    <value>Выбрать файл XLSX</value>
+  </data>
+  <data name="ImportReading" xml:space="preserve">
+    <value>Читаю выписку…</value>
+  </data>
+  <data name="ImportSaving" xml:space="preserve">
+    <value>Сохраняю операции…</value>
+  </data>
+  <data name="ImportTooLarge" xml:space="preserve">
+    <value>Файл больше 5 МБ. Выгрузите выписку за меньший срок.</value>
+  </data>
+  <data name="ImportFileFailed" xml:space="preserve">
+    <value>Не удалось прочитать файл. Выберите его ещё раз.</value>
+  </data>
+  <data name="ImportPeriod" xml:space="preserve">
+    <value>Операции с {0} по {1}</value>
+  </data>
+  <data name="ImportForeign" xml:space="preserve">
+    <value>Операции в другой валюте не загрузятся: {0}.</value>
+  </data>
+  <data name="ImportTotals" xml:space="preserve">
+    <value>Операций: {0}. Пополнения {1}, списания {2}.</value>
+  </data>
+  <data name="ImportTarget" xml:space="preserve">
+    <value>Куда загрузить</value>
+  </data>
+  <data name="ImportSkip" xml:space="preserve">
+    <value>Не загружать</value>
+  </data>
+  <data name="ImportBalanceNew" xml:space="preserve">
+    <value>Посмотрите остаток в приложении банка: в выписке его нет.</value>
+  </data>
+  <data name="ImportBalanceExisting" xml:space="preserve">
+    <value>Необязательно. Если указать, начальный остаток изменится так, чтобы сегодняшний совпал с этим.</value>
+  </data>
+  <data name="ImportManualHint" xml:space="preserve">
+    <value>Операции, введённые вручную, с выпиской не сверяются и могут повториться.</value>
+  </data>
+  <data name="ImportCategories" xml:space="preserve">
+    <value>Взять категории из выписки</value>
+  </data>
+  <data name="ImportCategoriesHint" xml:space="preserve">
+    <value>Если у вас нет такой категории, она появится в списке. Свои категории у операций с тем же названием важнее.</value>
+  </data>
+  <data name="ImportStart" xml:space="preserve">
+    <value>Загрузить операции</value>
+  </data>
+  <data name="ImportAdded" xml:space="preserve">
+    <value>Добавлено операций: {0}</value>
+  </data>
+  <data name="ImportKnown" xml:space="preserve">
+    <value>Уже были загружены: {0}</value>
+  </data>
+  <data name="ImportRemoved" xml:space="preserve">
+    <value>Удалено, потому что банк их отменил или изменил: {0}</value>
+  </data>
+  <data name="ImportAnother" xml:space="preserve">
+    <value>Загрузить другой файл</value>
+  </data>
 </root>

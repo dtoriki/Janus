@@ -1,0 +1,22 @@
+@page "/import"
+@namespace Janus.Web.Pages
+@inherits LocalizedComponentBase<WebTexts>
+@attribute [Authorize]
+
+<PageTitle>@Localizer[WebTexts.IMPORT_TITLE] · Janus</PageTitle>
+<main class="budget-page">
+    <WebHeader>
+        <nav class="web-header__back"><a class="budget-link" href="">@Localizer[WebTexts.GO_HOME]</a></nav>
+    </WebHeader>
+    @if (_isFailed)
+    {
+        <div class="web-alert" role="alert">
+            <span>@Localizer[WebTexts.LOAD_FAILED]</span>
+            <button type="button" class="budget-link" @onclick="LoadAsync">@Localizer[WebTexts.RETRY]</button>
+        </div>
+    }
+    @if (_accounts is not null)
+    {
+        <StatementImportForm Accounts="_accounts" Today="_today" OnPreview="PreviewAsync" OnImport="ImportAsync" OnComplete="@(() => Navigation.NavigateTo(string.Empty))" />
+    }
+</main>

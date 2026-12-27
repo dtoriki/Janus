@@ -96,4 +96,7 @@
   <data name="SignOutFailed" xml:space="preserve">
     <value>Couldn't sign you out</value>
   </data>
+  <data name="ImportTitle" xml:space="preserve">
+    <value>Import from Alfa-Bank</value>
+  </data>
 </root>

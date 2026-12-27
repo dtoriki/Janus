@@ -39,7 +39,8 @@ internal sealed class BudgetReader
                         .Sum(operation => operation.Kind == OperationKind.Income ? operation.Amount : -operation.Amount)
                     + operations
                         .Where(operation => operation.TargetAccountId == account.Id)
-                        .Sum(operation => operation.Amount)))
+                        .Sum(operation => operation.Amount),
+                account.Bank))
             .AsAsyncEnumerable();
     }
 
@@ -69,6 +70,7 @@ internal sealed class BudgetReader
             .Where(operation => operation.Kind == kind && operation.Mcc == mcc && operation.CategoryId != null)
             .OrderByDescending(operation => operation.Date)
             .ThenByDescending(operation => operation.CreatedAtUtc)
+            .ThenByDescending(operation => operation.Id)
             .Select(operation => new CategoryDetails(operation.Category!.Id, operation.Category.Kind, operation.Category.Name))
             .FirstOrDefaultAsync(cancellationToken);
     }
@@ -78,9 +80,16 @@ internal sealed class BudgetReader
         IQueryable<OperationEntity> operations = GetOperations(userId)
             .Where(operation => operation.Date >= from && operation.Date <= to);
 
+        // У операций из одной выписки время создания общее, а Id растёт в порядке выписки.
         operations = oldestFirst
-            ? operations.OrderBy(operation => operation.Date).ThenBy(operation => operation.CreatedAtUtc)
-            : operations.OrderByDescending(operation => operation.Date).ThenByDescending(operation => operation.CreatedAtUtc);
+            ? operations
+                .OrderBy(operation => operation.Date)
+                .ThenBy(operation => operation.CreatedAtUtc)
+                .ThenBy(operation => operation.Id)
+            : operations
+                .OrderByDescending(operation => operation.Date)
+                .ThenByDescending(operation => operation.CreatedAtUtc)
+                .ThenByDescending(operation => operation.Id);
 
         return operations
             .Take(limit)

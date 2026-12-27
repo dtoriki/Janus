@@ -45,4 +45,19 @@
   <data name="PeriodInvalid" xml:space="preserve">
     <value>The period is invalid.</value>
   </data>
+  <data name="StatementUnreadable" xml:space="preserve">
+    <value>The file can't be read. An XLSX statement is needed.</value>
+  </data>
+  <data name="StatementNotAlfaBank" xml:space="preserve">
+    <value>This doesn't look like an Alfa-Bank statement: the file lacks the expected columns.</value>
+  </data>
+  <data name="StatementEmpty" xml:space="preserve">
+    <value>The statement has no transactions in roubles.</value>
+  </data>
+  <data name="StatementRowInvalid" xml:space="preserve">
+    <value>Row {0} can't be read. Nothing was imported.</value>
+  </data>
+  <data name="StatementAccountsInvalid" xml:space="preserve">
+    <value>Choose a separate account for each account in the statement.</value>
+  </data>
 </root>

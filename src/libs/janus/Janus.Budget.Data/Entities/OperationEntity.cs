@@ -62,6 +62,16 @@ public sealed class OperationEntity : EntityBase<Guid>
     public string? Title { get; set; }
 
     /// <summary>
+    /// Возвращает или задаёт ключ операции в выписке банка. У операции, введённой вручную, его нет.
+    /// </summary>
+    public string? ImportKey { get; set; }
+
+    /// <summary>
+    /// Возвращает или задаёт признак того, что банк ещё не провёл операцию и может её отменить.
+    /// </summary>
+    public bool IsPending { get; set; }
+
+    /// <summary>
     /// Инициализирует новый экземпляр класса <see cref="OperationEntity"/>.
     /// </summary>
     public OperationEntity() : base()

@@ -16,6 +16,11 @@ public sealed class ApiTexts
     internal const string MCC_INVALID = "MccInvalid";
     internal const string TARGET_ACCOUNT_INVALID = "TargetAccountInvalid";
     internal const string PERIOD_INVALID = "PeriodInvalid";
+    internal const string STATEMENT_UNREADABLE = "StatementUnreadable";
+    internal const string STATEMENT_NOT_ALFA_BANK = "StatementNotAlfaBank";
+    internal const string STATEMENT_EMPTY = "StatementEmpty";
+    internal const string STATEMENT_ROW_INVALID = "StatementRowInvalid";
+    internal const string STATEMENT_ACCOUNTS_INVALID = "StatementAccountsInvalid";
 
     /// <summary>
     /// Инициализирует новый экземпляр класса <see cref="ApiTexts"/>.

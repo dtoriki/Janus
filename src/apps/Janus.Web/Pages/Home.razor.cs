@@ -17,6 +17,7 @@ namespace Janus.Web.Pages;
 public partial class Home : LocalizedComponentBase<WebTexts>, IDisposable
 {
     private const string NEW_ACCOUNT_PATH = "accounts/new";
+    private const string IMPORT_PATH = "import";
 
     private static readonly DialogOptions _dialogOptions = new() { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, CloseOnEscapeKey = true };
 
@@ -170,6 +171,11 @@ public partial class Home : LocalizedComponentBase<WebTexts>, IDisposable
     private void CreateAccount()
     {
         Navigation.NavigateTo(NEW_ACCOUNT_PATH);
+    }
+
+    private void OpenImport()
+    {
+        Navigation.NavigateTo(IMPORT_PATH);
     }
 
     private async Task EditOperationAsync(OperationDetails? operation)
