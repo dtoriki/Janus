@@ -43,8 +43,13 @@
                 {
                     <MudAutocomplete T="string" Value="_mcc" ValueChanged="SelectMccAsync" SearchFunc="FindMccsAsync" ToStringFunc="@(code => MccNames.GetLabel(Mccs, code))" CoerceValue="true" Strict="false" MaxItems="null" Label="@Localizer[BudgetMudTexts.FIELD_MCC]" Placeholder="@Localizer[BudgetMudTexts.MCC_HINT]" Variant="Variant.Outlined" autocomplete="off" Error="@(GetError(IsMccInvalid, BudgetMudTexts.MCC_ERROR) is not null)" ErrorText="@GetError(IsMccInvalid, BudgetMudTexts.MCC_ERROR)" />
                 }
-                <MudTextField Class="@(IsTransfer ? null : "budget-form__wide")" @bind-Value="_title" Label="@Localizer[BudgetMudTexts.FIELD_TITLE]" Placeholder="@Localizer[BudgetMudTexts.FIELD_TITLE_HINT]" Variant="Variant.Outlined" MaxLength="BudgetLimits.OPERATION_TITLE_MAX_LENGTH" autocomplete="off" />
+                <MudTextField Class="@(IsTransfer ? null : "budget-form__wide")" Value="_title" ValueChanged="SelectTitleAsync" T="string" Label="@Localizer[BudgetMudTexts.FIELD_TITLE]" Placeholder="@Localizer[BudgetMudTexts.FIELD_TITLE_HINT]" Variant="Variant.Outlined" MaxLength="BudgetLimits.OPERATION_TITLE_MAX_LENGTH" autocomplete="off" />
             </div>
+            @if (ChangedCount > 0)
+            {
+                <MudSwitch T="bool" @bind-Value="_isForSameTitle" Color="Color.Primary">@Localizer[BudgetMudTexts.SAME_TITLE_APPLY, _title!.Trim()]</MudSwitch>
+                <p class="budget-form__hint">@Localizer[ReplacedCount > 0 ? BudgetMudTexts.SAME_TITLE_REPLACED : BudgetMudTexts.SAME_TITLE_CHANGED, ChangedCount, ReplacedCount]</p>
+            }
             @if (IsNewCategory(_category))
             {
                 <p class="budget-form__hint">@Localizer[BudgetMudTexts.CATEGORY_WILL_BE_CREATED, _category!.Trim()]</p>

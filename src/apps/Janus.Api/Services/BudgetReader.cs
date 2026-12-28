@@ -106,6 +106,18 @@ internal sealed class BudgetReader
             .AsAsyncEnumerable();
     }
 
+    // Названия сравниваются полностью, как и в отчёте по названиям.
+    public IAsyncEnumerable<SameTitleCount> GetSameTitleCountsAsync(Guid userId, OperationKind kind, string title, Guid? exceptId)
+    {
+        string trimmedTitle = title.Trim();
+
+        return GetOperations(userId)
+            .Where(operation => operation.Kind == kind && operation.Title == trimmedTitle && operation.Id != exceptId)
+            .GroupBy(operation => (string?)operation.Category!.Name)
+            .Select(group => new SameTitleCount(group.Key, group.Count()))
+            .AsAsyncEnumerable();
+    }
+
     public async Task<FlowReport> GetFlowAsync(Guid userId, DateOnly from, DateOnly to, CancellationToken cancellationToken)
     {
         var totals = await GetOperations(userId)

@@ -198,6 +198,7 @@ public partial class Home : LocalizedComponentBase<WebTexts>, IDisposable
             { dialog => dialog.Today, _today },
             { dialog => dialog.Operation, operation },
             { dialog => dialog.OnFindCategory, FindCategoryAsync },
+            { dialog => dialog.OnCountSameTitle, (kind, title) => CountSameTitleAsync(kind, title, operation?.Id) },
             { dialog => dialog.OnSave, request => ChangeAsync(() => Client.SaveOperationAsync(operation?.Id, request)) },
         };
 
@@ -219,6 +220,19 @@ public partial class Home : LocalizedComponentBase<WebTexts>, IDisposable
         catch (Exception exception) when (exception is AccessTokenNotAvailableException or HttpRequestException or JsonException or OperationCanceledException)
         {
             return null;
+        }
+    }
+
+    // Без этих чисел окно не предложит изменить остальные операции, но саму операцию сохранит.
+    private async Task<IReadOnlyList<SameTitleCount>> CountSameTitleAsync(OperationKind kind, string title, Guid? exceptId)
+    {
+        try
+        {
+            return await Client.GetSameTitleCountsAsync(kind, title, exceptId, CancellationToken.None).ToArrayAsync();
+        }
+        catch (Exception exception) when (exception is AccessTokenNotAvailableException or HttpRequestException or IOException or JsonException or OperationCanceledException)
+        {
+            return [];
         }
     }
 
