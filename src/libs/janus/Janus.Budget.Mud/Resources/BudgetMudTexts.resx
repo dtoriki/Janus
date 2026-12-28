@@ -192,6 +192,27 @@
   <data name="ShowMore" xml:space="preserve">
     <value>Показать ещё</value>
   </data>
+  <data name="SearchLabel" xml:space="preserve">
+    <value>Поиск по операциям</value>
+  </data>
+  <data name="SearchPlaceholder" xml:space="preserve">
+    <value>Название, категория или сумма</value>
+  </data>
+  <data name="SearchHint" xml:space="preserve">
+    <value>Поиск по названию, категории, счёту, MCC и сумме за всё время.</value>
+  </data>
+  <data name="SearchEmpty" xml:space="preserve">
+    <value>Ничего не найдено. Попробуйте часть слова или другую сумму.</value>
+  </data>
+  <data name="SearchCount" xml:space="preserve">
+    <value>Найдено: {0}</value>
+  </data>
+  <data name="SearchIncome" xml:space="preserve">
+    <value>доходы {0}</value>
+  </data>
+  <data name="SearchExpenses" xml:space="preserve">
+    <value>расходы {0}</value>
+  </data>
   <data name="NewAccount" xml:space="preserve">
     <value>Новый счёт</value>
   </data>

@@ -123,6 +123,26 @@ internal static class BudgetLabels
         };
     }
 
+    // Итоги относятся ко всем найденным операциям. Сумма, которой нет, не выводится.
+    public static string GetSearchSummary(IStringLocalizer localizer, OperationSearchResult? result)
+    {
+        if (result is null)
+        {
+            return localizer[BudgetMudTexts.SEARCH_HINT];
+        }
+
+        if (result.Count == 0)
+        {
+            return localizer[BudgetMudTexts.SEARCH_EMPTY];
+        }
+
+        string count = localizer[BudgetMudTexts.SEARCH_COUNT, result.Count.ToString("N0", CultureInfo.CurrentCulture)];
+        string? expenses = result.Expenses > 0 ? localizer[BudgetMudTexts.SEARCH_EXPENSES, MoneyText.Format(result.Expenses)].Value : null;
+        string? income = result.Income > 0 ? localizer[BudgetMudTexts.SEARCH_INCOME, MoneyText.Format(result.Income)].Value : null;
+
+        return string.Join(" · ", new string?[] { count, expenses, income }.Where(part => part is not null));
+    }
+
     private static string GetMonth(DateOnly date)
     {
         return CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(date.Month);

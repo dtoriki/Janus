@@ -44,6 +44,22 @@ public partial class BudgetClientTests
     }
 
     /*
+     * Этот тест проверяет, что знаки искомого текста не меняют адрес запроса.
+     */
+    [Fact(Timeout = TestTimeouts.UNIT)]
+    public async Task SearchOperationsAsync_EscapesText()
+    {
+        // Arrange
+        BudgetClient client = CreateClient(HttpStatusCode.OK, """{"count":0,"income":0,"expenses":0,"operations":[]}""", "application/json");
+
+        // Act
+        await client.SearchOperationsAsync("H&M +50", 50, 25, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("/api/operations/search?text=H%26M%20%2B50&skip=50&limit=25", _request?.RequestUri?.PathAndQuery);
+    }
+
+    /*
      * Этот тест проверяет, что пустой ответ API означает отсутствие категории для кода MCC.
      */
     [Theory(Timeout = TestTimeouts.UNIT)]

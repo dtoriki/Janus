@@ -55,6 +55,11 @@ internal sealed class BudgetClient
             cancellationToken);
     }
 
+    public Task<OperationSearchResult> SearchOperationsAsync(string text, int skip, int limit, CancellationToken cancellationToken)
+    {
+        return GetAsync<OperationSearchResult>($"api/operations/search?text={Uri.EscapeDataString(text)}&skip={skip}&limit={limit}", cancellationToken);
+    }
+
     public Task<FlowReport> GetFlowAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
     {
         return GetAsync<FlowReport>($"api/reports/flow?from={Format(from)}&to={Format(to)}", cancellationToken);

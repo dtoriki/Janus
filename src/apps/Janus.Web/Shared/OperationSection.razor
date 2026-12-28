@@ -1,0 +1,21 @@
+@namespace Janus.Web.Shared
+@inherits LocalizedComponentBase<WebTexts>
+
+<section id="operations">
+    <div class="budget-lists__head">
+        <h2>@(_isOpen ? Localizer[WebTexts.SEARCH_TITLE] : Title)</h2>
+        <button type="button" class="budget-icon-button" title="@ButtonLabel" aria-label="@ButtonLabel" aria-expanded="@(_isOpen ? "true" : "false")" @onclick="ToggleAsync">
+            <MudIcon Icon="@(_isOpen ? Icons.Material.Filled.Close : Icons.Material.Filled.Search)" />
+        </button>
+    </div>
+    @if (_isOpen)
+    {
+        <OperationSearch Text="@_text" TextChanged="SearchAsync" Result="_result" IsBusy="_isBusy" Failure="@(_isFailed ? Localizer[WebTexts.LOAD_FAILED].Value : null)" Accounts="Accounts" Mccs="Mccs" Today="Today" OnSelect="OnSelect" OnMore="LoadMoreAsync">
+            @ChildContent
+        </OperationSearch>
+    }
+    else
+    {
+        @ChildContent
+    }
+</section>

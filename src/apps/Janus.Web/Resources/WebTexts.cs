@@ -31,6 +31,8 @@ public sealed class WebTexts
     internal const string LOAD_FAILED = "LoadFailed";
     internal const string SAVE_FAILED = "SaveFailed";
     internal const string RETRY = "Retry";
+    internal const string SEARCH_TITLE = "SearchTitle";
+    internal const string SEARCH_CLOSE = "SearchClose";
     internal const string SIGN_IN_FAILED = "SignInFailed";
     internal const string SIGN_IN_FAILED_TEXT = "SignInFailedText";
     internal const string SIGN_OUT_FAILED = "SignOutFailed";

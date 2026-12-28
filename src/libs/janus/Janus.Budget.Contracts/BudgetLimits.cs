@@ -26,6 +26,11 @@ public static class BudgetLimits
     public const int OPERATIONS_PAGE_MAX_SIZE = 200;
 
     /// <summary>
+    /// Наибольшая длина текста, по которому ищут операции.
+    /// </summary>
+    public const int SEARCH_TEXT_MAX_LENGTH = 100;
+
+    /// <summary>
     /// Наибольшее число дней в отчёте об остатках.
     /// </summary>
     public const int BALANCE_MAX_DAYS = 366;

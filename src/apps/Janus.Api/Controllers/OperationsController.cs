@@ -17,6 +17,7 @@ public sealed class OperationsController : BudgetController
 {
     private readonly BudgetReader _reader;
     private readonly BudgetWriter _writer;
+    private readonly OperationSearcher _searcher;
 
     /// <summary>
     /// Инициализирует новый экземпляр класса <see cref="OperationsController"/>.
@@ -31,6 +32,7 @@ public sealed class OperationsController : BudgetController
 
         _reader = services.GetRequiredService<BudgetReader>();
         _writer = services.GetRequiredService<BudgetWriter>();
+        _searcher = services.GetRequiredService<OperationSearcher>();
     }
 
     /// <summary>
@@ -49,6 +51,25 @@ public sealed class OperationsController : BudgetController
         [FromQuery] bool oldestFirst = false)
     {
         return _reader.GetOperationsAsync(UserId, from, to, limit, oldestFirst);
+    }
+
+    /// <summary>
+    /// Ищет среди всех операций пользователя, включая плановые. Операция подходит, если каждое слово текста найдено
+    /// в её названии, категории, счёте, MCC или сумме.
+    /// </summary>
+    /// <param name="text">Искомый текст.</param>
+    /// <param name="cancellationToken">Токен отмены операции.</param>
+    /// <param name="skip">Число найденных операций, которые нужно пропустить.</param>
+    /// <param name="limit">Наибольшее число операций в ответе.</param>
+    /// <returns>Итоги по всем найденным операциям и запрошенная их часть.</returns>
+    [HttpGet("search")]
+    public Task<OperationSearchResult> SearchAsync(
+        [FromQuery][Required][StringLength(BudgetLimits.SEARCH_TEXT_MAX_LENGTH)] string text,
+        CancellationToken cancellationToken,
+        [FromQuery][Range(0, int.MaxValue)] int skip = 0,
+        [FromQuery][Range(1, BudgetLimits.OPERATIONS_PAGE_MAX_SIZE)] int limit = BudgetLimits.OPERATIONS_PAGE_MAX_SIZE)
+    {
+        return _searcher.SearchAsync(UserId, text, skip, limit, cancellationToken);
     }
 
     /// <summary>
