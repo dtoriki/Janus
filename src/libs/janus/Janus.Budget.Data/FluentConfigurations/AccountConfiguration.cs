@@ -14,7 +14,6 @@ public sealed class AccountConfiguration : EntityBaseImplConfiguration<AccountEn
 {
     private const string TABLE_NAME = "accounts";
     private const int BANK_MAX_LENGTH = 32;
-    private const int BANK_ACCOUNT_DIGITS_MAX_LENGTH = 4;
 
     /// <summary>
     /// Инициализирует новый экземпляр класса <see cref="AccountConfiguration"/>.
@@ -37,7 +36,8 @@ public sealed class AccountConfiguration : EntityBaseImplConfiguration<AccountEn
             .HasColumnName("opening_balance")
             .HasPrecision(JanusBudgetContext.AMOUNT_PRECISION, BudgetLimits.AMOUNT_SCALE);
         builder.Property(account => account.Bank).HasColumnName("bank").HasConversion<string>().HasMaxLength(BANK_MAX_LENGTH);
-        builder.Property(account => account.BankAccountDigits).HasColumnName("bank_account_digits").HasMaxLength(BANK_ACCOUNT_DIGITS_MAX_LENGTH);
+        builder.Property(account => account.BankAccountDigits).HasColumnName("bank_account_digits").HasMaxLength(BudgetLimits.BANK_ACCOUNT_DIGITS_MAX_LENGTH);
+        builder.Property(account => account.IsClosed).HasColumnName("is_closed");
     }
 
     /// <inheritdoc/>

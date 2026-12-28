@@ -359,7 +359,8 @@
     color: var(--janus-text-muted);
 }
 
-.budget-timeline__lead h1 {
+.budget-timeline__lead :is(h1, strong) {
+    display: block;
     font-size: 60px;
     line-height: 1.1;
     font-weight: 700;
@@ -621,6 +622,121 @@
     opacity: .5;
 }
 
+.budget-row__digits {
+    margin-left: 6px;
+    font-size: 14px;
+    color: var(--janus-text-muted);
+}
+
+/* Счета */
+
+.budget-total {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 6px 48px 0;
+    color: var(--janus-text-muted);
+}
+
+.budget-total strong {
+    display: block;
+    font-size: 44px;
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    color: var(--janus-text);
+}
+
+.budget-account__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 20px;
+    padding: 18px 48px 0;
+}
+
+.budget-account__head h1 {
+    flex: 1 1 260px;
+    min-width: 0;
+    font-size: 32px;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.budget-account__head h1 .budget-bank {
+    margin-right: 12px;
+}
+
+.budget-account__head h1 span {
+    margin-left: 8px;
+    font-size: 18px;
+    font-weight: 400;
+    white-space: nowrap;
+    color: var(--janus-text-muted);
+}
+
+.budget-account__actions {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.budget-summary {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 28px 48px 0;
+}
+
+.budget-summary .budget-period {
+    position: relative;
+    top: 0;
+}
+
+.budget-summary__sums {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 16px 24px;
+    margin: 20px 0 0;
+}
+
+.budget-summary__sums dt {
+    font-size: 15px;
+    color: var(--janus-text-muted);
+}
+
+.budget-summary__sums dd {
+    margin: 0;
+    font-size: 24px;
+    line-height: 1.3;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.budget-lists section > * + h2 {
+    margin-top: 28px;
+}
+
+.budget-lists section > .budget-view-switch {
+    width: fit-content;
+    max-width: 100%;
+}
+
+.budget-lists section > .budget-view-switch + h2 {
+    margin-top: 16px;
+}
+
+.budget-share__bar {
+    grid-column: 1 / -1;
+    height: 4px;
+    margin-top: 4px;
+    border-radius: 2px;
+    background: var(--janus-outs);
+}
+
+.budget-share__bar--income {
+    background: var(--janus-ins);
+}
+
 /* Поля и окна */
 
 .budget-form {
@@ -703,6 +819,11 @@
 .budget-form__hint {
     font-size: 14px;
     color: var(--janus-text-muted);
+}
+
+.budget-form__close {
+    align-self: flex-start;
+    padding: 4px 0;
 }
 
 .budget-form__error {
@@ -1025,7 +1146,7 @@
         padding: 14px 16px 0;
     }
 
-    .budget-timeline__lead h1 {
+    .budget-timeline__lead :is(h1, strong) {
         font-size: 42px;
     }
 
@@ -1050,6 +1171,29 @@
     .budget-title {
         padding: 16px 16px 0;
         font-size: 26px;
+    }
+
+    .budget-total,
+    .budget-account__head,
+    .budget-summary {
+        padding-right: 16px;
+        padding-left: 16px;
+    }
+
+    .budget-total strong {
+        font-size: 34px;
+    }
+
+    .budget-account__head h1 {
+        font-size: 26px;
+    }
+
+    .budget-summary__sums {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .budget-summary__sums dd {
+        font-size: 20px;
     }
 
     .budget-import {

@@ -10,6 +10,7 @@
  * 3. Категория по коду MCC: найденная и отсутствующая.
  * 4. Загрузка выписки: итог или причина отказа.
  * 5. Название операции в адресе запроса.
+ * 6. Запросы раздела «Счета»: отбор по счёту, закрытие и открытие.
  */
 
 using System.Globalization;
@@ -77,6 +78,44 @@ public partial class BudgetClientTests
 
         // Assert
         Assert.Equal(expected, _request?.RequestUri?.PathAndQuery);
+    }
+
+    /*
+     * Этот тест проверяет, что счёт попадает в запрос остатков, только если он указан.
+     */
+    [Theory(Timeout = TestTimeouts.UNIT)]
+    [InlineData(false, "/api/reports/balance?from=2026-12-26&to=2026-12-26")]
+    [InlineData(true, "/api/reports/balance?from=2026-12-26&to=2026-12-26&accountId=11111111-1111-1111-1111-111111111111")]
+    public async Task GetBalancesAsync_SendsAccount_IfSpecified(bool hasAccount, string expected)
+    {
+        // Arrange
+        DateOnly day = new(2026, 12, 26);
+        BudgetClient client = CreateClient(HttpStatusCode.OK, "[]", "application/json");
+
+        // Act
+        await client.GetBalancesAsync(day, day, TestContext.Current.CancellationToken, hasAccount ? _id : null)
+            .ToArrayAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(expected, _request?.RequestUri?.PathAndQuery);
+    }
+
+    /*
+     * Этот тест проверяет запросы закрытия и открытия счёта.
+     */
+    [Theory(Timeout = TestTimeouts.UNIT)]
+    [InlineData(true, "PUT /api/accounts/11111111-1111-1111-1111-111111111111/closed?on=2026-12-26")]
+    [InlineData(false, "DELETE /api/accounts/11111111-1111-1111-1111-111111111111/closed")]
+    public async Task ChangeClosedMark_ChoosesRequest(bool isClosing, string expected)
+    {
+        // Arrange
+        BudgetClient client = CreateClient(HttpStatusCode.NoContent);
+
+        // Act
+        await (isClosing ? client.CloseAccountAsync(_id, new DateOnly(2026, 12, 26)) : client.ReopenAccountAsync(_id));
+
+        // Assert
+        Assert.Equal(expected, $"{_request?.Method} {_request?.RequestUri?.PathAndQuery}");
     }
 
     /*

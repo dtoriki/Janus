@@ -79,6 +79,12 @@ public partial class OperationDialog : LocalizedComponentBase<BudgetMudTexts>
     public OperationDetails? Operation { get; set; }
 
     /// <summary>
+    /// Возвращает или задаёт счёт, выбранный в новой операции. По умолчанию выбран первый из <see cref="Accounts"/>.
+    /// </summary>
+    [Parameter]
+    public Guid? AccountId { get; set; }
+
+    /// <summary>
     /// Возвращает или задаёт сегодняшний день пользователя.
     /// </summary>
     [Parameter]
@@ -125,7 +131,7 @@ public partial class OperationDialog : LocalizedComponentBase<BudgetMudTexts>
     {
         _kind = Operation?.Kind ?? OperationKind.Expense;
         _amount = Operation?.Amount;
-        _accountId = Operation?.AccountId ?? Accounts[0].Id;
+        _accountId = Operation?.AccountId ?? AccountId ?? Accounts[0].Id;
         _targetAccountId = Operation?.TargetAccountId;
         _category = Operation?.Category;
         _mcc = Operation?.Mcc;

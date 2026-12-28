@@ -7,29 +7,35 @@ using MudBlazor;
 namespace Janus.Budget.Mud.Components;
 
 /// <summary>
-/// Окно счёта: название, начальный остаток и удаление.
+/// Окно счёта: название, сегодняшний остаток, банк, закрытие и удаление.
 /// </summary>
 /// <remarks>
 /// Окно закрывается, только если данные сохранены. Причину отказа оно показывает под полями.
+/// Новый сегодняшний остаток меняет остаток до первой операции, сами операции остаются прежними.
 /// </remarks>
 public partial class AccountDialog : LocalizedComponentBase<BudgetMudTexts>
 {
     private readonly string _formId = $"account-{Guid.NewGuid():N}";
 
     private string? _name;
-    private decimal? _openingBalance;
+    private decimal? _balance;
+    private Bank? _bank;
+    private string? _digits;
     private string? _failure;
     private bool _isChecked;
 
     // Кнопки на время сохранения не отключаются: отключённая потеряла бы фокус, и Esc перестал бы закрывать окно.
     private bool _isBusy;
     private bool _isDeleteAsked;
+    private bool _isCloseAsked;
+
+    private bool IsDigitsInvalid => _bank is not null && !string.IsNullOrWhiteSpace(_digits) && !_digits.Trim().All(char.IsAsciiDigit);
 
     [CascadingParameter]
     private IMudDialogInstance Dialog { get; set; } = default!;
 
     /// <summary>
-    /// Возвращает или задаёт счёт.
+    /// Возвращает или задаёт счёт с остатком на сегодняшний день.
     /// </summary>
     [Parameter]
     [EditorRequired]
@@ -50,6 +56,13 @@ public partial class AccountDialog : LocalizedComponentBase<BudgetMudTexts>
     public Func<Task<string?>> OnDelete { get; set; } = default!;
 
     /// <summary>
+    /// Возвращает или задаёт закрытие счёта. Оно возвращает причину отказа либо <see langword="null"/> при успехе.
+    /// Если закрытие не задано, его кнопки нет.
+    /// </summary>
+    [Parameter]
+    public Func<Task<string?>>? OnClose { get; set; }
+
+    /// <summary>
     /// Инициализирует новый экземпляр класса <see cref="AccountDialog"/>.
     /// </summary>
     public AccountDialog()
@@ -60,19 +73,27 @@ public partial class AccountDialog : LocalizedComponentBase<BudgetMudTexts>
     protected override void OnInitialized()
     {
         _name = Account.Name;
-        _openingBalance = Account.OpeningBalance;
+        _balance = Account.Balance;
+        _bank = Account.Bank;
+        _digits = Account.BankAccountDigits;
     }
 
     private async Task SaveAsync()
     {
         _isChecked = true;
 
-        if (_isBusy || string.IsNullOrWhiteSpace(_name) || _openingBalance is null)
+        if (_isBusy || string.IsNullOrWhiteSpace(_name) || _balance is null || IsDigitsInvalid)
         {
             return;
         }
 
-        SaveAccountRequest request = new() { Name = _name.Trim(), OpeningBalance = _openingBalance.Value };
+        SaveAccountRequest request = new()
+        {
+            Name = _name.Trim(),
+            OpeningBalance = GetOpeningBalance(_balance.Value),
+            Bank = _bank,
+            BankAccountDigits = _bank is null || string.IsNullOrWhiteSpace(_digits) ? null : _digits.Trim(),
+        };
 
         await CompleteAsync(() => OnSave(request));
     }
@@ -95,6 +116,24 @@ public partial class AccountDialog : LocalizedComponentBase<BudgetMudTexts>
         await CompleteAsync(OnDelete);
     }
 
+    private async Task CloseAsync()
+    {
+        if (_isBusy)
+        {
+            return;
+        }
+
+        // Первое нажатие объясняет, что будет со счётом.
+        if (!_isCloseAsked)
+        {
+            _isCloseAsked = true;
+
+            return;
+        }
+
+        await CompleteAsync(OnClose!);
+    }
+
     private async Task CompleteAsync(Func<Task<string?>> action)
     {
         _isBusy = true;
@@ -112,6 +151,16 @@ public partial class AccountDialog : LocalizedComponentBase<BudgetMudTexts>
         {
             Dialog.Close();
         }
+    }
+
+    private decimal GetOpeningBalance(decimal balance)
+    {
+        return Account.OpeningBalance + balance - Account.Balance;
+    }
+
+    private string GetBankName(Bank? bank)
+    {
+        return Localizer[bank is null ? BudgetMudTexts.BANK_NONE : BudgetMudTexts.ALFA_BANK];
     }
 
     private string? GetError(bool isInvalid, string key)

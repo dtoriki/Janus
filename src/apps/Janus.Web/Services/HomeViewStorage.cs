@@ -3,7 +3,7 @@ using Microsoft.JSInterop;
 
 namespace Janus.Web.Services;
 
-// Хранит выбранные вид и группировку главной страницы в браузере, как тему и язык.
+// Хранит в браузере, как тему и язык, вид главной страницы и группировку, общую для неё и страницы счёта.
 internal sealed class HomeViewStorage
 {
     private const string VIEW_KEY = "janus-home-view";

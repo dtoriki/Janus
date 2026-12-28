@@ -306,11 +306,56 @@
   <data name="AccountEdit" xml:space="preserve">
     <value>Счёт</value>
   </data>
+  <data name="AccountClose" xml:space="preserve">
+    <value>Закрыть счёт</value>
+  </data>
+  <data name="AccountCloseConfirm" xml:space="preserve">
+    <value>Точно закрыть</value>
+  </data>
+  <data name="AccountCloseHint" xml:space="preserve">
+    <value>Счёт пропадёт из списков, а операции и отчёты останутся. Открыть его снова можно в любой момент.</value>
+  </data>
+  <data name="AccountOpeningHint" xml:space="preserve">
+    <value>Остаток до первой операции: {0}. Он пересчитывается по этой сумме.</value>
+  </data>
+  <data name="AccountBalanceNow" xml:space="preserve">
+    <value>Сейчас на счёте</value>
+  </data>
+  <data name="AccountNumber" xml:space="preserve">
+    <value>Номер счёта заканчивается на {0}</value>
+  </data>
+  <data name="AccountSummary" xml:space="preserve">
+    <value>Движение денег по счёту</value>
+  </data>
+  <data name="PeriodOpening" xml:space="preserve">
+    <value>Было в начале</value>
+  </data>
+  <data name="PeriodClosing" xml:space="preserve">
+    <value>Стало в конце</value>
+  </data>
+  <data name="TransfersIn" xml:space="preserve">
+    <value>Переводы сюда</value>
+  </data>
+  <data name="TransfersOut" xml:space="preserve">
+    <value>Переводы отсюда</value>
+  </data>
+  <data name="FieldBank" xml:space="preserve">
+    <value>Банк</value>
+  </data>
+  <data name="BankNone" xml:space="preserve">
+    <value>Не указан</value>
+  </data>
+  <data name="FieldBankDigits" xml:space="preserve">
+    <value>Последние 4 цифры номера</value>
+  </data>
+  <data name="BankDigitsHint" xml:space="preserve">
+    <value>По ним счёт узнаётся при загрузке выписки.</value>
+  </data>
+  <data name="BankDigitsError" xml:space="preserve">
+    <value>Только цифры, не больше четырёх.</value>
+  </data>
   <data name="FieldName" xml:space="preserve">
     <value>Название счёта</value>
-  </data>
-  <data name="FieldOpeningBalance" xml:space="preserve">
-    <value>Остаток до первой операции, ₽</value>
   </data>
   <data name="NameError" xml:space="preserve">
     <value>Назовите счёт, чтобы отличать его от других.</value>

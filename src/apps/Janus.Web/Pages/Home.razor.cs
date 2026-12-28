@@ -1,25 +1,22 @@
 using System.Text.Json;
-using Dtoriki.Blazor.Localization;
 using Janus.Budget.Contracts;
 using Janus.Budget.Mud;
 using Janus.Budget.Mud.Components;
-using Janus.Web.Resources;
 using Janus.Web.Services;
+using Janus.Web.Shared;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
-using MudBlazor;
 
 namespace Janus.Web.Pages;
 
 /// <summary>
 /// Главная страница: деньги пользователя в виде «Поток» или «Время», счета и операции.
 /// </summary>
-public partial class Home : LocalizedComponentBase<WebTexts>, IDisposable
+public partial class Home : BudgetPage, IDisposable
 {
+    private const string ACCOUNTS_PATH = "accounts";
     private const string NEW_ACCOUNT_PATH = "accounts/new";
     private const string IMPORT_PATH = "import";
-
-    private static readonly DialogOptions _dialogOptions = new() { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, CloseOnEscapeKey = true };
 
     private CancellationTokenSource _loading = new();
     private HomeView _view;
@@ -39,13 +36,7 @@ public partial class Home : LocalizedComponentBase<WebTexts>, IDisposable
     private bool _isFailed;
 
     [Inject]
-    private BudgetClient Client { get; set; } = default!;
-
-    [Inject]
     private HomeViewStorage ViewStorage { get; set; } = default!;
-
-    [Inject]
-    private IDialogService Dialogs { get; set; } = default!;
 
     [Inject]
     private NavigationManager Navigation { get; set; } = default!;
@@ -80,8 +71,9 @@ public partial class Home : LocalizedComponentBase<WebTexts>, IDisposable
         await LoadAsync();
     }
 
+    /// <inheritdoc/>
     // Новая загрузка отменяет предыдущую: ответ на прежний выбор не должен заменить нынешний.
-    private async Task LoadAsync()
+    protected override async Task LoadAsync()
     {
         await _loading.CancelAsync();
         _loading.Dispose();
@@ -188,90 +180,13 @@ public partial class Home : LocalizedComponentBase<WebTexts>, IDisposable
         Navigation.NavigateTo(IMPORT_PATH);
     }
 
-    private async Task EditOperationAsync(OperationDetails? operation)
+    private void OpenAccount(AccountDetails account)
     {
-        DialogParameters<OperationDialog> parameters = new()
-        {
-            { dialog => dialog.Accounts, _accounts },
-            { dialog => dialog.Categories, _categories },
-            { dialog => dialog.Mccs, _mccs },
-            { dialog => dialog.Today, _today },
-            { dialog => dialog.Operation, operation },
-            { dialog => dialog.OnFindCategory, FindCategoryAsync },
-            { dialog => dialog.OnCountSameTitle, (kind, title) => CountSameTitleAsync(kind, title, operation?.Id) },
-            { dialog => dialog.OnSave, request => ChangeAsync(() => Client.SaveOperationAsync(operation?.Id, request)) },
-        };
-
-        if (operation is not null)
-        {
-            parameters.Add(dialog => dialog.OnDelete, () => ChangeAsync(() => Client.DeleteOperationAsync(operation.Id)));
-        }
-
-        await Dialogs.ShowAsync<OperationDialog>(null, parameters, _dialogOptions);
+        Navigation.NavigateTo($"{ACCOUNTS_PATH}/{account.Id}");
     }
 
-    // Подсказка необязательна: без неё пользователь выберет категорию сам.
-    private async Task<string?> FindCategoryAsync(OperationKind kind, string mcc)
+    private Task EditOperationAsync(OperationDetails? operation)
     {
-        try
-        {
-            return (await Client.FindCategoryByMccAsync(kind, mcc, CancellationToken.None))?.Name;
-        }
-        catch (Exception exception) when (exception is AccessTokenNotAvailableException or HttpRequestException or JsonException or OperationCanceledException)
-        {
-            return null;
-        }
-    }
-
-    // Без этих чисел окно не предложит изменить остальные операции, но саму операцию сохранит.
-    private async Task<IReadOnlyList<SameTitleCount>> CountSameTitleAsync(OperationKind kind, string title, Guid? exceptId)
-    {
-        try
-        {
-            return await Client.GetSameTitleCountsAsync(kind, title, exceptId, CancellationToken.None).ToArrayAsync();
-        }
-        catch (Exception exception) when (exception is AccessTokenNotAvailableException or HttpRequestException or IOException or JsonException or OperationCanceledException)
-        {
-            return [];
-        }
-    }
-
-    private async Task EditAccountAsync(AccountDetails account)
-    {
-        DialogParameters<AccountDialog> parameters = new()
-        {
-            { dialog => dialog.Account, account },
-            { dialog => dialog.OnSave, request => ChangeAsync(() => Client.SaveAccountAsync(account.Id, request)) },
-            { dialog => dialog.OnDelete, () => ChangeAsync(() => Client.DeleteAccountAsync(account.Id)) },
-        };
-
-        await Dialogs.ShowAsync<AccountDialog>(null, parameters, _dialogOptions);
-    }
-
-    // Возвращает причину отказа для окна, а после успешного изменения обновляет страницу под ним.
-    private async Task<string?> ChangeAsync(Func<Task<string?>> change)
-    {
-        try
-        {
-            string? failure = await change();
-
-            if (failure is null)
-            {
-                await LoadAsync();
-                StateHasChanged();
-            }
-
-            return failure;
-        }
-        catch (AccessTokenNotAvailableException exception)
-        {
-            exception.Redirect();
-
-            return Localizer[WebTexts.SAVE_FAILED];
-        }
-        catch (HttpRequestException)
-        {
-            return Localizer[WebTexts.SAVE_FAILED];
-        }
+        return ShowOperationAsync(operation, _accounts, _categories, _mccs, _today);
     }
 }

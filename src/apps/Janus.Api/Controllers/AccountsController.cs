@@ -44,6 +44,31 @@ public sealed class AccountsController : BudgetController
     }
 
     /// <summary>
+    /// Возвращает движение денег по счёту за период.
+    /// </summary>
+    /// <param name="id">Идентификатор счёта.</param>
+    /// <param name="from">Первый день периода.</param>
+    /// <param name="to">Последний день периода.</param>
+    /// <param name="cancellationToken">Токен отмены операции.</param>
+    /// <returns>Движение денег, 400, если период задан неверно, либо 404, если счёта у пользователя нет.</returns>
+    [HttpGet("{id:guid}/report")]
+    public async Task<ActionResult<AccountReport>> GetReportAsync(
+        Guid id,
+        [FromQuery][BindRequired] DateOnly from,
+        [FromQuery][BindRequired] DateOnly to,
+        CancellationToken cancellationToken)
+    {
+        if (from > to)
+        {
+            return Refuse(ApiTexts.PERIOD_INVALID);
+        }
+
+        AccountReport? report = await _reader.GetAccountReportAsync(UserId, id, from, to, cancellationToken).ConfigureAwait(false);
+
+        return report is null ? NotFound() : report;
+    }
+
+    /// <summary>
     /// Создаёт счёт.
     /// </summary>
     /// <param name="request">Данные счёта.</param>
@@ -61,7 +86,7 @@ public sealed class AccountsController : BudgetController
     }
 
     /// <summary>
-    /// Изменяет название и начальный остаток счёта.
+    /// Изменяет название, начальный остаток и банк счёта.
     /// </summary>
     /// <param name="id">Идентификатор счёта.</param>
     /// <param name="request">Новые данные счёта.</param>
@@ -76,6 +101,40 @@ public sealed class AccountsController : BudgetController
         }
 
         return await _writer.UpdateAccountAsync(UserId, id, request, cancellationToken).ConfigureAwait(false)
+            ? NoContent()
+            : NotFound();
+    }
+
+    /// <summary>
+    /// Закрывает счёт, на котором не осталось денег и плановых платежей.
+    /// </summary>
+    /// <param name="id">Идентификатор счёта.</param>
+    /// <param name="on">Сегодняшний день пользователя.</param>
+    /// <param name="cancellationToken">Токен отмены операции.</param>
+    /// <returns>204 при успехе, 404, если счёта у пользователя нет, либо 409, если на счёте есть деньги или плановые платежи.</returns>
+    [HttpPut("{id:guid}/closed")]
+    public async Task<IActionResult> CloseAsync(Guid id, [FromQuery][BindRequired] DateOnly on, CancellationToken cancellationToken)
+    {
+        AccountClosingStatus status = await _writer.CloseAccountAsync(UserId, id, on, cancellationToken).ConfigureAwait(false);
+
+        return status switch
+        {
+            AccountClosingStatus.Closed => NoContent(),
+            AccountClosingStatus.HasMoney => Refuse(ApiTexts.ACCOUNT_HAS_MONEY, StatusCodes.Status409Conflict),
+            _ => NotFound(),
+        };
+    }
+
+    /// <summary>
+    /// Открывает закрытый счёт снова.
+    /// </summary>
+    /// <param name="id">Идентификатор счёта.</param>
+    /// <param name="cancellationToken">Токен отмены операции.</param>
+    /// <returns>204 при успехе либо 404, если счёта у пользователя нет.</returns>
+    [HttpDelete("{id:guid}/closed")]
+    public async Task<IActionResult> ReopenAsync(Guid id, CancellationToken cancellationToken)
+    {
+        return await _writer.ReopenAccountAsync(UserId, id, cancellationToken).ConfigureAwait(false)
             ? NoContent()
             : NotFound();
     }

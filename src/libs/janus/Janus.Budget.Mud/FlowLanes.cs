@@ -2,7 +2,7 @@ using Janus.Budget.Contracts;
 
 namespace Janus.Budget.Mud;
 
-// Линия рисунка: одна группа операций либо сумма мелких групп, для которых места не хватило. Ключ — название категории, MCC или название операции.
+// Линия рисунка или строка списка: одна группа операций либо сумма мелких групп, для которых места не хватило. Ключ — название категории, MCC или название операции.
 internal sealed record FlowLane(string? Key, decimal Amount, bool IsRest = false);
 
 /*
@@ -25,6 +25,19 @@ internal static class FlowLanes
     public static FlowLane[] Create(IReadOnlyList<TitleTotal> totals)
     {
         return Create(totals.Select(total => new FlowLane(total.Title, total.Amount)));
+    }
+
+    // Все группы счёта без сложения мелких: в списке, в отличие от рисунка, места хватает.
+    public static FlowLane[] CreateAll(AccountReport report, FlowGrouping grouping, bool isIncome)
+    {
+        IEnumerable<FlowLane> lanes = grouping switch
+        {
+            FlowGrouping.Mcc => (isIncome ? report.IncomeByMcc : report.ExpensesByMcc).Select(total => new FlowLane(total.Mcc, total.Amount)),
+            FlowGrouping.Title => (isIncome ? report.IncomeByTitle : report.ExpensesByTitle).Select(total => new FlowLane(total.Title, total.Amount)),
+            _ => (isIncome ? report.Income : report.Expenses).Select(total => new FlowLane(total.Category, total.Amount)),
+        };
+
+        return lanes.OrderByDescending(lane => lane.Amount).ToArray();
     }
 
     private static FlowLane[] Create(IEnumerable<FlowLane> lanes)

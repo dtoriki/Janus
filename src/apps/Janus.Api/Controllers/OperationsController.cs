@@ -42,15 +42,17 @@ public sealed class OperationsController : BudgetController
     /// <param name="to">Последний день периода.</param>
     /// <param name="limit">Наибольшее число операций в ответе.</param>
     /// <param name="oldestFirst">Признак порядка от ранних операций к поздним. По умолчанию сначала идут поздние.</param>
+    /// <param name="accountId">Счёт, операции которого нужны. По умолчанию возвращаются операции всех счетов.</param>
     /// <returns>Операции за период.</returns>
     [HttpGet]
     public IAsyncEnumerable<OperationDetails> GetAsync(
         [FromQuery][BindRequired] DateOnly from,
         [FromQuery][BindRequired] DateOnly to,
         [FromQuery][Range(1, BudgetLimits.OPERATIONS_PAGE_MAX_SIZE)] int limit = BudgetLimits.OPERATIONS_PAGE_MAX_SIZE,
-        [FromQuery] bool oldestFirst = false)
+        [FromQuery] bool oldestFirst = false,
+        [FromQuery] Guid? accountId = null)
     {
-        return _reader.GetOperationsAsync(UserId, from, to, limit, oldestFirst);
+        return _reader.GetOperationsAsync(UserId, from, to, limit, oldestFirst, accountId);
     }
 
     /// <summary>

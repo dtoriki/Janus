@@ -8,6 +8,8 @@ public sealed class ApiTexts
     internal const string ACCOUNT_NAME_REQUIRED = "AccountNameRequired";
     internal const string ACCOUNT_NOT_FOUND = "AccountNotFound";
     internal const string ACCOUNT_HAS_OPERATIONS = "AccountHasOperations";
+    internal const string ACCOUNT_HAS_MONEY = "AccountHasMoney";
+    internal const string BANK_ACCOUNT_DIGITS_INVALID = "BankAccountDigitsInvalid";
     internal const string AMOUNT_INVALID = "AmountInvalid";
     internal const string DATE_REQUIRED = "DateRequired";
     internal const string CATEGORY_KIND_INVALID = "CategoryKindInvalid";

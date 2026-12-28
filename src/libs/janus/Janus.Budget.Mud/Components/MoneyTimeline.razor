@@ -4,8 +4,16 @@
 <section aria-label="@Localizer[BudgetMudTexts.TIME_TITLE]">
     <div class="budget-timeline__lead">
         <div>
-            <p>@Localizer[BudgetMudTexts.BALANCE_NOW]</p>
-            <h1>@MoneyText.Format(TodayBalance.Balance)</h1>
+            @if (AccountId is null)
+            {
+                <p>@Localizer[BudgetMudTexts.BALANCE_NOW]</p>
+                <h1>@MoneyText.Format(TodayBalance.Balance)</h1>
+            }
+            else
+            {
+                <p>@Localizer[BudgetMudTexts.ACCOUNT_BALANCE_NOW]</p>
+                <strong>@MoneyText.Format(TodayBalance.Balance)</strong>
+            }
         </div>
         <p class="budget-timeline__forecast">@BudgetLabels.GetForecast(Localizer, Balances.Where(balance => balance.Date >= Today).ToArray(), Planned, Today)</p>
     </div>
@@ -25,7 +33,7 @@
         @foreach (TimelineMark mark in _marks)
         {
             <div @key="mark.Operation.Id" class="@GetMarkClass(mark)" style="@($"{GetLeft(mark.Operation.Date)};{GetTop(GetBalance(mark.Operation.Date))}")" aria-hidden="true">
-                <span>@BudgetLabels.GetOperation(Localizer, mark.Operation)</span>
+                <span>@GetName(mark.Operation)</span>
                 <b>@MoneyText.FormatChange(GetChange(mark.Operation))</b>
             </div>
         }
@@ -39,9 +47,9 @@
             <div class="@($"budget-timeline__tip{(_pointed.Date > Today ? " budget-timeline__tip--left" : null)}")" style="@GetLeft(_pointed.Date)">
                 <span>@BudgetLabels.GetDay(Localizer, _pointed.Date, Today)</span>
                 <b>@MoneyText.Format(_pointed.Balance)</b>
-                @foreach (OperationDetails operation in Operations.Where(operation => operation.Date == _pointed.Date && operation.Kind != OperationKind.Transfer).Take(TIP_OPERATIONS))
+                @foreach (OperationDetails operation in _operations.Where(operation => operation.Date == _pointed.Date && operation.Kind != OperationKind.Transfer).Take(TIP_OPERATIONS))
                 {
-                    <span @key="operation.Id">@BudgetLabels.GetOperation(Localizer, operation) @MoneyText.FormatChange(GetChange(operation))</span>
+                    <span @key="operation.Id">@GetName(operation) @MoneyText.FormatChange(GetChange(operation))</span>
                 }
             </div>
         }

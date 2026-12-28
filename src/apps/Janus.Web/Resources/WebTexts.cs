@@ -21,6 +21,17 @@ public sealed class WebTexts
     internal const string NOT_FOUND_TITLE = "NotFoundTitle";
     internal const string GO_HOME = "GoHome";
     internal const string ACCOUNTS = "Accounts";
+    internal const string ALL_ACCOUNTS = "AllAccounts";
+    internal const string ACCOUNTS_TOTAL = "AccountsTotal";
+    internal const string NO_OPEN_ACCOUNTS = "NoOpenAccounts";
+    internal const string OPEN_ACCOUNTS = "OpenAccounts";
+    internal const string CLOSED_ACCOUNTS = "ClosedAccounts";
+    internal const string ACCOUNT_CLOSED = "AccountClosed";
+    internal const string ACCOUNT_REOPEN = "AccountReopen";
+    internal const string ACCOUNT_SETTINGS = "AccountSettings";
+    internal const string ACCOUNT_NOT_FOUND = "AccountNotFound";
+    internal const string OPERATIONS = "Operations";
+    internal const string PLANNED = "Planned";
     internal const string LAST_OPERATIONS = "LastOperations";
     internal const string NO_OPERATIONS = "NoOperations";
     internal const string PAST = "Past";

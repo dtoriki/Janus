@@ -34,6 +34,11 @@ public sealed class AccountEntity : EntityBase<Guid>
     public string? BankAccountDigits { get; set; }
 
     /// <summary>
+    /// Возвращает или задаёт признак закрытого счёта. Его операции остаются в отчётах.
+    /// </summary>
+    public bool IsClosed { get; set; }
+
+    /// <summary>
     /// Инициализирует новый экземпляр класса <see cref="AccountEntity"/>.
     /// </summary>
     public AccountEntity() : base()

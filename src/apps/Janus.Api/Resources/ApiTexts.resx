@@ -21,6 +21,12 @@
   <data name="AccountHasOperations" xml:space="preserve">
     <value>Счёт с операциями удалить нельзя.</value>
   </data>
+  <data name="AccountHasMoney" xml:space="preserve">
+    <value>Закрыть можно счёт с нулевым остатком и без плановых платежей. Переведите деньги на другой счёт.</value>
+  </data>
+  <data name="BankAccountDigitsInvalid" xml:space="preserve">
+    <value>Выберите банк и укажите до четырёх последних цифр номера счёта.</value>
+  </data>
   <data name="AmountInvalid" xml:space="preserve">
     <value>Укажите сумму до 999 999 999,99 ₽ с точностью до копеек.</value>
   </data>

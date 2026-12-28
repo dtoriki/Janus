@@ -13,6 +13,26 @@ namespace Janus.Api.Services;
  */
 internal sealed class BudgetReader
 {
+    private sealed class BalanceChange
+    {
+        public DateOnly Date { get; init; }
+
+        public decimal Amount { get; init; }
+    }
+
+    private sealed class OperationTotal
+    {
+        public OperationKind Kind { get; init; }
+
+        public string? Category { get; init; }
+
+        public string? Mcc { get; init; }
+
+        public string? Title { get; init; }
+
+        public decimal Amount { get; init; }
+    }
+
     private readonly JanusBudgetContext _context;
 
     public BudgetReader(JanusBudgetContext context)
@@ -40,7 +60,9 @@ internal sealed class BudgetReader
                     + operations
                         .Where(operation => operation.TargetAccountId == account.Id)
                         .Sum(operation => operation.Amount),
-                account.Bank))
+                account.Bank,
+                account.BankAccountDigits,
+                account.IsClosed))
             .AsAsyncEnumerable();
     }
 
@@ -75,9 +97,15 @@ internal sealed class BudgetReader
             .FirstOrDefaultAsync(cancellationToken);
     }
 
-    public IAsyncEnumerable<OperationDetails> GetOperationsAsync(Guid userId, DateOnly from, DateOnly to, int limit, bool oldestFirst)
+    public IAsyncEnumerable<OperationDetails> GetOperationsAsync(
+        Guid userId,
+        DateOnly from,
+        DateOnly to,
+        int limit,
+        bool oldestFirst,
+        Guid? accountId = null)
     {
-        IQueryable<OperationEntity> operations = GetOperations(userId)
+        IQueryable<OperationEntity> operations = (accountId is null ? GetOperations(userId) : GetOperations(userId, accountId.Value))
             .Where(operation => operation.Date >= from && operation.Date <= to);
 
         // У операций из одной выписки время создания общее, а Id растёт в порядке выписки.
@@ -120,61 +148,21 @@ internal sealed class BudgetReader
 
     public async Task<FlowReport> GetFlowAsync(Guid userId, DateOnly from, DateOnly to, CancellationToken cancellationToken)
     {
-        var totals = await GetOperations(userId)
-            .Where(operation => operation.Date >= from && operation.Date <= to && operation.Kind != OperationKind.Transfer)
-            .GroupBy(operation => new { operation.Kind, Category = (string?)operation.Category!.Name, operation.Mcc, operation.Title })
-            .Select(group => new
-            {
-                group.Key.Kind,
-                group.Key.Category,
-                group.Key.Mcc,
-                group.Key.Title,
-                Amount = group.Sum(operation => operation.Amount),
-            })
-            .ToArrayAsync(cancellationToken)
-            .ConfigureAwait(false);
+        OperationTotal[] totals = await GetTotalsAsync(
+            GetOperations(userId).Where(operation => operation.Date >= from && operation.Date <= to),
+            cancellationToken).ConfigureAwait(false);
 
         DateOnly? firstOperationOn = await GetOperations(userId)
             .MinAsync(operation => (DateOnly?)operation.Date, cancellationToken)
             .ConfigureAwait(false);
 
-        CategoryTotal[] SelectTotals(OperationKind kind)
-        {
-            return totals
-                .Where(total => total.Kind == kind)
-                .GroupBy(total => total.Category)
-                .Select(group => new CategoryTotal(group.Key, group.Sum(total => total.Amount)))
-                .OrderByDescending(total => total.Amount)
-                .ToArray();
-        }
-
-        MccTotal[] SelectMccTotals(OperationKind kind)
-        {
-            return totals
-                .Where(total => total.Kind == kind)
-                .GroupBy(total => total.Mcc)
-                .Select(group => new MccTotal(group.Key, group.Sum(total => total.Amount)))
-                .OrderByDescending(total => total.Amount)
-                .ToArray();
-        }
-
-        TitleTotal[] SelectTitleTotals(OperationKind kind)
-        {
-            return totals
-                .Where(total => total.Kind == kind)
-                .GroupBy(total => total.Title)
-                .Select(group => new TitleTotal(group.Key, group.Sum(total => total.Amount)))
-                .OrderByDescending(total => total.Amount)
-                .ToArray();
-        }
-
         return new FlowReport(
-            SelectTotals(OperationKind.Income),
-            SelectTotals(OperationKind.Expense),
-            SelectMccTotals(OperationKind.Income),
-            SelectMccTotals(OperationKind.Expense),
-            SelectTitleTotals(OperationKind.Income),
-            SelectTitleTotals(OperationKind.Expense),
+            SelectCategoryTotals(totals, OperationKind.Income),
+            SelectCategoryTotals(totals, OperationKind.Expense),
+            SelectMccTotals(totals, OperationKind.Income),
+            SelectMccTotals(totals, OperationKind.Expense),
+            SelectTitleTotals(totals, OperationKind.Income),
+            SelectTitleTotals(totals, OperationKind.Expense),
             await GetTotalBalanceAsync(userId, to, cancellationToken).ConfigureAwait(false),
             firstOperationOn);
     }
@@ -183,24 +171,23 @@ internal sealed class BudgetReader
         Guid userId,
         DateOnly from,
         DateOnly to,
+        Guid? accountId = null,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        decimal balance = await GetTotalBalanceAsync(userId, from, cancellationToken).ConfigureAwait(false);
+        decimal balance = accountId is null
+            ? await GetTotalBalanceAsync(userId, from, cancellationToken).ConfigureAwait(false)
+            : await GetAccountBalanceAsync(userId, accountId.Value, from, cancellationToken).ConfigureAwait(false) ?? 0;
 
-        var changes = GetOperations(userId)
-            .Where(operation => operation.Date > from && operation.Date <= to && operation.Kind != OperationKind.Transfer)
-            .GroupBy(operation => operation.Date)
-            .Select(group => new
-            {
-                Date = group.Key,
-                Amount = group.Sum(operation => operation.Kind == OperationKind.Income ? operation.Amount : -operation.Amount),
-            })
+        IAsyncEnumerable<BalanceChange> changes = (accountId is null ? GetChanges(userId) : GetChanges(userId, accountId.Value))
+            .Where(change => change.Date > from && change.Date <= to)
+            .GroupBy(change => change.Date)
+            .Select(group => new BalanceChange() { Date = group.Key, Amount = group.Sum(change => change.Amount) })
             .OrderBy(change => change.Date)
             .AsAsyncEnumerable();
 
         // Дни без операций в запрос не попадают, их остаток равен предыдущему.
         int day = from.DayNumber;
-        await foreach (var change in changes.WithCancellation(cancellationToken).ConfigureAwait(false))
+        await foreach (BalanceChange change in changes.WithCancellation(cancellationToken).ConfigureAwait(false))
         {
             for (; day < change.Date.DayNumber; day++)
             {
@@ -214,6 +201,95 @@ internal sealed class BudgetReader
         {
             yield return new DailyBalance(DateOnly.FromDayNumber(day), balance);
         }
+    }
+
+    // Возвращает null, если счёта у пользователя нет.
+    public async Task<AccountReport?> GetAccountReportAsync(
+        Guid userId,
+        Guid accountId,
+        DateOnly from,
+        DateOnly to,
+        CancellationToken cancellationToken)
+    {
+        decimal? closingBalance = await GetAccountBalanceAsync(userId, accountId, to, cancellationToken).ConfigureAwait(false);
+        if (closingBalance is null)
+        {
+            return null;
+        }
+
+        IQueryable<OperationEntity> operations = GetOperations(userId, accountId)
+            .Where(operation => operation.Date >= from && operation.Date <= to);
+
+        OperationTotal[] totals = await GetTotalsAsync(operations, cancellationToken).ConfigureAwait(false);
+
+        IQueryable<OperationEntity> transfers = operations.Where(operation => operation.Kind == OperationKind.Transfer);
+        decimal transfersIn = await transfers
+            .Where(operation => operation.TargetAccountId == accountId)
+            .SumAsync(operation => operation.Amount, cancellationToken)
+            .ConfigureAwait(false);
+        decimal transfersOut = await transfers
+            .Where(operation => operation.AccountId == accountId)
+            .SumAsync(operation => operation.Amount, cancellationToken)
+            .ConfigureAwait(false);
+
+        DateOnly? firstOperationOn = await GetOperations(userId, accountId)
+            .MinAsync(operation => (DateOnly?)operation.Date, cancellationToken)
+            .ConfigureAwait(false);
+
+        decimal change = totals.Sum(total => total.Kind == OperationKind.Income ? total.Amount : -total.Amount) + transfersIn - transfersOut;
+
+        return new AccountReport(
+            closingBalance.Value - change,
+            closingBalance.Value,
+            SelectCategoryTotals(totals, OperationKind.Income),
+            SelectCategoryTotals(totals, OperationKind.Expense),
+            SelectMccTotals(totals, OperationKind.Income),
+            SelectMccTotals(totals, OperationKind.Expense),
+            SelectTitleTotals(totals, OperationKind.Income),
+            SelectTitleTotals(totals, OperationKind.Expense),
+            transfersIn,
+            transfersOut,
+            firstOperationOn);
+    }
+
+    // Возвращает null, если счёта у пользователя нет.
+    private async Task<decimal?> GetAccountBalanceAsync(Guid userId, Guid accountId, DateOnly on, CancellationToken cancellationToken)
+    {
+        decimal? opening = await GetAccounts(userId)
+            .Where(account => account.Id == accountId)
+            .Select(account => (decimal?)account.OpeningBalance)
+            .FirstOrDefaultAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        decimal change = await GetChanges(userId, accountId)
+            .Where(change => change.Date <= on)
+            .SumAsync(change => change.Amount, cancellationToken)
+            .ConfigureAwait(false);
+
+        return opening + change;
+    }
+
+    // Переводы между своими счетами общий остаток не меняют.
+    private IQueryable<BalanceChange> GetChanges(Guid userId)
+    {
+        return GetOperations(userId)
+            .Where(operation => operation.Kind != OperationKind.Transfer)
+            .Select(operation => new BalanceChange()
+            {
+                Date = operation.Date,
+                Amount = operation.Kind == OperationKind.Income ? operation.Amount : -operation.Amount,
+            });
+    }
+
+    // Остаток одного счёта переводы меняют: входящий увеличивает, исходящий уменьшает.
+    private IQueryable<BalanceChange> GetChanges(Guid userId, Guid accountId)
+    {
+        return GetOperations(userId, accountId)
+            .Select(operation => new BalanceChange()
+            {
+                Date = operation.Date,
+                Amount = operation.Kind == OperationKind.Income || operation.TargetAccountId == accountId ? operation.Amount : -operation.Amount,
+            });
     }
 
     private async Task<decimal> GetTotalBalanceAsync(Guid userId, DateOnly on, CancellationToken cancellationToken)
@@ -238,5 +314,57 @@ internal sealed class BudgetReader
     private IQueryable<OperationEntity> GetOperations(Guid userId)
     {
         return _context.Operations.AsNoTracking().Where(operation => operation.UserId == userId);
+    }
+
+    private IQueryable<OperationEntity> GetOperations(Guid userId, Guid accountId)
+    {
+        return GetOperations(userId).Where(operation => operation.AccountId == accountId || operation.TargetAccountId == accountId);
+    }
+
+    // Доходы и расходы сложены сразу по всем признакам: из этих сумм складывается любая группировка.
+    private static Task<OperationTotal[]> GetTotalsAsync(IQueryable<OperationEntity> operations, CancellationToken cancellationToken)
+    {
+        return operations
+            .Where(operation => operation.Kind != OperationKind.Transfer)
+            .GroupBy(operation => new { operation.Kind, Category = (string?)operation.Category!.Name, operation.Mcc, operation.Title })
+            .Select(group => new OperationTotal()
+            {
+                Kind = group.Key.Kind,
+                Category = group.Key.Category,
+                Mcc = group.Key.Mcc,
+                Title = group.Key.Title,
+                Amount = group.Sum(operation => operation.Amount),
+            })
+            .ToArrayAsync(cancellationToken);
+    }
+
+    private static CategoryTotal[] SelectCategoryTotals(OperationTotal[] totals, OperationKind kind)
+    {
+        return totals
+            .Where(total => total.Kind == kind)
+            .GroupBy(total => total.Category)
+            .Select(group => new CategoryTotal(group.Key, group.Sum(total => total.Amount)))
+            .OrderByDescending(total => total.Amount)
+            .ToArray();
+    }
+
+    private static MccTotal[] SelectMccTotals(OperationTotal[] totals, OperationKind kind)
+    {
+        return totals
+            .Where(total => total.Kind == kind)
+            .GroupBy(total => total.Mcc)
+            .Select(group => new MccTotal(group.Key, group.Sum(total => total.Amount)))
+            .OrderByDescending(total => total.Amount)
+            .ToArray();
+    }
+
+    private static TitleTotal[] SelectTitleTotals(OperationTotal[] totals, OperationKind kind)
+    {
+        return totals
+            .Where(total => total.Kind == kind)
+            .GroupBy(total => total.Title)
+            .Select(group => new TitleTotal(group.Key, group.Sum(total => total.Amount)))
+            .OrderByDescending(total => total.Amount)
+            .ToArray();
     }
 }

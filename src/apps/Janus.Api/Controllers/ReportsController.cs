@@ -52,21 +52,23 @@ public sealed class ReportsController : BudgetController
     }
 
     /// <summary>
-    /// Возвращает остаток на всех счетах в конце каждого дня периода.
+    /// Возвращает остаток на одном или на всех счетах в конце каждого дня периода.
     /// </summary>
     /// <param name="from">Первый день периода.</param>
     /// <param name="to">Последний день периода.</param>
+    /// <param name="accountId">Счёт, остаток которого нужен. По умолчанию считается остаток на всех счетах.</param>
     /// <returns>Остатки по дням либо 400, если период задан неверно или длиннее <see cref="BudgetLimits.BALANCE_MAX_DAYS"/> дней.</returns>
     [HttpGet("balance")]
     public ActionResult<IAsyncEnumerable<DailyBalance>> GetBalanceAsync(
         [FromQuery][BindRequired] DateOnly from,
-        [FromQuery][BindRequired] DateOnly to)
+        [FromQuery][BindRequired] DateOnly to,
+        [FromQuery] Guid? accountId = null)
     {
         if (from > to || to.DayNumber - from.DayNumber >= BudgetLimits.BALANCE_MAX_DAYS)
         {
             return Refuse(ApiTexts.PERIOD_INVALID);
         }
 
-        return Ok(_reader.GetDailyBalancesAsync(UserId, from, to));
+        return Ok(_reader.GetDailyBalancesAsync(UserId, from, to, accountId));
     }
 }

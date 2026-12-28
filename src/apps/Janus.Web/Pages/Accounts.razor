@@ -1,0 +1,49 @@
+@page "/accounts"
+@namespace Janus.Web.Pages
+@inherits BudgetPage
+@attribute [Authorize]
+
+<PageTitle>@Localizer[WebTexts.ACCOUNTS] · Janus</PageTitle>
+@if (_accounts is null && !_isFailed)
+{
+    <WebLoading />
+}
+else
+{
+    <main class="budget-page">
+        <WebHeader>
+            <nav class="web-header__back"><a class="budget-link" href="">@Localizer[WebTexts.GO_HOME]</a></nav>
+        </WebHeader>
+
+        @if (_isFailed)
+        {
+            <div class="web-alert" role="alert">
+                <span>@Localizer[WebTexts.LOAD_FAILED]</span>
+                <button type="button" class="budget-link" @onclick="LoadAsync">@Localizer[WebTexts.RETRY]</button>
+            </div>
+        }
+
+        @if (_accounts is not null)
+        {
+            <h1 class="budget-title">@Localizer[WebTexts.ACCOUNTS]</h1>
+            <p class="budget-total">@Localizer[WebTexts.ACCOUNTS_TOTAL]<strong>@MoneyText.Format(_accounts.Sum(account => account.Balance))</strong></p>
+            AccountDetails[] closed = _accounts.Except(SelectVisible(_accounts)).ToArray();
+            <div class="budget-lists budget-lists--flow">
+                <section>
+                    @if (closed.Length > 0)
+                    {
+                        <h2>@Localizer[WebTexts.OPEN_ACCOUNTS]</h2>
+                    }
+                    <AccountList Accounts="SelectVisible(_accounts)" EmptyText="@Localizer[WebTexts.NO_OPEN_ACCOUNTS]" OnSelect="OpenAccount" OnCreate="@(() => Navigation.NavigateTo("accounts/new"))" OnImport="@(() => Navigation.NavigateTo("import"))" />
+                </section>
+                @if (closed.Length > 0)
+                {
+                    <section>
+                        <h2>@Localizer[WebTexts.CLOSED_ACCOUNTS]</h2>
+                        <AccountList Accounts="closed" OnSelect="OpenAccount" />
+                    </section>
+                }
+            </div>
+        }
+    </main>
+}

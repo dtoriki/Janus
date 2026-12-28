@@ -12,11 +12,25 @@
                         <BankIcon />
                     }
                     @account.Name
+                    @if (account.BankAccountDigits is not null)
+                    {
+                        <span class="budget-row__digits" title="@Localizer[BudgetMudTexts.ACCOUNT_NUMBER, account.BankAccountDigits]">@($"•\u00a0{account.BankAccountDigits}")</span>
+                    }
                 </span>
                 <b>@MoneyText.Format(account.Balance)</b>
             </button>
         </li>
     }
 </ul>
-<button type="button" class="budget-link" @onclick="OnCreate">@Localizer[BudgetMudTexts.NEW_ACCOUNT]</button>
-<button type="button" class="budget-link budget-link--bank" @onclick="OnImport"><BankIcon IsDecorative="true" />@Localizer[BudgetMudTexts.IMPORT_TITLE]</button>
+@if (Accounts.Count == 0 && EmptyText is not null)
+{
+    <p class="budget-list__empty">@EmptyText</p>
+}
+@if (OnCreate.HasDelegate)
+{
+    <button type="button" class="budget-link" @onclick="OnCreate">@Localizer[BudgetMudTexts.NEW_ACCOUNT]</button>
+}
+@if (OnImport.HasDelegate)
+{
+    <button type="button" class="budget-link budget-link--bank" @onclick="OnImport"><BankIcon IsDecorative="true" />@Localizer[BudgetMudTexts.IMPORT_TITLE]</button>
+}
