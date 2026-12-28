@@ -8,7 +8,36 @@
     <DialogContent>
         <form id="@_formId" class="budget-form" novalidate @onsubmit="SaveAsync">
             <MudTextField @bind-Value="_name" Label="@Localizer[BudgetMudTexts.FIELD_NAME]" Variant="Variant.Outlined" MaxLength="BudgetLimits.ACCOUNT_NAME_MAX_LENGTH" autocomplete="off" Error="@(GetError(string.IsNullOrWhiteSpace(_name), BudgetMudTexts.NAME_ERROR) is not null)" ErrorText="@GetError(string.IsNullOrWhiteSpace(_name), BudgetMudTexts.NAME_ERROR)" />
-            <MoneyField @bind-Value="_openingBalance" Label="@Localizer[BudgetMudTexts.FIELD_OPENING_BALANCE]" ErrorText="@GetError(_openingBalance is null, BudgetMudTexts.BALANCE_ERROR)" />
+            <MoneyField @bind-Value="_balance" Label="@Localizer[BudgetMudTexts.FIELD_CURRENT_BALANCE]" ErrorText="@GetError(_balance is null, BudgetMudTexts.BALANCE_ERROR)" />
+            @if (_balance is not null)
+            {
+                <p class="budget-form__hint">@Localizer[BudgetMudTexts.ACCOUNT_OPENING_HINT, MoneyText.Format(GetOpeningBalance(_balance.Value))]</p>
+            }
+            <div class="budget-form__pair">
+                <MudSelect T="Bank?" @bind-Value="_bank" Label="@Localizer[BudgetMudTexts.FIELD_BANK]" Variant="Variant.Outlined" ToStringFunc="GetBankName">
+                    <MudSelectItem T="Bank?" Value="null">@GetBankName(null)</MudSelectItem>
+                    @foreach (Bank bank in Enum.GetValues<Bank>())
+                    {
+                        <MudSelectItem @key="bank" T="Bank?" Value="bank">@GetBankName(bank)</MudSelectItem>
+                    }
+                </MudSelect>
+                @if (_bank is not null)
+                {
+                    <MudTextField @bind-Value="_digits" Label="@Localizer[BudgetMudTexts.FIELD_BANK_DIGITS]" Placeholder="@Localizer[BudgetMudTexts.FIELD_TITLE_HINT]" Variant="Variant.Outlined" InputMode="InputMode.numeric" MaxLength="BudgetLimits.BANK_ACCOUNT_DIGITS_MAX_LENGTH" autocomplete="off" Error="@(GetError(IsDigitsInvalid, BudgetMudTexts.BANK_DIGITS_ERROR) is not null)" ErrorText="@GetError(IsDigitsInvalid, BudgetMudTexts.BANK_DIGITS_ERROR)" />
+                }
+            </div>
+            @if (_bank is not null)
+            {
+                <p class="budget-form__hint">@Localizer[BudgetMudTexts.BANK_DIGITS_HINT]</p>
+            }
+            @if (OnClose is not null)
+            {
+                <button type="button" class="budget-link budget-form__close" @onclick="CloseAsync">@Localizer[_isCloseAsked ? BudgetMudTexts.ACCOUNT_CLOSE_CONFIRM : BudgetMudTexts.ACCOUNT_CLOSE]</button>
+            }
+            @if (_isCloseAsked)
+            {
+                <p class="budget-form__hint" role="status">@Localizer[BudgetMudTexts.ACCOUNT_CLOSE_HINT]</p>
+            }
             @if (_failure is not null)
             {
                 <p class="budget-form__error" role="alert">@_failure</p>

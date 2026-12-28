@@ -1,10 +1,8 @@
 using System.Text.Json;
-using Dtoriki.Blazor.Localization;
 using Janus.Budget.Contracts;
 using Janus.Budget.Mud.Components;
 using Janus.Web.Resources;
-using Janus.Web.Services;
-using Microsoft.AspNetCore.Components;
+using Janus.Web.Shared;
 using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
 using MudBlazor;
 
@@ -13,10 +11,8 @@ namespace Janus.Web.Pages;
 /// <summary>
 /// Страница категорий: пользователь создаёт, переименовывает и удаляет их сам.
 /// </summary>
-public partial class Categories : LocalizedComponentBase<WebTexts>
+public partial class Categories : BudgetPage
 {
-    private static readonly DialogOptions _dialogOptions = new() { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, CloseOnEscapeKey = true };
-
     private static readonly (OperationKind Kind, string Key)[] _sections =
     [
         (OperationKind.Expense, WebTexts.EXPENSE_CATEGORIES),
@@ -25,12 +21,6 @@ public partial class Categories : LocalizedComponentBase<WebTexts>
 
     private CategoryDetails[]? _categories;
     private bool _isFailed;
-
-    [Inject]
-    private BudgetClient Client { get; set; } = default!;
-
-    [Inject]
-    private IDialogService Dialogs { get; set; } = default!;
 
     /// <summary>
     /// Инициализирует новый экземпляр класса <see cref="Categories"/>.
@@ -45,7 +35,8 @@ public partial class Categories : LocalizedComponentBase<WebTexts>
         return LoadAsync();
     }
 
-    private async Task LoadAsync()
+    /// <inheritdoc/>
+    protected override async Task LoadAsync()
     {
         try
         {
@@ -76,33 +67,6 @@ public partial class Categories : LocalizedComponentBase<WebTexts>
             parameters.Add(dialog => dialog.OnDelete, () => ChangeAsync(() => Client.DeleteCategoryAsync(category.Id)));
         }
 
-        await Dialogs.ShowAsync<CategoryDialog>(null, parameters, _dialogOptions);
-    }
-
-    // Возвращает причину отказа для окна, а после успешного изменения обновляет список под ним.
-    private async Task<string?> ChangeAsync(Func<Task<string?>> change)
-    {
-        try
-        {
-            string? failure = await change();
-
-            if (failure is null)
-            {
-                await LoadAsync();
-                StateHasChanged();
-            }
-
-            return failure;
-        }
-        catch (AccessTokenNotAvailableException exception)
-        {
-            exception.Redirect();
-
-            return Localizer[WebTexts.SAVE_FAILED];
-        }
-        catch (HttpRequestException)
-        {
-            return Localizer[WebTexts.SAVE_FAILED];
-        }
+        await Dialogs.ShowAsync<CategoryDialog>(null, parameters, WindowOptions);
     }
 }

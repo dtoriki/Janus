@@ -11,6 +11,11 @@ public static class BudgetLimits
     public const int ACCOUNT_NAME_MAX_LENGTH = 40;
 
     /// <summary>
+    /// Наибольшее число последних цифр номера счёта в банке.
+    /// </summary>
+    public const int BANK_ACCOUNT_DIGITS_MAX_LENGTH = 4;
+
+    /// <summary>
     /// Наибольшая длина названия категории.
     /// </summary>
     public const int CATEGORY_NAME_MAX_LENGTH = 40;

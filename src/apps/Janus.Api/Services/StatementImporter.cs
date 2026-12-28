@@ -14,8 +14,6 @@ namespace Janus.Api.Services;
  */
 internal sealed class StatementImporter
 {
-    private const int ACCOUNT_DIGITS = 4;
-
     private readonly JanusBudgetContext _context;
     private readonly BudgetReader _reader;
 
@@ -233,6 +231,9 @@ internal sealed class StatementImporter
         account.Bank = Bank.AlfaBank;
         account.BankAccountDigits = GetDigits(target.Number);
 
+        // Раз по счёту снова загружают операции, им пользуются.
+        account.IsClosed = false;
+
         return account;
     }
 
@@ -262,6 +263,6 @@ internal sealed class StatementImporter
 
     private static string GetDigits(string number)
     {
-        return number.Length > ACCOUNT_DIGITS ? number[^ACCOUNT_DIGITS..] : number;
+        return number.Length > BudgetLimits.BANK_ACCOUNT_DIGITS_MAX_LENGTH ? number[^BudgetLimits.BANK_ACCOUNT_DIGITS_MAX_LENGTH..] : number;
     }
 }

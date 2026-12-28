@@ -57,6 +57,39 @@
   <data name="Accounts" xml:space="preserve">
     <value>Accounts</value>
   </data>
+  <data name="AllAccounts" xml:space="preserve">
+    <value>All accounts</value>
+  </data>
+  <data name="AccountsTotal" xml:space="preserve">
+    <value>Total balance</value>
+  </data>
+  <data name="NoOpenAccounts" xml:space="preserve">
+    <value>No open accounts.</value>
+  </data>
+  <data name="OpenAccounts" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="ClosedAccounts" xml:space="preserve">
+    <value>Closed</value>
+  </data>
+  <data name="AccountClosed" xml:space="preserve">
+    <value>Closed</value>
+  </data>
+  <data name="AccountReopen" xml:space="preserve">
+    <value>Reopen</value>
+  </data>
+  <data name="AccountSettings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="AccountNotFound" xml:space="preserve">
+    <value>No such account</value>
+  </data>
+  <data name="Operations" xml:space="preserve">
+    <value>Transactions</value>
+  </data>
+  <data name="Planned" xml:space="preserve">
+    <value>Planned</value>
+  </data>
   <data name="LastOperations" xml:space="preserve">
     <value>Recent transactions</value>
   </data>

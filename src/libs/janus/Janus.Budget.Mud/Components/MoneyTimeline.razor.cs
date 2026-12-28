@@ -32,12 +32,13 @@ public partial class MoneyTimeline : LocalizedComponentBase<BudgetMudTexts>
     private TimelineScale _scale = default!;
     private TimelineDrawing _drawing = default!;
     private TimelineMark[] _marks = [];
+    private IReadOnlyList<OperationDetails> _operations = [];
     private DailyBalance? _pointed;
     private IReadOnlyList<DailyBalance>? _shownBalances;
 
     private DailyBalance TodayBalance => Balances.Single(balance => balance.Date == Today);
 
-    private OperationDetails[] Planned => Operations.Where(operation => operation.Date > Today && operation.Date <= Balances[^1].Date).ToArray();
+    private OperationDetails[] Planned => _operations.Where(operation => operation.Date > Today && operation.Date <= Balances[^1].Date).ToArray();
 
     /// <summary>
     /// Возвращает или задаёт остатки по дням подряд, включая сегодняшний день.
@@ -59,6 +60,13 @@ public partial class MoneyTimeline : LocalizedComponentBase<BudgetMudTexts>
     [Parameter]
     [EditorRequired]
     public DateOnly Today { get; set; }
+
+    /// <summary>
+    /// Возвращает или задаёт счёт, остаток которого показан. Переводы меняют его, как доходы и расходы.
+    /// <see langword="null"/> означает остаток на всех счетах, переводы на него не влияют.
+    /// </summary>
+    [Parameter]
+    public Guid? AccountId { get; set; }
 
     /// <summary>
     /// Инициализирует новый экземпляр класса <see cref="MoneyTimeline"/>.
@@ -83,7 +91,8 @@ public partial class MoneyTimeline : LocalizedComponentBase<BudgetMudTexts>
 
         _shownBalances = Balances;
         _pointed = null;
-        _marks = TimelineMark.Create(Operations, Today);
+        _operations = AccountId is null ? Operations : AccountOperations.Project(Operations, AccountId.Value);
+        _marks = TimelineMark.Create(_operations, Today);
         _scale = TimelineScale.Create(Balances);
         _drawing = new TimelineDrawing(
             Balances.Select(balance => _scale.GetOffset(balance.Balance)).ToArray(),
@@ -96,6 +105,12 @@ public partial class MoneyTimeline : LocalizedComponentBase<BudgetMudTexts>
     private decimal GetBalance(DateOnly date)
     {
         return Balances.FirstOrDefault(balance => balance.Date == date)?.Balance ?? 0;
+    }
+
+    // Название зависит от исходного вида операции: у перевода без названия оно своё.
+    private string GetName(OperationDetails operation)
+    {
+        return BudgetLabels.GetOperation(Localizer, Operations.First(source => source.Id == operation.Id));
     }
 
     private string GetLeft(DateOnly date)

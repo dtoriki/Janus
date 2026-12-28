@@ -306,11 +306,56 @@
   <data name="AccountEdit" xml:space="preserve">
     <value>Account</value>
   </data>
+  <data name="AccountClose" xml:space="preserve">
+    <value>Close account</value>
+  </data>
+  <data name="AccountCloseConfirm" xml:space="preserve">
+    <value>Confirm closing</value>
+  </data>
+  <data name="AccountCloseHint" xml:space="preserve">
+    <value>The account disappears from lists, but its transactions and reports stay. You can reopen it at any time.</value>
+  </data>
+  <data name="AccountOpeningHint" xml:space="preserve">
+    <value>Balance before the first transaction: {0}. It is recalculated from this amount.</value>
+  </data>
+  <data name="AccountBalanceNow" xml:space="preserve">
+    <value>In the account now</value>
+  </data>
+  <data name="AccountNumber" xml:space="preserve">
+    <value>Account number ends in {0}</value>
+  </data>
+  <data name="AccountSummary" xml:space="preserve">
+    <value>Account money flow</value>
+  </data>
+  <data name="PeriodOpening" xml:space="preserve">
+    <value>At the start</value>
+  </data>
+  <data name="PeriodClosing" xml:space="preserve">
+    <value>At the end</value>
+  </data>
+  <data name="TransfersIn" xml:space="preserve">
+    <value>Transfers in</value>
+  </data>
+  <data name="TransfersOut" xml:space="preserve">
+    <value>Transfers out</value>
+  </data>
+  <data name="FieldBank" xml:space="preserve">
+    <value>Bank</value>
+  </data>
+  <data name="BankNone" xml:space="preserve">
+    <value>Not set</value>
+  </data>
+  <data name="FieldBankDigits" xml:space="preserve">
+    <value>Last 4 digits of the number</value>
+  </data>
+  <data name="BankDigitsHint" xml:space="preserve">
+    <value>They identify the account when you import a statement.</value>
+  </data>
+  <data name="BankDigitsError" xml:space="preserve">
+    <value>Digits only, no more than four.</value>
+  </data>
   <data name="FieldName" xml:space="preserve">
     <value>Account name</value>
-  </data>
-  <data name="FieldOpeningBalance" xml:space="preserve">
-    <value>Balance before the first transaction, ₽</value>
   </data>
   <data name="NameError" xml:space="preserve">
     <value>Name the account so you can tell it from the others.</value>

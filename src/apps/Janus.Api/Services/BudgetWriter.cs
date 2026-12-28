@@ -28,6 +28,12 @@ internal sealed class BudgetWriter
             return ApiTexts.ACCOUNT_NAME_REQUIRED;
         }
 
+        if (!string.IsNullOrEmpty(request.BankAccountDigits)
+            && (request.Bank is null || !request.BankAccountDigits.All(char.IsAsciiDigit)))
+        {
+            return ApiTexts.BANK_ACCOUNT_DIGITS_INVALID;
+        }
+
         return IsAmountValid(Math.Abs(request.OpeningBalance)) ? null : ApiTexts.AMOUNT_INVALID;
     }
 
@@ -139,6 +145,52 @@ internal sealed class BudgetWriter
         }
 
         return AccountDeletionStatus.Deleted;
+    }
+
+    /*
+     * Закрывается только пустой счёт: иначе деньги на нём пропали бы из виду, хотя в общем остатке они есть.
+     * Плановые платежи изменили бы остаток позже, поэтому их тоже быть не должно.
+     */
+    public async Task<AccountClosingStatus> CloseAccountAsync(Guid userId, Guid id, DateOnly on, CancellationToken cancellationToken)
+    {
+        AccountEntity? account = await FindAccountAsync(userId, id, cancellationToken).ConfigureAwait(false);
+        if (account is null)
+        {
+            return AccountClosingStatus.NotFound;
+        }
+
+        decimal change = await _context.Operations
+            .Where(operation => operation.AccountId == id || operation.TargetAccountId == id)
+            .SumAsync(
+                operation => operation.Kind == OperationKind.Income || operation.TargetAccountId == id ? operation.Amount : -operation.Amount,
+                cancellationToken)
+            .ConfigureAwait(false);
+        bool hasPlanned = await _context.Operations
+            .AnyAsync(operation => (operation.AccountId == id || operation.TargetAccountId == id) && operation.Date > on, cancellationToken)
+            .ConfigureAwait(false);
+        if (account.OpeningBalance + change != 0 || hasPlanned)
+        {
+            return AccountClosingStatus.HasMoney;
+        }
+
+        account.IsClosed = true;
+        await _context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        return AccountClosingStatus.Closed;
+    }
+
+    public async Task<bool> ReopenAccountAsync(Guid userId, Guid id, CancellationToken cancellationToken)
+    {
+        AccountEntity? account = await FindAccountAsync(userId, id, cancellationToken).ConfigureAwait(false);
+        if (account is null)
+        {
+            return false;
+        }
+
+        account.IsClosed = false;
+        await _context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        return true;
     }
 
     // Возвращает null, если такое название уже есть.
@@ -313,6 +365,8 @@ internal sealed class BudgetWriter
     {
         account.Name = request.Name.Trim();
         account.OpeningBalance = request.OpeningBalance;
+        account.Bank = request.Bank;
+        account.BankAccountDigits = string.IsNullOrEmpty(request.BankAccountDigits) ? null : request.BankAccountDigits;
     }
 
     private static void Apply(OperationEntity operation, SaveOperationRequest request)

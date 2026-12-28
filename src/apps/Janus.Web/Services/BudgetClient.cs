@@ -48,10 +48,16 @@ internal sealed class BudgetClient
             : await response.Content.ReadFromJsonAsync<CategoryDetails>(cancellationToken);
     }
 
-    public IAsyncEnumerable<OperationDetails> GetOperationsAsync(DateOnly from, DateOnly to, bool oldestFirst, CancellationToken cancellationToken)
+    // Без счёта возвращает операции всех счетов.
+    public IAsyncEnumerable<OperationDetails> GetOperationsAsync(
+        DateOnly from,
+        DateOnly to,
+        bool oldestFirst,
+        CancellationToken cancellationToken,
+        Guid? accountId = null)
     {
         return GetManyAsync<OperationDetails>(
-            $"api/operations?from={Format(from)}&to={Format(to)}&oldestFirst={(oldestFirst ? "true" : "false")}",
+            $"api/operations?from={Format(from)}&to={Format(to)}&oldestFirst={(oldestFirst ? "true" : "false")}{FormatAccount(accountId)}",
             cancellationToken);
     }
 
@@ -73,9 +79,15 @@ internal sealed class BudgetClient
         return GetAsync<FlowReport>($"api/reports/flow?from={Format(from)}&to={Format(to)}", cancellationToken);
     }
 
-    public IAsyncEnumerable<DailyBalance> GetBalancesAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    public Task<AccountReport> GetAccountReportAsync(Guid id, DateOnly from, DateOnly to, CancellationToken cancellationToken)
     {
-        return GetManyAsync<DailyBalance>($"api/reports/balance?from={Format(from)}&to={Format(to)}", cancellationToken);
+        return GetAsync<AccountReport>($"api/accounts/{id}/report?from={Format(from)}&to={Format(to)}", cancellationToken);
+    }
+
+    // Без счёта возвращает остаток на всех счетах.
+    public IAsyncEnumerable<DailyBalance> GetBalancesAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken, Guid? accountId = null)
+    {
+        return GetManyAsync<DailyBalance>($"api/reports/balance?from={Format(from)}&to={Format(to)}{FormatAccount(accountId)}", cancellationToken);
     }
 
     public Task<string?> SaveAccountAsync(Guid? id, SaveAccountRequest request)
@@ -101,6 +113,16 @@ internal sealed class BudgetClient
     public Task<(ImportResult? Result, string? Failure)> ImportStatementAsync(ImportStatementRequest request)
     {
         return PostAsync<ImportStatementRequest, ImportResult>("api/statements/alfa-bank", request);
+    }
+
+    public Task<string?> CloseAccountAsync(Guid id, DateOnly on)
+    {
+        return SendAsync(HttpMethod.Put, $"api/accounts/{id}/closed?on={Format(on)}", null);
+    }
+
+    public Task<string?> ReopenAccountAsync(Guid id)
+    {
+        return SendAsync(HttpMethod.Delete, $"api/accounts/{id}/closed", null);
     }
 
     public Task<string?> DeleteAccountAsync(Guid id)
@@ -194,6 +216,11 @@ internal sealed class BudgetClient
         JsonElement problem = await response.Content.ReadFromJsonAsync<JsonElement>();
 
         return problem.TryGetProperty(DETAIL, out JsonElement detail) ? detail.GetString() : null;
+    }
+
+    private static string FormatAccount(Guid? accountId)
+    {
+        return accountId is null ? string.Empty : $"&accountId={accountId}";
     }
 
     private static string Format(DateOnly date)

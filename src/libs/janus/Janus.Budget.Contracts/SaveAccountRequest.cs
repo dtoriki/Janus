@@ -18,4 +18,15 @@ public sealed record SaveAccountRequest
     /// Возвращает или инициализирует остаток до первой операции, в рублях.
     /// </summary>
     public decimal OpeningBalance { get; init; }
+
+    /// <summary>
+    /// Возвращает или инициализирует банк, в котором открыт счёт, либо <see langword="null"/>.
+    /// </summary>
+    public Bank? Bank { get; init; }
+
+    /// <summary>
+    /// Возвращает или инициализирует последние цифры номера счёта в банке либо <see langword="null"/>. Без банка они не указываются.
+    /// </summary>
+    [StringLength(BudgetLimits.BANK_ACCOUNT_DIGITS_MAX_LENGTH)]
+    public string? BankAccountDigits { get; init; }
 }

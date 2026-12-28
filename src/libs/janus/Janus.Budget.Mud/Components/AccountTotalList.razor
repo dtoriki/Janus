@@ -1,0 +1,21 @@
+@namespace Janus.Budget.Mud.Components
+@inherits LocalizedComponentBase<BudgetMudTexts>
+
+<ul class="budget-list">
+    @foreach (FlowLane lane in _lanes.Take(_visibleCount))
+    {
+        <li @key="lane" class="budget-row budget-share">
+            <span class="budget-row__name">@BudgetLabels.GetLane(Localizer, lane, Grouping, Mccs)</span>
+            <b>@MoneyText.Format(lane.Amount)</b>
+            <i class="@($"budget-share__bar budget-share__bar--{(IsIncome ? "income" : "expense")}")" style="@GetWidth(lane)"></i>
+        </li>
+    }
+</ul>
+@if (_lanes.Length == 0)
+{
+    <p class="budget-list__empty">@Localizer[IsIncome ? BudgetMudTexts.NO_INCOME : BudgetMudTexts.NO_EXPENSES]</p>
+}
+@if (_lanes.Length > _visibleCount)
+{
+    <button type="button" class="budget-link" @onclick="@(() => _visibleCount += PAGE_SIZE)">@Localizer[BudgetMudTexts.SHOW_MORE]</button>
+}

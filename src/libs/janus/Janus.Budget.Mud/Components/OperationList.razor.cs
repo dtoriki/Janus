@@ -45,6 +45,12 @@ public partial class OperationList : LocalizedComponentBase<BudgetMudTexts>
     public DateOnly Today { get; set; }
 
     /// <summary>
+    /// Возвращает или задаёт счёт, для которого показаны операции: у переводов виден знак изменения его остатка.
+    /// </summary>
+    [Parameter]
+    public Guid? AccountId { get; set; }
+
+    /// <summary>
     /// Возвращает или задаёт текст, который заменяет пустой список.
     /// </summary>
     [Parameter]
@@ -87,8 +93,13 @@ public partial class OperationList : LocalizedComponentBase<BudgetMudTexts>
         return Accounts.FirstOrDefault(account => account.Id == id)?.Name ?? string.Empty;
     }
 
-    private static string GetAmount(OperationDetails operation)
+    private string GetAmount(OperationDetails operation)
     {
+        if (AccountId is not null)
+        {
+            return MoneyText.FormatChange(AccountOperations.GetChange(operation, AccountId.Value));
+        }
+
         return operation.Kind switch
         {
             OperationKind.Income => MoneyText.FormatChange(operation.Amount),

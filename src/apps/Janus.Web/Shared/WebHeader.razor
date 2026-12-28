@@ -11,6 +11,7 @@
     @ChildContent
     <AuthorizeView>
         <JanusProfileMenu Name="@context.User.Identity?.Name" Email="@context.User.FindFirst("email")?.Value">
+            <button type="button" @onclick="@(() => Navigation.NavigateTo("accounts"))">@Localizer[WebTexts.ACCOUNTS]</button>
             <button type="button" @onclick="@(() => Navigation.NavigateTo("categories"))">@Localizer[WebTexts.CATEGORIES]</button>
             <button type="button" @onclick="@(() => Navigation.NavigateToLogout("authentication/logout"))">@Localizer[WebTexts.SIGN_OUT]</button>
         </JanusProfileMenu>

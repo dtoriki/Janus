@@ -1,0 +1,87 @@
+@page "/accounts/{Id:guid}"
+@namespace Janus.Web.Pages
+@inherits BudgetPage
+@attribute [Authorize]
+
+<PageTitle>@(_account?.Name ?? Localizer[WebTexts.ACCOUNTS]) · Janus</PageTitle>
+@if (_isMissing)
+{
+    <WebMessage Title="@Localizer[WebTexts.ACCOUNT_NOT_FOUND]" />
+}
+else if (_account is null && !_isFailed)
+{
+    <WebLoading />
+}
+else
+{
+    <main class="budget-page">
+        <WebHeader>
+            <nav class="web-header__back"><a class="budget-link" href="accounts">@Localizer[WebTexts.ALL_ACCOUNTS]</a></nav>
+        </WebHeader>
+
+        @if (_isFailed)
+        {
+            <div class="web-alert" role="alert">
+                <span>@Localizer[WebTexts.LOAD_FAILED]</span>
+                <button type="button" class="budget-link" @onclick="LoadAsync">@Localizer[WebTexts.RETRY]</button>
+            </div>
+        }
+
+        @if (_account is not null && _report is not null)
+        {
+            <div class="budget-account__head">
+                <h1>
+                    @if (_account.Bank is not null)
+                    {
+                        <BankIcon Size="32" />
+                    }
+                    @_account.Name
+                    @if (_account.BankAccountDigits is not null)
+                    {
+                        <span>@($"•\u00a0{_account.BankAccountDigits}")</span>
+                    }
+                    @if (_account.IsClosed)
+                    {
+                        <span>@Localizer[WebTexts.ACCOUNT_CLOSED]</span>
+                    }
+                </h1>
+                <div class="budget-account__actions">
+                    <button type="button" class="budget-link" @onclick="EditAccountAsync">@Localizer[WebTexts.ACCOUNT_SETTINGS]</button>
+                    @if (_account.IsClosed)
+                    {
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="ReopenAsync">@Localizer[WebTexts.ACCOUNT_REOPEN]</MudButton>
+                    }
+                    else
+                    {
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@(() => EditOperationAsync(null))">@Localizer[WebTexts.ADD_OPERATION]</MudButton>
+                    }
+                </div>
+            </div>
+            @if (_failure is not null)
+            {
+                <div class="web-alert" role="alert"><span>@_failure</span></div>
+            }
+
+            <MoneyTimeline AccountId="Id" Balances="_balances" Operations="_timelineOperations" Today="_today" />
+            <AccountSummary Report="_report" Period="_shownPeriod" PeriodChanged="SelectPeriodAsync" Today="_today" />
+            <div class="budget-lists budget-lists--flow">
+                <section>
+                    <FlowGroupingSwitch Value="_grouping" ValueChanged="SelectGroupingAsync" />
+                    <h2>@Localizer[WebTexts.EXPENSE_CATEGORIES]</h2>
+                    <AccountTotalList Report="_report" Grouping="_grouping" Mccs="_mccs" />
+                    <h2>@Localizer[WebTexts.INCOME_CATEGORIES]</h2>
+                    <AccountTotalList Report="_report" Grouping="_grouping" Mccs="_mccs" IsIncome="true" />
+                </section>
+                <section>
+                    @if (_planned.Length > 0)
+                    {
+                        <h2>@Localizer[WebTexts.PLANNED]</h2>
+                        <OperationList AccountId="Id" Operations="_planned" Accounts="_accounts" Mccs="_mccs" Today="_today" OnSelect="EditOperationAsync" />
+                    }
+                    <h2>@Localizer[WebTexts.OPERATIONS]</h2>
+                    <OperationList @key="_shownPeriod" AccountId="Id" Operations="_operations" Accounts="_accounts" Mccs="_mccs" Today="_today" EmptyText="@Localizer[WebTexts.NO_OPERATIONS]" OnSelect="EditOperationAsync" />
+                </section>
+            </div>
+        }
+    </main>
+}
