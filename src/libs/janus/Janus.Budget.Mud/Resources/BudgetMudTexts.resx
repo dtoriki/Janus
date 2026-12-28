@@ -267,6 +267,15 @@
   <data name="FieldTitleHint" xml:space="preserve">
     <value>Необязательно</value>
   </data>
+  <data name="SameTitleApply" xml:space="preserve">
+    <value>Поставить категорию всем операциям «{0}»</value>
+  </data>
+  <data name="SameTitleChanged" xml:space="preserve">
+    <value>Изменится других операций: {0}.</value>
+  </data>
+  <data name="SameTitleReplaced" xml:space="preserve">
+    <value>Изменится других операций: {0}. Из них сейчас в другой категории: {1}.</value>
+  </data>
   <data name="PlannedHint" xml:space="preserve">
     <value>Плановый платёж: войдёт в остаток в этот день.</value>
   </data>

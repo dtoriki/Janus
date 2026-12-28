@@ -32,6 +32,8 @@ public partial class OperationDialog : LocalizedComponentBase<BudgetMudTexts>
     private string? _mcc;
     private DateTime? _date;
     private string? _title;
+    private IReadOnlyList<SameTitleCount> _sameTitleCounts = [];
+    private bool _isForSameTitle;
     private string? _failure;
     private bool _isChecked;
 
@@ -42,6 +44,10 @@ public partial class OperationDialog : LocalizedComponentBase<BudgetMudTexts>
     private bool IsTransfer => _kind == OperationKind.Transfer;
 
     private bool IsMccInvalid => !IsTransfer && !string.IsNullOrEmpty(_mcc) && !MccCode.IsValid(_mcc);
+
+    private int ChangedCount => SameTitleSummary.CountChanged(_sameTitleCounts, _category);
+
+    private int ReplacedCount => SameTitleSummary.CountReplaced(_sameTitleCounts, _category);
 
     [CascadingParameter]
     private IMudDialogInstance Dialog { get; set; } = default!;
@@ -87,6 +93,13 @@ public partial class OperationDialog : LocalizedComponentBase<BudgetMudTexts>
     public Func<OperationKind, string, Task<string?>>? OnFindCategory { get; set; }
 
     /// <summary>
+    /// Возвращает или задаёт подсчёт остальных операций с тем же видом и названием по категориям.
+    /// Если подсчёт не задан, поставить категорию всем таким операциям окно не предлагает.
+    /// </summary>
+    [Parameter]
+    public Func<OperationKind, string, Task<IReadOnlyList<SameTitleCount>>>? OnCountSameTitle { get; set; }
+
+    /// <summary>
     /// Возвращает или задаёт сохранение операции. Оно возвращает причину отказа либо <see langword="null"/> при успехе.
     /// </summary>
     [Parameter]
@@ -120,6 +133,12 @@ public partial class OperationDialog : LocalizedComponentBase<BudgetMudTexts>
         _title = Operation?.Title;
     }
 
+    /// <inheritdoc/>
+    protected override Task OnInitializedAsync()
+    {
+        return CountSameTitleAsync();
+    }
+
     private async Task SelectKindAsync(OperationKind kind)
     {
         if (_kind == kind)
@@ -132,7 +151,35 @@ public partial class OperationDialog : LocalizedComponentBase<BudgetMudTexts>
         _category = null;
         _targetAccountId = IsTransfer ? FindOtherAccount() : null;
 
-        await SuggestCategoryAsync();
+        await Task.WhenAll(SuggestCategoryAsync(), CountSameTitleAsync());
+    }
+
+    private async Task SelectTitleAsync(string? title)
+    {
+        _title = title;
+
+        await CountSameTitleAsync();
+    }
+
+    // Согласие относится к прежнему набору операций, поэтому для другого вида или названия его нужно дать заново.
+    private async Task CountSameTitleAsync()
+    {
+        _sameTitleCounts = [];
+        _isForSameTitle = false;
+
+        if (OnCountSameTitle is null || IsTransfer || string.IsNullOrWhiteSpace(_title))
+        {
+            return;
+        }
+
+        (OperationKind kind, string title) = (_kind, _title);
+        IReadOnlyList<SameTitleCount> counts = await OnCountSameTitle(kind, title.Trim());
+
+        // Пока ответ шёл, пользователь мог изменить вид операции или название.
+        if (kind == _kind && title == _title)
+        {
+            _sameTitleCounts = counts;
+        }
     }
 
     private async Task SelectMccAsync(string? mcc)
@@ -231,6 +278,7 @@ public partial class OperationDialog : LocalizedComponentBase<BudgetMudTexts>
             Category = IsTransfer || string.IsNullOrWhiteSpace(_category) ? null : _category.Trim(),
             Mcc = IsTransfer || string.IsNullOrEmpty(_mcc) ? null : _mcc,
             Title = string.IsNullOrWhiteSpace(_title) ? null : _title.Trim(),
+            ApplyCategoryToSameTitle = _isForSameTitle && ChangedCount > 0,
         };
 
         await CompleteAsync(() => OnSave(request));

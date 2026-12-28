@@ -73,6 +73,22 @@ public sealed class OperationsController : BudgetController
     }
 
     /// <summary>
+    /// Возвращает категории операций с указанным названием и число операций в каждой. Регистр в названии важен.
+    /// </summary>
+    /// <param name="kind">Вид операций.</param>
+    /// <param name="title">Название операций.</param>
+    /// <param name="exceptId">Операция, которую считать не нужно.</param>
+    /// <returns>Число операций по категориям.</returns>
+    [HttpGet("same-title")]
+    public IAsyncEnumerable<SameTitleCount> GetSameTitleCountsAsync(
+        [FromQuery][BindRequired] OperationKind kind,
+        [FromQuery][BindRequired] string title,
+        [FromQuery] Guid? exceptId = null)
+    {
+        return _reader.GetSameTitleCountsAsync(UserId, kind, title, exceptId);
+    }
+
+    /// <summary>
     /// Создаёт операцию.
     /// </summary>
     /// <param name="request">Данные операции.</param>

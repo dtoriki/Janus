@@ -195,6 +195,7 @@ internal sealed class BudgetWriter
         Apply(operation, request);
         operation.CategoryId = await GetCategoryIdAsync(userId, request, cancellationToken).ConfigureAwait(false);
         _context.Operations.Add(operation);
+        await ApplyCategoryToSameTitleAsync(operation, request, cancellationToken).ConfigureAwait(false);
         await _context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return operation.Id;
@@ -210,6 +211,7 @@ internal sealed class BudgetWriter
 
         Apply(operation, request);
         operation.CategoryId = await GetCategoryIdAsync(userId, request, cancellationToken).ConfigureAwait(false);
+        await ApplyCategoryToSameTitleAsync(operation, request, cancellationToken).ConfigureAwait(false);
         await _context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return true;
@@ -264,6 +266,27 @@ internal sealed class BudgetWriter
             ?? AddCategory(userId, request.Kind, request.Category);
 
         return category.Id;
+    }
+
+    // Остальные операции сохраняются вместе с этой: либо категорию получают все, либо никто.
+    private async Task ApplyCategoryToSameTitleAsync(OperationEntity operation, SaveOperationRequest request, CancellationToken cancellationToken)
+    {
+        if (!request.ApplyCategoryToSameTitle || operation.CategoryId is null || operation.Title is null)
+        {
+            return;
+        }
+
+        IAsyncEnumerable<OperationEntity> others = _context.Operations
+            .Where(other => other.UserId == operation.UserId
+                && other.Kind == operation.Kind
+                && other.Title == operation.Title
+                && other.Id != operation.Id
+                && other.CategoryId != operation.CategoryId)
+            .AsAsyncEnumerable();
+        await foreach (OperationEntity other in others.WithCancellation(cancellationToken).ConfigureAwait(false))
+        {
+            other.CategoryId = operation.CategoryId;
+        }
     }
 
     private CategoryEntity AddCategory(Guid userId, OperationKind kind, string name)

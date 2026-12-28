@@ -9,6 +9,7 @@
  * 2. Результат записи: успех, отказ с причиной и ошибка без причины.
  * 3. Категория по коду MCC: найденная и отсутствующая.
  * 4. Загрузка выписки: итог или причина отказа.
+ * 5. Название операции в адресе запроса.
  */
 
 using System.Globalization;
@@ -57,6 +58,25 @@ public partial class BudgetClientTests
 
         // Assert
         Assert.Equal("/api/operations/search?text=H%26M%20%2B50&skip=50&limit=25", _request?.RequestUri?.PathAndQuery);
+    }
+
+    /*
+     * Этот тест проверяет, что знаки «&» и «+» в названии не портят адрес, а у новой операции нет идентификатора.
+     */
+    [Theory(Timeout = TestTimeouts.UNIT)]
+    [InlineData(false, "/api/operations/same-title?kind=Expense&title=M%26M%2B")]
+    [InlineData(true, "/api/operations/same-title?kind=Expense&title=M%26M%2B&exceptId=11111111-1111-1111-1111-111111111111")]
+    public async Task GetSameTitleCountsAsync_EscapesTitle(bool isExisting, string expected)
+    {
+        // Arrange
+        BudgetClient client = CreateClient(HttpStatusCode.OK, "[]", "application/json");
+
+        // Act
+        await client.GetSameTitleCountsAsync(OperationKind.Expense, "M&M+", isExisting ? _id : null, TestContext.Current.CancellationToken)
+            .ToArrayAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(expected, _request?.RequestUri?.PathAndQuery);
     }
 
     /*

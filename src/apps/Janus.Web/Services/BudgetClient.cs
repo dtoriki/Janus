@@ -60,6 +60,14 @@ internal sealed class BudgetClient
         return GetAsync<OperationSearchResult>($"api/operations/search?text={Uri.EscapeDataString(text)}&skip={skip}&limit={limit}", cancellationToken);
     }
 
+    // Считает остальные операции с этим названием по категориям.
+    public IAsyncEnumerable<SameTitleCount> GetSameTitleCountsAsync(OperationKind kind, string title, Guid? exceptId, CancellationToken cancellationToken)
+    {
+        string except = exceptId is null ? string.Empty : $"&exceptId={exceptId}";
+
+        return GetManyAsync<SameTitleCount>($"api/operations/same-title?kind={kind}&title={Uri.EscapeDataString(title)}{except}", cancellationToken);
+    }
+
     public Task<FlowReport> GetFlowAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
     {
         return GetAsync<FlowReport>($"api/reports/flow?from={Format(from)}&to={Format(to)}", cancellationToken);

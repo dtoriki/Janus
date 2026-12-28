@@ -90,6 +90,9 @@ public sealed class BudgetMudTexts
     internal const string MCC_ERROR = "MccError";
     internal const string FIELD_TITLE = "FieldTitle";
     internal const string FIELD_TITLE_HINT = "FieldTitleHint";
+    internal const string SAME_TITLE_APPLY = "SameTitleApply";
+    internal const string SAME_TITLE_CHANGED = "SameTitleChanged";
+    internal const string SAME_TITLE_REPLACED = "SameTitleReplaced";
     internal const string PLANNED_HINT = "PlannedHint";
     internal const string TRANSFER_NEEDS_ACCOUNTS = "TransferNeedsAccounts";
     internal const string AMOUNT_ERROR = "AmountError";

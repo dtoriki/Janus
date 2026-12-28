@@ -49,4 +49,10 @@ public sealed record SaveOperationRequest
     /// </summary>
     [StringLength(BudgetLimits.OPERATION_TITLE_MAX_LENGTH)]
     public string? Title { get; init; }
+
+    /// <summary>
+    /// Возвращает или инициализирует признак того, что <see cref="Category"/> нужно поставить и всем остальным операциям
+    /// пользователя того же вида с тем же названием. Без категории или названия признак ничего не меняет.
+    /// </summary>
+    public bool ApplyCategoryToSameTitle { get; init; }
 }

@@ -267,6 +267,15 @@
   <data name="FieldTitleHint" xml:space="preserve">
     <value>Optional</value>
   </data>
+  <data name="SameTitleApply" xml:space="preserve">
+    <value>Set this category for all “{0}” transactions</value>
+  </data>
+  <data name="SameTitleChanged" xml:space="preserve">
+    <value>Other transactions to change: {0}.</value>
+  </data>
+  <data name="SameTitleReplaced" xml:space="preserve">
+    <value>Other transactions to change: {0}. Currently in another category: {1}.</value>
+  </data>
   <data name="PlannedHint" xml:space="preserve">
     <value>Planned: it will count towards your balance on that day.</value>
   </data>
