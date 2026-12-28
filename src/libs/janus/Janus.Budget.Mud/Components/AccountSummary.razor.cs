@@ -21,6 +21,12 @@ public partial class AccountSummary : LocalizedComponentBase<BudgetMudTexts>
     public AccountReport Report { get; set; } = default!;
 
     /// <summary>
+    /// Возвращает или задаёт признак кредитного счёта: его отрицательный остаток выводится как долг.
+    /// </summary>
+    [Parameter]
+    public bool IsCredit { get; set; }
+
+    /// <summary>
     /// Возвращает или задаёт период отчёта.
     /// </summary>
     [Parameter]
@@ -49,7 +55,7 @@ public partial class AccountSummary : LocalizedComponentBase<BudgetMudTexts>
 
     private IEnumerable<(string Key, string Sum)> GetSums()
     {
-        yield return (BudgetMudTexts.PERIOD_OPENING, MoneyText.Format(Report.OpeningBalance));
+        yield return (BudgetMudTexts.PERIOD_OPENING, BudgetLabels.GetBalance(Localizer, Report.OpeningBalance, IsCredit));
 
         yield return (BudgetMudTexts.MONEY_IN, MoneyText.FormatChange(Report.Income.Sum(total => total.Amount)));
 
@@ -65,6 +71,6 @@ public partial class AccountSummary : LocalizedComponentBase<BudgetMudTexts>
             yield return (BudgetMudTexts.TRANSFERS_OUT, MoneyText.FormatChange(-Report.TransfersOut));
         }
 
-        yield return (BudgetMudTexts.PERIOD_CLOSING, MoneyText.Format(Report.ClosingBalance));
+        yield return (BudgetMudTexts.PERIOD_CLOSING, BudgetLabels.GetBalance(Localizer, Report.ClosingBalance, IsCredit));
     }
 }

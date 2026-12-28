@@ -1,0 +1,28 @@
+@namespace Janus.Budget.Mud.Components
+@inherits LocalizedComponentBase<BudgetMudTexts>
+
+<section class="budget-summary" aria-label="@Localizer[BudgetMudTexts.CREDIT_SUMMARY]">
+    <dl class="budget-summary__sums">
+        <div>
+            <dt>@Localizer[BudgetMudTexts.CREDIT_LIMIT]</dt>
+            <dd>@MoneyText.Format(Account.Limit)</dd>
+        </div>
+        <div>
+            <dt>@Localizer[BudgetMudTexts.CREDIT_AVAILABLE]</dt>
+            <dd>@MoneyText.Format(Account.Limit + Account.Balance)</dd>
+        </div>
+        <div>
+            <dt>@Localizer[BudgetMudTexts.GRACE_PERIOD]</dt>
+            <dd>@(Account.GraceDays is null ? Localizer[BudgetMudTexts.NOT_SET] : Localizer[BudgetMudTexts.GRACE_DAYS, Account.GraceDays])</dd>
+        </div>
+        <div>
+            <dt>@Localizer[BudgetMudTexts.GRACE_END]</dt>
+            <dd>@EndText</dd>
+            @if (Account.GraceEndsOn is not null)
+            {
+                <dd class="budget-summary__note">@(Account.GraceEndsOn < Today ? Localizer[BudgetMudTexts.GRACE_OVER] : Localizer[BudgetMudTexts.GRACE_DAYS_LEFT, Account.GraceEndsOn.Value.DayNumber - Today.DayNumber])</dd>
+            }
+        </div>
+    </dl>
+    <CreditBar Limit="Account.Limit" Balance="Account.Balance" />
+</section>

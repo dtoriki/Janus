@@ -13,15 +13,18 @@ namespace Janus.Api.Services;
 internal sealed class BudgetWriter
 {
     private readonly JanusBudgetContext _context;
+    private readonly IAccountKind[] _kinds;
 
-    public BudgetWriter(JanusBudgetContext context)
+    public BudgetWriter(JanusBudgetContext context, IEnumerable<IAccountKind> kinds)
     {
         ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(kinds);
 
         _context = context;
+        _kinds = kinds.ToArray();
     }
 
-    public static string? Validate(SaveAccountRequest request)
+    public string? Validate(SaveAccountRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Name))
         {
@@ -34,7 +37,12 @@ internal sealed class BudgetWriter
             return ApiTexts.BANK_ACCOUNT_DIGITS_INVALID;
         }
 
-        return IsAmountValid(Math.Abs(request.OpeningBalance)) ? null : ApiTexts.AMOUNT_INVALID;
+        if (!IsAmountValid(Math.Abs(request.OpeningBalance)))
+        {
+            return ApiTexts.AMOUNT_INVALID;
+        }
+
+        return _kinds.Select(kind => kind.Validate(request)).FirstOrDefault(reason => reason is not null);
     }
 
     public static string? Validate(SaveCategoryRequest request)
@@ -93,8 +101,8 @@ internal sealed class BudgetWriter
     public async Task<Guid> CreateAccountAsync(Guid userId, SaveAccountRequest request, CancellationToken cancellationToken)
     {
         AccountEntity account = new() { Id = Guid.CreateVersion7(), UserId = userId };
-        Apply(account, request);
         _context.Accounts.Add(account);
+        await ApplyAsync(account, request, cancellationToken).ConfigureAwait(false);
         await _context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return account.Id;
@@ -108,7 +116,7 @@ internal sealed class BudgetWriter
             return false;
         }
 
-        Apply(account, request);
+        await ApplyAsync(account, request, cancellationToken).ConfigureAwait(false);
         await _context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return true;
@@ -168,7 +176,13 @@ internal sealed class BudgetWriter
         bool hasPlanned = await _context.Operations
             .AnyAsync(operation => (operation.AccountId == id || operation.TargetAccountId == id) && operation.Date > on, cancellationToken)
             .ConfigureAwait(false);
-        if (account.OpeningBalance + change != 0 || hasPlanned)
+        decimal balance = account.OpeningBalance + change;
+        if (balance < 0)
+        {
+            return AccountClosingStatus.NegativeBalance;
+        }
+
+        if (balance != 0 || hasPlanned)
         {
             return AccountClosingStatus.HasMoney;
         }
@@ -361,12 +375,17 @@ internal sealed class BudgetWriter
             cancellationToken);
     }
 
-    private static void Apply(AccountEntity account, SaveAccountRequest request)
+    private async Task ApplyAsync(AccountEntity account, SaveAccountRequest request, CancellationToken cancellationToken)
     {
         account.Name = request.Name.Trim();
         account.OpeningBalance = request.OpeningBalance;
         account.Bank = request.Bank;
         account.BankAccountDigits = string.IsNullOrEmpty(request.BankAccountDigits) ? null : request.BankAccountDigits;
+
+        foreach (IAccountKind kind in _kinds)
+        {
+            await kind.ApplyAsync(account.Id, request, cancellationToken).ConfigureAwait(false);
+        }
     }
 
     private static void Apply(OperationEntity operation, SaveOperationRequest request)

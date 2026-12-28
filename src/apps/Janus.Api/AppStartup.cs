@@ -48,6 +48,7 @@ public sealed class AppStartup
         ApiOptions options = GetApiOptions();
 
         services.AddJanusBudgetData(_configuration);
+        services.AddScoped<IAccountKind, CreditAccountKind>();
         services.AddScoped<BudgetReader>();
         services.AddScoped<OperationSearcher>();
         services.AddScoped<BudgetWriter>();

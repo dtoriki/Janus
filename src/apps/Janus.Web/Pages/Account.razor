@@ -62,8 +62,12 @@ else
                 <div class="web-alert" role="alert"><span>@_failure</span></div>
             }
 
-            <MoneyTimeline AccountId="Id" Balances="_balances" Operations="_timelineOperations" Today="_today" />
-            <AccountSummary Report="_report" Period="_shownPeriod" PeriodChanged="SelectPeriodAsync" Today="_today" />
+            @if (_account is CreditAccountDetails credit)
+            {
+                <CreditSummary Account="credit" Today="_today" />
+            }
+            <MoneyTimeline AccountId="Id" Balances="_balances" Operations="_timelineOperations" Accounts="_accounts" Today="_today" />
+            <AccountSummary Report="_report" IsCredit="_account is CreditAccountDetails" Period="_shownPeriod" PeriodChanged="SelectPeriodAsync" Today="_today" />
             <div class="budget-lists budget-lists--flow">
                 <section>
                     <FlowGroupingSwitch Value="_grouping" ValueChanged="SelectGroupingAsync" />

@@ -13,6 +13,7 @@ namespace Janus.Web.Pages;
 public partial class NewAccount : LocalizedComponentBase<WebTexts>
 {
     private bool? _isFirst;
+    private DateOnly _today;
 
     [Inject]
     private BudgetClient Client { get; set; } = default!;
@@ -33,10 +34,11 @@ public partial class NewAccount : LocalizedComponentBase<WebTexts>
     /// <inheritdoc/>
     protected override async Task OnInitializedAsync()
     {
+        _today = DateOnly.FromDateTime(TimeProvider.GetLocalNow().DateTime);
+
         try
         {
-            DateOnly today = DateOnly.FromDateTime(TimeProvider.GetLocalNow().DateTime);
-            _isFirst = !await Client.GetAccountsAsync(today, CancellationToken.None).AnyAsync();
+            _isFirst = !await Client.GetAccountsAsync(_today, CancellationToken.None).AnyAsync();
         }
         catch (AccessTokenNotAvailableException exception)
         {

@@ -8,6 +8,6 @@
     <WebHeader />
     @if (_isFirst is not null)
     {
-        <NewAccountForm IsFirst="_isFirst.Value" OnSave="SaveAsync" OnComplete="@(() => Navigation.NavigateTo(string.Empty))" OnImport="@(() => Navigation.NavigateTo("import"))" />
+        <NewAccountForm IsFirst="_isFirst.Value" Today="_today" OnSave="SaveAsync" OnComplete="@(() => Navigation.NavigateTo(string.Empty))" OnImport="@(() => Navigation.NavigateTo("import"))" />
     }
 </main>

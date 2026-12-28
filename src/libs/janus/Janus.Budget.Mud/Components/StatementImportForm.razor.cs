@@ -168,7 +168,7 @@ public partial class StatementImportForm : LocalizedComponentBase<BudgetMudTexts
                     Number = choice.Source.Number,
                     AccountId = choice.TargetId == _newAccount ? null : choice.TargetId,
                     Name = choice.TargetId == _newAccount ? choice.Name : null,
-                    Balance = choice.Balance,
+                    Balance = GetKind(choice.TargetId).ConvertAmount(choice.Balance),
                 })
                 .ToArray(),
         };
@@ -193,6 +193,14 @@ public partial class StatementImportForm : LocalizedComponentBase<BudgetMudTexts
         _result = null;
         _failure = null;
         _isChecked = false;
+    }
+
+    // От вида счёта зависит, что вводится: остаток или долг.
+    private AccountKindInput GetKind(Guid id)
+    {
+        return Accounts.FirstOrDefault(account => account.Id == id) is CreditAccountDetails credit
+            ? new CreditAccountInput(credit)
+            : new OrdinaryAccountInput();
     }
 
     private string GetTargetName(Guid id)

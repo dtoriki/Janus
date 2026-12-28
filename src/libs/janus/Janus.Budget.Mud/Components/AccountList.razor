@@ -1,27 +1,18 @@
 @namespace Janus.Budget.Mud.Components
 @inherits LocalizedComponentBase<BudgetMudTexts>
 
-<ul class="budget-list">
-    @foreach (AccountDetails account in Accounts)
+@if (HasGroups)
+{
+    @foreach (IGrouping<string, AccountDetails> accounts in Accounts.OrderByDescending(account => account.IsOwnMoney).GroupBy(BudgetLabels.GetAccountGroup))
     {
-        <li @key="account.Id">
-            <button type="button" class="budget-row" @onclick="@(() => OnSelect.InvokeAsync(account))">
-                <span class="budget-row__name">
-                    @if (account.Bank is not null)
-                    {
-                        <BankIcon />
-                    }
-                    @account.Name
-                    @if (account.BankAccountDigits is not null)
-                    {
-                        <span class="budget-row__digits" title="@Localizer[BudgetMudTexts.ACCOUNT_NUMBER, account.BankAccountDigits]">@($"•\u00a0{account.BankAccountDigits}")</span>
-                    }
-                </span>
-                <b>@MoneyText.Format(account.Balance)</b>
-            </button>
-        </li>
+        <h3 @key="accounts.Key" class="budget-group"><span>@Localizer[accounts.Key]</span><span>@BudgetLabels.GetGroupBalance(Localizer, accounts.ToArray())</span></h3>
+        @RenderAccounts(accounts)
     }
-</ul>
+}
+else
+{
+    @RenderAccounts(Accounts)
+}
 @if (Accounts.Count == 0 && EmptyText is not null)
 {
     <p class="budget-list__empty">@EmptyText</p>
@@ -33,4 +24,34 @@
 @if (OnImport.HasDelegate)
 {
     <button type="button" class="budget-link budget-link--bank" @onclick="OnImport"><BankIcon IsDecorative="true" />@Localizer[BudgetMudTexts.IMPORT_TITLE]</button>
+}
+
+@code {
+    private RenderFragment RenderAccounts(IEnumerable<AccountDetails> accounts) =>
+        @<ul class="budget-list">
+            @foreach (AccountDetails account in accounts)
+            {
+                <li @key="account.Id">
+                    <button type="button" class="budget-row" @onclick="@(() => OnSelect.InvokeAsync(account))">
+                        <span class="budget-row__name">
+                            @if (account.Bank is not null)
+                            {
+                                <BankIcon />
+                            }
+                            @account.Name
+                            @if (account.BankAccountDigits is not null)
+                            {
+                                <span class="budget-row__digits" title="@Localizer[BudgetMudTexts.ACCOUNT_NUMBER, account.BankAccountDigits]">@($"•\u00a0{account.BankAccountDigits}")</span>
+                            }
+                        </span>
+                        <b>@BudgetLabels.GetBalance(Localizer, account.Balance, account is CreditAccountDetails)</b>
+                        @if (account is CreditAccountDetails credit)
+                        {
+                            <small>@BudgetLabels.GetCredit(Localizer, credit, Today)</small>
+                            <CreditBar Limit="credit.Limit" Balance="credit.Balance" />
+                        }
+                    </button>
+                </li>
+            }
+        </ul>;
 }

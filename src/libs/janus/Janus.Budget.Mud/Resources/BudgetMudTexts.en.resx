@@ -216,6 +216,123 @@
   <data name="NewAccount" xml:space="preserve">
     <value>New account</value>
   </data>
+  <data name="AccountsOwn" xml:space="preserve">
+    <value>Regular</value>
+  </data>
+  <data name="AccountsCredit" xml:space="preserve">
+    <value>Credit</value>
+  </data>
+  <data name="CreditDebtAmount" xml:space="preserve">
+    <value>{0} owed</value>
+  </data>
+  <data name="CreditDebtTotal" xml:space="preserve">
+    <value>Credit card debt: {0}</value>
+  </data>
+  <data name="CreditIn" xml:space="preserve">
+    <value>From credit cards</value>
+  </data>
+  <data name="CreditOut" xml:space="preserve">
+    <value>Credit card repayment</value>
+  </data>
+  <data name="CreditSwitch" xml:space="preserve">
+    <value>Credit account</value>
+  </data>
+  <data name="FieldCreditDebt" xml:space="preserve">
+    <value>Debt now, ₽</value>
+  </data>
+  <data name="CreditDebtHint" xml:space="preserve">
+    <value>How much you owe the bank. If the account holds your own money, enter it with a minus.</value>
+  </data>
+  <data name="CreditDebtNow" xml:space="preserve">
+    <value>Debt now</value>
+  </data>
+  <data name="FieldCreditLimit" xml:space="preserve">
+    <value>Credit limit, ₽</value>
+  </data>
+  <data name="CreditLimitError" xml:space="preserve">
+    <value>Enter a limit above zero.</value>
+  </data>
+  <data name="CreditAvailableHint" xml:space="preserve">
+    <value>Available to spend: {0}.</value>
+  </data>
+  <data name="FieldGraceDays" xml:space="preserve">
+    <value>Interest-free days</value>
+  </data>
+  <data name="GraceDaysError" xml:space="preserve">
+    <value>From 1 to {0} days.</value>
+  </data>
+  <data name="FieldGraceEnd" xml:space="preserve">
+    <value>Last interest-free day</value>
+  </data>
+  <data name="GraceEndCalculated" xml:space="preserve">
+    <value>Calculated: {0}. Enter another day if your bank gives one.</value>
+  </data>
+  <data name="GraceEndUnknown" xml:space="preserve">
+    <value>The debt began before the first transaction, so the day can't be calculated. Check it in your bank's app.</value>
+  </data>
+  <data name="GraceEndEmpty" xml:space="preserve">
+    <value>Leave it empty to calculate the day from your transactions.</value>
+  </data>
+  <data name="CreditSummary" xml:space="preserve">
+    <value>Credit terms</value>
+  </data>
+  <data name="CreditLimit" xml:space="preserve">
+    <value>Credit limit</value>
+  </data>
+  <data name="CreditAvailable" xml:space="preserve">
+    <value>Available to spend</value>
+  </data>
+  <data name="GracePeriod" xml:space="preserve">
+    <value>Interest-free period</value>
+  </data>
+  <data name="GraceDays" xml:space="preserve">
+    <value>{0} days</value>
+  </data>
+  <data name="GraceEnd" xml:space="preserve">
+    <value>Last interest-free day</value>
+  </data>
+  <data name="GraceDaysLeft" xml:space="preserve">
+    <value>days left: {0}</value>
+  </data>
+  <data name="GraceOver" xml:space="preserve">
+    <value>the period is over</value>
+  </data>
+  <data name="NotSet" xml:space="preserve">
+    <value>Not set</value>
+  </data>
+  <data name="NoCreditDebt" xml:space="preserve">
+    <value>No debt</value>
+  </data>
+  <data name="CreditNoteDue" xml:space="preserve">
+    <value>repay by {0}, limit {1}</value>
+  </data>
+  <data name="CreditNoteOver" xml:space="preserve">
+    <value>was interest-free until {0}, limit {1}</value>
+  </data>
+  <data name="CreditNoteDebt" xml:space="preserve">
+    <value>limit {0}</value>
+  </data>
+  <data name="CreditNoteEmpty" xml:space="preserve">
+    <value>no debt, limit {0}</value>
+  </data>
+  <data name="ForecastCreditDebt" xml:space="preserve">
+    <value>Over two weeks the debt will be at most {0}.</value>
+  </data>
+  <data name="ForecastNoCreditDebt" xml:space="preserve">
+    <value>No debt over the next two weeks.</value>
+  </data>
+  <data name="ForecastLimit" xml:space="preserve">
+    <value>On {0} the debt will exceed the limit by {1}.</value>
+  </data>
+  <data name="RepaymentDue" xml:space="preserve">
+    <value>Another {2} is due on “{0}” by {1}. The forecast does not include it.</value>
+  </data>
+  <data name="RepaymentOver" xml:space="preserve">
+    <value>“{0}” still has a debt of {2}, and its interest-free period ended on {1}.</value>
+  </data>
+  <data name="NameCreditCard" xml:space="preserve">
+    <value>Credit card</value>
+  </data>
   <data name="ViewGroup" xml:space="preserve">
     <value>Home view</value>
   </data>
@@ -378,6 +495,15 @@
   <data name="NameCash" xml:space="preserve">
     <value>Cash</value>
   </data>
+  <data name="AmountPlaceholder" xml:space="preserve">
+    <value>Enter amount</value>
+  </data>
+  <data name="AmountPlaceholderEmpty" xml:space="preserve">
+    <value>{0} if left empty</value>
+  </data>
+  <data name="GraceDaysPlaceholder" xml:space="preserve">
+    <value>For example, 60</value>
+  </data>
   <data name="NamePlaceholder" xml:space="preserve">
     <value>For example, Card</value>
   </data>
@@ -443,6 +569,9 @@
   </data>
   <data name="ImportBalanceNew" xml:space="preserve">
     <value>Check the balance in the bank app: the statement doesn't include it.</value>
+  </data>
+  <data name="ImportBalanceError" xml:space="preserve">
+    <value>Enter today’s balance. If the account is empty, enter 0.</value>
   </data>
   <data name="ImportBalanceExisting" xml:space="preserve">
     <value>Optional. If you enter it, the opening balance changes so that today's balance matches.</value>

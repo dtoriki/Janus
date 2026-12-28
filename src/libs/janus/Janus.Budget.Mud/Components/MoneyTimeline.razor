@@ -11,11 +11,17 @@
             }
             else
             {
-                <p>@Localizer[BudgetMudTexts.ACCOUNT_BALANCE_NOW]</p>
-                <strong>@MoneyText.Format(TodayBalance.Balance)</strong>
+                <p>@Localizer[HasCreditDebt ? BudgetMudTexts.CREDIT_DEBT_NOW : BudgetMudTexts.ACCOUNT_BALANCE_NOW]</p>
+                <strong>@MoneyText.Format(HasCreditDebt ? -TodayBalance.Balance : TodayBalance.Balance)</strong>
             }
         </div>
-        <p class="budget-timeline__forecast">@BudgetLabels.GetForecast(Localizer, Balances.Where(balance => balance.Date >= Today).ToArray(), Planned, Today)</p>
+        <div class="budget-timeline__forecast">
+            <p>@GetForecast()</p>
+            @foreach (CreditRepayment repayment in _repayments)
+            {
+                <p>@BudgetLabels.GetRepayment(Localizer, repayment, Today)</p>
+            }
+        </div>
     </div>
     <div class="budget-timeline" @onpointerleave="@(() => _pointed = null)">
         <BudgetCanvas Drawing="startTimeline" Data="_drawing" Description="@Localizer[BudgetMudTexts.TIME_CHART]" />
@@ -23,7 +29,7 @@
 
         @foreach (decimal tick in _scale.Ticks.Where(tick => tick != 0))
         {
-            <span @key="tick" class="budget-timeline__tick budget-wide" style="@GetTop(tick)" aria-hidden="true">@MoneyText.FormatNumber(tick)</span>
+            <span @key="tick" class="budget-timeline__tick budget-wide" style="@GetTop(tick)" aria-hidden="true">@MoneyText.FormatNumber(_credit is null ? tick : Math.Abs(tick))</span>
         }
         @foreach (int day in _axisDays)
         {
@@ -46,7 +52,7 @@
             <i class="budget-timeline__cursor" style="@GetLeft(_pointed.Date)"></i>
             <div class="@($"budget-timeline__tip{(_pointed.Date > Today ? " budget-timeline__tip--left" : null)}")" style="@GetLeft(_pointed.Date)">
                 <span>@BudgetLabels.GetDay(Localizer, _pointed.Date, Today)</span>
-                <b>@MoneyText.Format(_pointed.Balance)</b>
+                <b>@BudgetLabels.GetBalance(Localizer, _pointed.Balance, _credit is not null)</b>
                 @foreach (OperationDetails operation in _operations.Where(operation => operation.Date == _pointed.Date && operation.Kind != OperationKind.Transfer).Take(TIP_OPERATIONS))
                 {
                     <span @key="operation.Id">@GetName(operation) @MoneyText.FormatChange(GetChange(operation))</span>

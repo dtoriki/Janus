@@ -8,14 +8,27 @@ namespace Janus.Budget.Mud.Components;
 /// <summary>
 /// Список счетов с остатками, кнопки нового счёта и загрузки выписки.
 /// </summary>
+/// <remarks>
+/// Если среди счетов есть такие, где деньги не свои, счета разделены на группы по видам. Долг по кредитным счетам показан отдельно и без минуса.
+/// </remarks>
 public partial class AccountList : LocalizedComponentBase<BudgetMudTexts>
 {
+    // Закрытые счета без долга на группы не делятся: суммы у них нулевые.
+    private bool HasGroups => Accounts.Any(account => !account.IsOwnMoney && (!account.IsClosed || account.Balance != 0));
+
     /// <summary>
     /// Возвращает или задаёт счета.
     /// </summary>
     [Parameter]
     [EditorRequired]
     public IReadOnlyList<AccountDetails> Accounts { get; set; } = [];
+
+    /// <summary>
+    /// Возвращает или задаёт сегодняшний день пользователя.
+    /// </summary>
+    [Parameter]
+    [EditorRequired]
+    public DateOnly Today { get; set; }
 
     /// <summary>
     /// Возвращает или задаёт текст, который заменяет пустой список.

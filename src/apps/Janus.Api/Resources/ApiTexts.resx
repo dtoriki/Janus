@@ -24,6 +24,15 @@
   <data name="AccountHasMoney" xml:space="preserve">
     <value>Закрыть можно счёт с нулевым остатком и без плановых платежей. Переведите деньги на другой счёт.</value>
   </data>
+  <data name="AccountBalanceNegative" xml:space="preserve">
+    <value>На счёте есть долг. Закрыть счёт можно после того, как он погашен.</value>
+  </data>
+  <data name="CreditLimitInvalid" xml:space="preserve">
+    <value>Введите кредитный лимит больше нуля, не больше 999 999 999,99 ₽.</value>
+  </data>
+  <data name="GracePeriodInvalid" xml:space="preserve">
+    <value>Беспроцентный период — от 1 до 730 дней.</value>
+  </data>
   <data name="BankAccountDigitsInvalid" xml:space="preserve">
     <value>Выберите банк и укажите до четырёх последних цифр номера счёта.</value>
   </data>

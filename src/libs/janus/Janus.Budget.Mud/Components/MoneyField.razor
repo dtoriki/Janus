@@ -1,4 +1,5 @@
 @namespace Janus.Budget.Mud.Components
+@inherits LocalizedComponentBase<BudgetMudTexts>
 
 <MudTextField T="string"
               Class="budget-money"
@@ -10,7 +11,7 @@
               Immediate="true"
               AutoFocus="@AutoFocus"
               InputMode="@(InputMode.@decimal)"
-              Placeholder="0"
+              Placeholder="@GetPlaceholder()"
               autocomplete="off"
               Error="@(ErrorText is not null)"
               ErrorText="@ErrorText" />

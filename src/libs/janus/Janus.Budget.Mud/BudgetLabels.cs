@@ -123,6 +123,89 @@ internal static class BudgetLabels
         };
     }
 
+    // Прогноз кредитного счёта: главное — не выйти за лимит. Остатки передаются начиная с сегодняшнего дня.
+    public static string GetCreditForecast(
+        IStringLocalizer localizer,
+        IReadOnlyList<DailyBalance> balances,
+        IReadOnlyList<OperationDetails> planned,
+        decimal limit,
+        DateOnly today)
+    {
+        if (planned.Count == 0)
+        {
+            return localizer[BudgetMudTexts.FORECAST_EMPTY];
+        }
+
+        DailyBalance lowest = balances.MinBy(balance => balance.Balance)!;
+        if (lowest.Balance >= 0)
+        {
+            return localizer[BudgetMudTexts.FORECAST_NO_CREDIT_DEBT];
+        }
+
+        return -lowest.Balance > limit
+            ? localizer[BudgetMudTexts.FORECAST_LIMIT, GetDate(localizer, lowest.Date, today), MoneyText.Format(-lowest.Balance - limit)]
+            : localizer[BudgetMudTexts.FORECAST_CREDIT_DEBT, MoneyText.Format(-lowest.Balance)];
+    }
+
+    // Заголовок группы, в которой счёт стоит в списке.
+    public static string GetAccountGroup(AccountDetails account)
+    {
+        return account is CreditAccountDetails ? BudgetMudTexts.ACCOUNTS_CREDIT : BudgetMudTexts.ACCOUNTS_OWN;
+    }
+
+    // Денег на счёте не бывает меньше нуля: отрицательный остаток кредитного счёта — это долг, и он выводится без минуса.
+    public static string GetBalance(IStringLocalizer localizer, decimal balance, bool isCredit)
+    {
+        return isCredit && balance < 0 ? localizer[BudgetMudTexts.CREDIT_DEBT_AMOUNT, MoneyText.Format(-balance)] : MoneyText.Format(balance);
+    }
+
+    // Сумма группы счетов одного вида. Если в ней есть долг, показан только он.
+    public static string GetGroupBalance(IStringLocalizer localizer, IReadOnlyList<AccountDetails> accounts)
+    {
+        decimal debt = AccountTotals.GetCreditDebt(accounts);
+
+        return debt > 0
+            ? GetBalance(localizer, -debt, isCredit: true)
+            : MoneyText.Format(accounts.Sum(account => account.Balance));
+    }
+
+    // Подпись линии «Потока», в которой деньги пришли со счетов особого вида или ушли на них.
+    public static string GetAccountKind(IStringLocalizer localizer, string kind, bool isIncoming)
+    {
+        return kind switch
+        {
+            AccountKinds.CREDIT => localizer[isIncoming ? BudgetMudTexts.CREDIT_IN : BudgetMudTexts.CREDIT_OUT],
+            _ => kind,
+        };
+    }
+
+    // Подпись кредитного счёта в списке: до какого дня вернуть долг и какой у счёта лимит.
+    public static string GetCredit(IStringLocalizer localizer, CreditAccountDetails account, DateOnly today)
+    {
+        string limit = MoneyText.Format(account.Limit);
+
+        if (account.Balance >= 0)
+        {
+            return localizer[BudgetMudTexts.CREDIT_NOTE_EMPTY, limit];
+        }
+
+        if (account.GraceEndsOn is null)
+        {
+            return localizer[BudgetMudTexts.CREDIT_NOTE_DEBT, limit];
+        }
+
+        string key = account.GraceEndsOn < today ? BudgetMudTexts.CREDIT_NOTE_OVER : BudgetMudTexts.CREDIT_NOTE_DUE;
+
+        return localizer[key, GetDate(localizer, account.GraceEndsOn.Value, today), limit];
+    }
+
+    public static string GetRepayment(IStringLocalizer localizer, CreditRepayment repayment, DateOnly today)
+    {
+        string key = repayment.DueOn < today ? BudgetMudTexts.REPAYMENT_OVER : BudgetMudTexts.REPAYMENT_DUE;
+
+        return localizer[key, repayment.AccountName, GetDate(localizer, repayment.DueOn, today), MoneyText.Format(repayment.Amount)];
+    }
+
     // Итоги относятся ко всем найденным операциям. Сумма, которой нет, не выводится.
     public static string GetSearchSummary(IStringLocalizer localizer, OperationSearchResult? result)
     {

@@ -22,4 +22,30 @@ internal static class AccountOperations
                 : operation)
             .ToArray();
     }
+
+    /*
+     * Оставляет операции, которые меняют свои деньги. Перевод на счёт, где деньги не свои, становится расходом,
+     * перевод с него — доходом, а операции самих таких счетов пропускаются.
+     */
+    public static OperationDetails[] ProjectOwn(IReadOnlyList<OperationDetails> operations, IReadOnlyList<AccountDetails> accounts)
+    {
+        HashSet<Guid> foreignIds = accounts.Where(account => !account.IsOwnMoney).Select(account => account.Id).ToHashSet();
+
+        return operations
+            .Where(operation => operation.Kind == OperationKind.Transfer || !foreignIds.Contains(operation.AccountId))
+            .Select(operation => operation.Kind == OperationKind.Transfer
+                ? operation with { Kind = GetOwnKind(foreignIds.Contains(operation.AccountId), foreignIds.Contains(operation.TargetAccountId!.Value)) }
+                : operation)
+            .ToArray();
+    }
+
+    private static OperationKind GetOwnKind(bool isFromForeign, bool isToForeign)
+    {
+        if (isFromForeign == isToForeign)
+        {
+            return OperationKind.Transfer;
+        }
+
+        return isToForeign ? OperationKind.Expense : OperationKind.Income;
+    }
 }
