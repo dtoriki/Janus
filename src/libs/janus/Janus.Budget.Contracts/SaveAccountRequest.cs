@@ -8,6 +8,7 @@ namespace Janus.Budget.Contracts;
 /// </summary>
 [JsonPolymorphic(TypeDiscriminatorPropertyName = AccountKinds.DISCRIMINATOR)]
 [JsonDerivedType(typeof(SaveCreditAccountRequest), AccountKinds.CREDIT)]
+[JsonDerivedType(typeof(SaveBrokerageAccountRequest), AccountKinds.BROKERAGE)]
 public record SaveAccountRequest
 {
     /// <summary>

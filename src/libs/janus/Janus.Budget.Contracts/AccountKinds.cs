@@ -14,4 +14,19 @@ public static class AccountKinds
     /// Кредитный счёт.
     /// </summary>
     public const string CREDIT = "credit";
+
+    /// <summary>
+    /// Брокерский счёт.
+    /// </summary>
+    public const string BROKERAGE = "brokerage";
+
+    /// <summary>
+    /// Счёт, которого у пользователя в списке нет: от него известен только номер. Встречается только в <see cref="AccountKindFlow"/>.
+    /// </summary>
+    public const string EXTERNAL = "external";
+
+    /// <summary>
+    /// Бумаги, деньги за которые пришли на счёт или ушли с него. Встречается только в <see cref="AccountKindFlow"/>.
+    /// </summary>
+    public const string TRADES = "trades";
 }

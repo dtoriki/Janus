@@ -38,6 +38,10 @@ public sealed record CreditAccountDetails : AccountDetails
     [JsonIgnore]
     public override bool IsOwnMoney => false;
 
+    /// <inheritdoc/>
+    [JsonIgnore]
+    public override decimal OwnValue => Math.Max(0, Balance);
+
     /// <summary>
     /// Инициализирует новый экземпляр класса <see cref="CreditAccountDetails"/>.
     /// </summary>

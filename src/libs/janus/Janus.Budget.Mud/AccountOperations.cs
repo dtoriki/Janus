@@ -24,28 +24,30 @@ internal static class AccountOperations
     }
 
     /*
-     * Оставляет операции, которые меняют свои деньги. Перевод на счёт, где деньги не свои, становится расходом,
-     * перевод с него — доходом, а операции самих таких счетов пропускаются.
+     * Оставляет операции, которые меняют свои деньги, с суммой этого изменения. Погашение долга становится расходом,
+     * перевод денег банка на свой счёт — доходом, а покупка в кредит пропускается.
      */
-    public static OperationDetails[] ProjectOwn(IReadOnlyList<OperationDetails> operations, IReadOnlyList<AccountDetails> accounts)
+    public static OperationDetails[] ProjectOwn(IReadOnlyList<OperationDetails> operations)
     {
-        HashSet<Guid> foreignIds = accounts.Where(account => !account.IsOwnMoney).Select(account => account.Id).ToHashSet();
-
         return operations
-            .Where(operation => operation.Kind == OperationKind.Transfer || !foreignIds.Contains(operation.AccountId))
-            .Select(operation => operation.Kind == OperationKind.Transfer
-                ? operation with { Kind = GetOwnKind(foreignIds.Contains(operation.AccountId), foreignIds.Contains(operation.TargetAccountId!.Value)) }
-                : operation)
+            .Select(operation => (Operation: operation, Change: GetOwnChange(operation)))
+            .Where(pair => pair.Change != 0 || pair.Operation.Kind == OperationKind.Transfer)
+            .Select(pair => pair.Change == 0
+                ? pair.Operation
+                : pair.Operation with { Kind = pair.Change > 0 ? OperationKind.Income : OperationKind.Expense, Amount = Math.Abs(pair.Change) })
             .ToArray();
     }
 
-    private static OperationKind GetOwnKind(bool isFromForeign, bool isToForeign)
+    // Долг меняет свои деньги в обратную сторону: взятое у банка прибавляется, погашенное вычитается.
+    private static decimal GetOwnChange(OperationDetails operation)
     {
-        if (isFromForeign == isToForeign)
+        decimal change = operation.Kind switch
         {
-            return OperationKind.Transfer;
-        }
+            OperationKind.Income => operation.Amount,
+            OperationKind.Expense => -operation.Amount,
+            _ => 0,
+        };
 
-        return isToForeign ? OperationKind.Expense : OperationKind.Income;
+        return change + operation.Borrowed - operation.Repaid;
     }
 }

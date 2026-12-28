@@ -53,7 +53,15 @@ else
                     }
                     else
                     {
-                        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@(() => EditOperationAsync(null))">@Localizer[WebTexts.ADD_OPERATION]</MudButton>
+                        @if (_account is BrokerageAccountDetails)
+                        {
+                            <button type="button" class="budget-link" @onclick="@(() => EditOperationAsync(null))">@Localizer[WebTexts.ADD_OPERATION]</button>
+                            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@(() => EditTradeAsync(null))">@Localizer[WebTexts.ADD_TRADE]</MudButton>
+                        }
+                        else
+                        {
+                            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@(() => EditOperationAsync(null))">@Localizer[WebTexts.ADD_OPERATION]</MudButton>
+                        }
                     }
                 </div>
             </div>
@@ -66,8 +74,37 @@ else
             {
                 <CreditSummary Account="credit" Today="_today" />
             }
-            <MoneyTimeline AccountId="Id" Balances="_balances" Operations="_timelineOperations" Accounts="_accounts" Today="_today" />
-            <AccountSummary Report="_report" IsCredit="_account is CreditAccountDetails" Period="_shownPeriod" PeriodChanged="SelectPeriodAsync" Today="_today" />
+            @if (_account is BrokerageAccountDetails brokerage)
+            {
+                <BrokerageSummary Account="brokerage" Today="_today" />
+            }
+            else
+            {
+                <MoneyTimeline AccountId="Id" Balances="_balances" Operations="_timelineOperations" Accounts="_accounts" Today="_today" />
+            }
+            <AccountSummary Report="_report" IsCredit="_account is CreditAccountDetails" HasSecurities="_account is BrokerageAccountDetails" Period="_shownPeriod" PeriodChanged="SelectPeriodAsync" Today="_today" />
+            @if (_account is BrokerageAccountDetails)
+            {
+                <div class="budget-value-switch"><BrokerageViewSwitch Value="_view" ValueChanged="SelectViewAsync" /></div>
+                @if (_view == BrokerageView.Candles)
+                {
+                    <CandleChart Securities="@_holdings.Select(holding => holding.Security).ToArray()" SecurityId="_securityId" SecurityIdChanged="SelectSecurityAsync" Candles="_candles" Today="_today" />
+                }
+                else
+                {
+                    <ValueChart Values="_values" Today="_today" />
+                }
+                <div class="budget-lists budget-lists--flow">
+                    <section>
+                        <h2>@Localizer[WebTexts.HOLDINGS]</h2>
+                        <HoldingList Holdings="_holdings" OnSelect="@(holding => EditTradeAsync(null, holding.Security))" />
+                    </section>
+                    <section>
+                        <h2>@Localizer[WebTexts.TRADES]</h2>
+                        <TradeList Trades="_trades" Today="_today" OnSelect="@(trade => EditTradeAsync(trade))" />
+                    </section>
+                </div>
+            }
             <div class="budget-lists budget-lists--flow">
                 <section>
                     <FlowGroupingSwitch Value="_grouping" ValueChanged="SelectGroupingAsync" />

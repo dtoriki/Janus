@@ -9,6 +9,8 @@
  * 2. Название операции не содержит города, номеров счетов и служебных полей.
  * 3. Одинаковые операции одного дня различаются, а ключи в разных выписках совпадают.
  * 4. Файл с ошибкой отклоняется целиком, с номером строки.
+ * 5. Остальные данные строки сохраняются такими, какими их дал банк.
+ * 6. Номер договора и день его заключения читаются из описания.
  */
 
 using Janus.Api.Resources;
@@ -42,8 +44,64 @@ public partial class AlfaBankStatementTests
                 "5411",
                 "MAGAZIN",
                 "Продукты",
-                false),
+                false)
+            {
+                Row = operation.Row,
+            },
             operation);
+    }
+
+    /*
+     * Этот тест проверяет, что остальные данные строки прочитаны без изменений, а описание — целиком.
+     */
+    [Fact(Timeout = TestTimeouts.UNIT)]
+    public void Parse_ReadsRow()
+    {
+        // Arrange
+        StatementRow row = new() { PostedDate = "22.12.2026", Comment = "к ужину", Cashback = "12.5", Description = @"GOROD\MAGAZIN  &quot;A&quot;" };
+
+        // Act
+        StatementOperation operation = AlfaBankStatement.Parse(StatementFile.Create(row)).Operations.Single();
+
+        // Assert
+        Assert.Equal(
+            new StatementRowText()
+            {
+                AccountName = StatementFile.ACCOUNT_NAME,
+                PostedOn = new DateOnly(2026, 12, 22),
+                Currency = "RUR",
+                Description = @"GOROD\MAGAZIN ""A""",
+                CardName = "Карта",
+                CardNumber = "220000******0000",
+                Status = "Выполнен",
+                Category = "Продукты",
+                Cashback = 12.5m,
+                CashbackUnit = "Рубли",
+                Comment = "к ужину",
+            },
+            operation.Row);
+    }
+
+    /*
+     * Этот тест проверяет, какой договор найден в описании. Слово без номера договором не считается.
+     */
+    [Theory(Timeout = TestTimeouts.UNIT)]
+    [InlineData("Погашение ОД Дог. A1BCDE11A11111111111 от 010224", "A1BCDE11A11111111111", "2024-02-01")]
+    [InlineData("для погаш. задолж. по кредитным догов. Дог. ABCDEFGHIJ1234567890 от 150325", "ABCDEFGHIJ1234567890", "2025-03-15")]
+    [InlineData("Оплата по договору № 12345-А", "12345-А", null)]
+    [InlineData("Погашение ОД Дог. A1BCDE11A11111111111 от 999999", "A1BCDE11A11111111111", null)]
+    [InlineData("Оплата по договору аренды", null, null)]
+    [InlineData("Между своими счетами", null, null)]
+    public void FindContract_ReadsNumberAndDate(string description, string? expectedNumber, string? expectedDate)
+    {
+        // Arrange
+        DateOnly? date = expectedDate is null ? null : DateOnly.ParseExact(expectedDate, "yyyy-MM-dd");
+
+        // Act
+        (string? Number, DateOnly? Date) contract = AlfaBankStatement.FindContract(description);
+
+        // Assert
+        Assert.Equal((expectedNumber, date), contract);
     }
 
     /*

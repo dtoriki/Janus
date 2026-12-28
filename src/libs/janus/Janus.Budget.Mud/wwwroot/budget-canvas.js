@@ -135,7 +135,12 @@ function readColors(element) {
         outs: parseHex(read('--janus-flow-outs')),
         core: parseHex(read('--janus-flow-core')),
         // Цвета денег со счетов особого вида, по имени вида.
-        kinds: { credit: parseHex(read('--janus-flow-credit')) },
+        kinds: {
+            credit: parseHex(read('--janus-flow-credit')),
+            brokerage: parseHex(read('--janus-flow-brokerage')),
+            trades: parseHex(read('--janus-flow-brokerage')),
+            external: parseHex(read('--janus-text-muted')),
+        },
         glow: read('--janus-flow-glow') === '1',
     };
 }

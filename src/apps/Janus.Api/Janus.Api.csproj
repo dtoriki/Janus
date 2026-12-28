@@ -17,6 +17,7 @@
     <ProjectReference Include="..\..\libs\janus\Janus.Budget.Data\Janus.Budget.Data.csproj" />
     <ProjectReference Include="..\..\libs\janus\Janus.Budget.Data.Migrations\Janus.Budget.Data.Migrations.csproj" />
     <ProjectReference Include="..\..\libs\janus\Janus.Identity.Data\Janus.Identity.Data.csproj" />
+    <ProjectReference Include="..\..\libs\janus\Janus.Quotes\Janus.Quotes.csproj" />
     <ProjectReference Include="..\..\libs\core\Dtoriki.Hosting\Dtoriki.Hosting.csproj" />
     <ProjectReference Include="..\..\libs\core\Dtoriki.Identity.HostDefault\Dtoriki.Identity.HostDefault.csproj" />
   </ItemGroup>

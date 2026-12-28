@@ -81,9 +81,24 @@ public partial class OperationList : LocalizedComponentBase<BudgetMudTexts>
         return IsFull && operation.Title is not null && operation.Category is not null ? $" · {operation.Category}" : null;
     }
 
+    // Если перевод больше долга, рядом указана погашенная часть.
+    private string? GetRepayment(OperationDetails operation)
+    {
+        string? repaid = operation.Repaid < operation.Amount ? $" {MoneyText.Format(operation.Repaid)}" : null;
+
+        return RepaymentAccounts.IsRepayment(operation, Accounts) ? $" · {Localizer[BudgetMudTexts.REPAYMENT]}{repaid}" : null;
+    }
+
     private string GetAccounts(OperationDetails operation)
     {
         string account = GetAccount(operation.AccountId);
+
+        if (operation.ExternalAccountNumber is not null)
+        {
+            string number = BudgetLabels.GetNumber(operation.ExternalAccountNumber);
+
+            return operation.Kind == OperationKind.Income ? $"{number} → {account}" : $"{account} → {number}";
+        }
 
         return operation.TargetAccountId is null ? account : $"{account} → {GetAccount(operation.TargetAccountId.Value)}";
     }

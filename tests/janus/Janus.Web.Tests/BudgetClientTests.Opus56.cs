@@ -11,6 +11,8 @@
  * 4. Загрузка выписки: итог или причина отказа.
  * 5. Название операции в адресе запроса.
  * 6. Запросы раздела «Счета»: отбор по счёту, закрытие и открытие.
+ * 7. Запросы брокерского счёта: стоимость по дням, поиск бумаг и сделки.
+ * 8. Запрос всех данных об операции.
  */
 
 using System.Globalization;
@@ -43,6 +45,22 @@ public partial class BudgetClientTests
 
         // Assert
         Assert.Equal("/api/operations?from=0001-01-01&to=2026-12-26&oldestFirst=true", _request?.RequestUri?.PathAndQuery);
+    }
+
+    /*
+     * Этот тест проверяет адрес запроса всех данных об операции.
+     */
+    [Fact(Timeout = TestTimeouts.UNIT)]
+    public async Task GetOperationCardAsync_SendsId()
+    {
+        // Arrange
+        BudgetClient client = CreateClient(HttpStatusCode.OK, "{}", "application/json");
+
+        // Act
+        await Record.ExceptionAsync(() => client.GetOperationCardAsync(_id, TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.Equal("/api/operations/11111111-1111-1111-1111-111111111111", _request?.RequestUri?.PathAndQuery);
     }
 
     /*
@@ -235,6 +253,55 @@ public partial class BudgetClientTests
 
         // Assert
         await Assert.ThrowsAsync<HttpRequestException>(() => action);
+    }
+
+    /*
+     * Этот тест проверяет адреса запросов брокерского счёта. Знаки искомого текста адрес не меняют.
+     */
+    [Theory(Timeout = TestTimeouts.UNIT)]
+    [InlineData("holdings", "/api/accounts/11111111-1111-1111-1111-111111111111/holdings?on=2026-12-28")]
+    [InlineData("trades", "/api/accounts/11111111-1111-1111-1111-111111111111/trades")]
+    [InlineData("values", "/api/accounts/11111111-1111-1111-1111-111111111111/values?from=0001-01-01&to=2026-12-28")]
+    [InlineData("candles", "/api/securities/11111111-1111-1111-1111-111111111111/candles?from=0001-01-01&to=2026-12-28")]
+    [InlineData("search", "/api/securities?text=A%26B")]
+    public async Task BrokerageRequests_HaveAddresses(string request, string expected)
+    {
+        // Arrange
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        DateOnly today = new(2026, 12, 28);
+        BudgetClient client = CreateClient(HttpStatusCode.OK, "[]", "application/json");
+        IAsyncEnumerable<object> items = request switch
+        {
+            "holdings" => client.GetHoldingsAsync(_id, today, cancellationToken),
+            "trades" => client.GetTradesAsync(_id, cancellationToken),
+            "values" => client.GetAccountValuesAsync(_id, DateOnly.MinValue, today, cancellationToken),
+            "candles" => client.GetSecurityCandlesAsync(_id, DateOnly.MinValue, today, cancellationToken),
+            _ => client.SearchSecuritiesAsync("A&B", cancellationToken),
+        };
+
+        // Act
+        await items.ToArrayAsync(cancellationToken);
+
+        // Assert
+        Assert.Equal(expected, _request?.RequestUri?.PathAndQuery);
+    }
+
+    /*
+     * Этот тест проверяет, что новая сделка создаётся, а существующая изменяется.
+     */
+    [Theory(Timeout = TestTimeouts.UNIT)]
+    [InlineData(false, "POST /api/trades")]
+    [InlineData(true, "PUT /api/trades/11111111-1111-1111-1111-111111111111")]
+    public async Task SaveTradeAsync_SelectsMethod(bool isExisting, string expected)
+    {
+        // Arrange
+        BudgetClient client = CreateClient(HttpStatusCode.OK);
+
+        // Act
+        await client.SaveTradeAsync(isExisting ? _id : null, new SaveTradeRequest());
+
+        // Assert
+        Assert.Equal(expected, $"{_request?.Method} {_request?.RequestUri?.PathAndQuery}");
     }
 
     private BudgetClient CreateClient(HttpStatusCode status, string body = "", string mediaType = "text/plain")

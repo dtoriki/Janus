@@ -13,8 +13,26 @@ public abstract class AccountKindInput
     /// </summary>
     public virtual bool IsInvalid => false;
 
+    // Вид из AccountKinds либо null у обычного счёта.
+    internal virtual string? Kind => null;
+
+    // Название вида.
+    internal abstract string NameLabel { get; }
+
     // Подпись поля суммы.
     internal virtual string AmountLabel => BudgetMudTexts.FIELD_CURRENT_BALANCE;
+
+    // Пояснение к полю суммы либо null, если подписи достаточно.
+    internal virtual string? AmountHint => null;
+
+    // Пояснение к сумме при загрузке выписки нового счёта: в самой выписке её нет.
+    internal virtual string NewImportHint => BudgetMudTexts.IMPORT_BALANCE_NEW;
+
+    // То же для существующего счёта: его сумму можно не указывать.
+    internal virtual string ExistingImportHint => BudgetMudTexts.IMPORT_BALANCE_EXISTING;
+
+    // Просьба ввести сумму нового счёта.
+    internal virtual string NewImportError => BudgetMudTexts.IMPORT_BALANCE_ERROR;
 
     /// <summary>
     /// Инициализирует новый экземпляр класса <see cref="AccountKindInput"/>.

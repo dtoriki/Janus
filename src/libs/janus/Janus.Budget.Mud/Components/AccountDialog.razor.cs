@@ -18,10 +18,9 @@ public partial class AccountDialog : LocalizedComponentBase<BudgetMudTexts>
     private readonly string _formId = $"account-{Guid.NewGuid():N}";
 
     private string? _name;
-    // Смысл суммы зависит от вида: у кредитного счёта это долг, у обычного — остаток.
+    // Смысл суммы зависит от вида: остаток, долг или свободные деньги.
     private decimal? _amount;
-    private CreditAccountInput _credit = new();
-    private AccountKindInput _kind = new OrdinaryAccountInput();
+    private AccountKindInputs _kinds = new();
     private Bank? _bank;
     private string? _digits;
     private string? _failure;
@@ -34,9 +33,7 @@ public partial class AccountDialog : LocalizedComponentBase<BudgetMudTexts>
 
     private bool IsDigitsInvalid => _bank is not null && !string.IsNullOrWhiteSpace(_digits) && !_digits.Trim().All(char.IsAsciiDigit);
 
-    private bool IsCredit => _kind == _credit;
-
-    private decimal? Balance => _kind.ConvertAmount(_amount);
+    private decimal? Balance => _kinds.Selected.ConvertAmount(_amount);
 
     [CascadingParameter]
     private IMudDialogInstance Dialog { get; set; } = default!;
@@ -87,13 +84,8 @@ public partial class AccountDialog : LocalizedComponentBase<BudgetMudTexts>
     protected override void OnInitialized()
     {
         _name = Account.Name;
-        if (Account is CreditAccountDetails credit)
-        {
-            _credit = new CreditAccountInput(credit);
-            _kind = _credit;
-        }
-
-        _amount = _kind.ConvertAmount(Account.Balance);
+        _kinds = new AccountKindInputs(Account);
+        _amount = _kinds.Selected.ConvertAmount(Account.Balance);
         _bank = Account.Bank;
         _digits = Account.BankAccountDigits;
     }
@@ -102,12 +94,12 @@ public partial class AccountDialog : LocalizedComponentBase<BudgetMudTexts>
     {
         _isChecked = true;
 
-        if (_isBusy || string.IsNullOrWhiteSpace(_name) || Balance is null || IsDigitsInvalid || _kind.IsInvalid)
+        if (_isBusy || string.IsNullOrWhiteSpace(_name) || Balance is null || IsDigitsInvalid || _kinds.Selected.IsInvalid)
         {
             return;
         }
 
-        SaveAccountRequest request = _kind.CreateRequest(Balance.Value, Today) with
+        SaveAccountRequest request = _kinds.Selected.CreateRequest(Balance.Value, Today) with
         {
             Name = _name.Trim(),
             OpeningBalance = GetOpeningBalance(Balance.Value),
@@ -119,11 +111,11 @@ public partial class AccountDialog : LocalizedComponentBase<BudgetMudTexts>
     }
 
     // Остаток счёта от переключения не меняется, а введённые условия кредита сохраняются до закрытия окна.
-    private void SelectCredit(bool isCredit)
+    private void SelectKind(AccountKindInput kind)
     {
         decimal? balance = Balance;
-        _kind = isCredit ? _credit : new OrdinaryAccountInput();
-        _amount = _kind.ConvertAmount(balance);
+        _kinds.Selected = kind;
+        _amount = _kinds.Selected.ConvertAmount(balance);
     }
 
     private async Task DeleteAsync()

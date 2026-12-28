@@ -13,4 +13,11 @@ public sealed record StatementPreview(
     DateOnly From,
     DateOnly To,
     int ForeignCount,
-    IReadOnlyList<StatementAccount> Accounts);
+    IReadOnlyList<StatementAccount> Accounts)
+{
+    /// <summary>
+    /// Возвращает или инициализирует счета, на которые переводили деньги или с которых их получали. Их операций в выписке нет, известен только номер.
+    /// Пополнения и списания посчитаны для них, а не для счетов выписки.
+    /// </summary>
+    public IReadOnlyList<StatementAccount> Counterparties { get; init; } = [];
+}

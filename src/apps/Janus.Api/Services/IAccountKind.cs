@@ -10,16 +10,61 @@ namespace Janus.Api.Services;
 internal interface IAccountKind
 {
     // Убирает счета этого вида, если деньги на них не входят в общий остаток.
-    IQueryable<AccountEntity> SelectOwnMoney(IQueryable<AccountEntity> accounts);
+    IQueryable<AccountEntity> SelectOwnMoney(IQueryable<AccountEntity> accounts)
+    {
+        return accounts;
+    }
+
+    // Складывает то, чем счета этого вида дополняют общий остаток сверх начальных остатков и операций, в конце каждого дня. Дни идут по возрастанию.
+    Task<decimal[]> GetAdditionsAsync(Guid userId, IReadOnlyList<DateOnly> days, CancellationToken cancellationToken)
+    {
+        return Task.FromResult(new decimal[days.Count]);
+    }
 
     // Читает данные вида на указанный день. Полученная функция дополняет ими счёт своего вида, а остальные возвращает прежними.
     Task<Func<AccountDetails, AccountDetails>> LoadAsync(Guid userId, DateOnly on, CancellationToken cancellationToken);
 
+    // Полученная функция дополняет данными вида операции, которые его касаются, а остальные возвращает прежними.
+    Task<Func<OperationDetails, OperationDetails>> LoadOperationsAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        return Task.FromResult<Func<OperationDetails, OperationDetails>>(operation => operation);
+    }
+
     // Складывает деньги, которые за период пришли со счетов этого вида и ушли на них. Доходами и расходами они не считаются.
     Task<AccountKindFlow> GetFlowAsync(Guid userId, DateOnly from, DateOnly to, CancellationToken cancellationToken);
 
+    // Возвращает доходы и убытки за период, которых нет среди операций: прибыль от каждой продажи, у убыточной она меньше нуля.
+    Task<decimal[]> GetProfitsAsync(Guid userId, DateOnly from, DateOnly to, Guid? accountId, CancellationToken cancellationToken)
+    {
+        return Task.FromResult<decimal[]>([]);
+    }
+
     // Возвращает ключ текста с причиной отказа. Для запроса другого вида возвращает null.
     string? Validate(SaveAccountRequest request);
+
+    // Проверяет, что счёт можно изменить так, как указано в запросе. Возвращает ключ текста с причиной отказа либо null.
+    Task<string?> ValidateChangeAsync(Guid userId, Guid accountId, SaveAccountRequest request, CancellationToken cancellationToken)
+    {
+        return Task.FromResult<string?>(null);
+    }
+
+    // Складывает по дням то, что меняет остаток счёта помимо операций. Дни, когда остаток не изменился, но на счёте что-то произошло, входят с нулём.
+    Task<BalanceChange[]> GetChangesAsync(Guid userId, Guid accountId, CancellationToken cancellationToken)
+    {
+        return Task.FromResult<BalanceChange[]>([]);
+    }
+
+    // Проверяет, есть ли на счёте что-то ценное, кроме денег: такой счёт не закрывается.
+    Task<bool> HasAssetsAsync(Guid accountId, CancellationToken cancellationToken)
+    {
+        return Task.FromResult(false);
+    }
+
+    // Проверяет, есть ли у счёта записи, которые пропали бы вместе с ним: такой счёт не удаляется.
+    Task<bool> HasRecordsAsync(Guid accountId, CancellationToken cancellationToken)
+    {
+        return Task.FromResult(false);
+    }
 
     // Записывает данные вида в контекст, а если счёт теперь другого вида, удаляет их.
     Task ApplyAsync(Guid accountId, SaveAccountRequest request, CancellationToken cancellationToken);

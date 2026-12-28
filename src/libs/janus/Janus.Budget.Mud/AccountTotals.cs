@@ -3,12 +3,12 @@ using Janus.Budget.Contracts;
 namespace Janus.Budget.Mud;
 
 /// <summary>
-/// Складывает остатки счетов. Свои деньги и долг по кредитным счетам считаются отдельно, лимит в суммы не входит.
+/// Складывает остатки счетов. Свои деньги вместе с бумагами и долг по кредитным счетам считаются отдельно, лимит в суммы не входит.
 /// </summary>
 public static class AccountTotals
 {
     /// <summary>
-    /// Возвращает остаток на счетах, где лежат свои деньги.
+    /// Возвращает свои деньги на всех счетах. Бумаги на брокерских счетах и деньги сверх долга на кредитных в них входят.
     /// </summary>
     /// <param name="accounts">Счета.</param>
     /// <returns>Сумма остатков в рублях.</returns>
@@ -17,7 +17,7 @@ public static class AccountTotals
     {
         ArgumentNullException.ThrowIfNull(accounts);
 
-        return accounts.Where(account => account.IsOwnMoney).Sum(account => account.Balance);
+        return accounts.Sum(account => account.OwnValue);
     }
 
     /// <summary>

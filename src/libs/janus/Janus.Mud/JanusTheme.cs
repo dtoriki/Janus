@@ -107,6 +107,7 @@ public static class JanusTheme
                 --janus-flow-ins: {{colors.FlowIns}};
                 --janus-flow-outs: {{colors.FlowOuts}};
                 --janus-flow-credit: {{colors.FlowCredit}};
+                --janus-flow-brokerage: {{colors.FlowBrokerage}};
                 --janus-flow-core: {{colors.FlowCore}};
                 --janus-flow-glow: {{(colors.HasGlow ? 1 : 0)}};
                 --mud-palette-primary: {{colors.Action}};

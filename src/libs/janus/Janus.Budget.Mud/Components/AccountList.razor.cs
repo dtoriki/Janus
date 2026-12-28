@@ -13,8 +13,9 @@ namespace Janus.Budget.Mud.Components;
 /// </remarks>
 public partial class AccountList : LocalizedComponentBase<BudgetMudTexts>
 {
-    // Закрытые счета без долга на группы не делятся: суммы у них нулевые.
-    private bool HasGroups => Accounts.Any(account => !account.IsOwnMoney && (!account.IsClosed || account.Balance != 0));
+    // Закрытые счета без денег и долга на группы не делятся: суммы у них нулевые.
+    private bool HasGroups => Accounts.Any(account =>
+        BudgetLabels.GetAccountGroup(account) != BudgetMudTexts.ACCOUNTS_OWN && (!account.IsClosed || account.TotalValue != 0));
 
     /// <summary>
     /// Возвращает или задаёт счета.
@@ -59,5 +60,14 @@ public partial class AccountList : LocalizedComponentBase<BudgetMudTexts>
     /// </summary>
     public AccountList()
     {
+    }
+
+    // Первыми идут обычные счета, за ними остальные со своими деньгами, последними — те, где деньги банка.
+    private IEnumerable<IGrouping<string, AccountDetails>> GetGroups()
+    {
+        return Accounts
+            .GroupBy(BudgetLabels.GetAccountGroup)
+            .OrderByDescending(accounts => accounts.Key == BudgetMudTexts.ACCOUNTS_OWN)
+            .ThenByDescending(accounts => accounts.First().IsOwnMoney);
     }
 }

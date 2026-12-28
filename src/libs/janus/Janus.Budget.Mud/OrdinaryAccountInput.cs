@@ -1,4 +1,5 @@
 using Janus.Budget.Contracts;
+using Janus.Budget.Mud.Resources;
 
 namespace Janus.Budget.Mud;
 
@@ -7,6 +8,8 @@ namespace Janus.Budget.Mud;
 /// </summary>
 public sealed class OrdinaryAccountInput : AccountKindInput
 {
+    internal override string NameLabel => BudgetMudTexts.KIND_ORDINARY;
+
     /// <summary>
     /// Инициализирует новый экземпляр класса <see cref="OrdinaryAccountInput"/>.
     /// </summary>

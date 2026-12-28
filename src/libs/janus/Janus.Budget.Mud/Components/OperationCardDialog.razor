@@ -1,0 +1,130 @@
+@namespace Janus.Budget.Mud.Components
+@inherits LocalizedComponentBase<BudgetMudTexts>
+
+<MudDialog Class="budget-dialog budget-dialog--wide">
+    <TitleContent>
+        <div class="budget-card__head">
+            <h2>@BudgetLabels.GetOperation(Localizer, Current)</h2>
+            <b>@Amount</b>
+            <p>@KindName, @OperationFacts.GetDate(Localizer, Current.Date)</p>
+        </div>
+    </TitleContent>
+    <DialogContent>
+        <div class="budget-card__columns">
+            <div @ref="_facts" class="budget-card" tabindex="-1">
+                <div class="budget-card__route">
+                    @RenderSide(From)
+                    <span class="budget-card__arrow" aria-hidden="true">→</span>
+                    @RenderSide(To)
+                </div>
+                @if (_card?.Candidates.Count > 0)
+                {
+                    <section>
+                        <h3>@Localizer[BudgetMudTexts.CANDIDATES, MoneyText.Format(Current.Amount)]</h3>
+                        <ul>
+                            @foreach (RepaymentCandidate candidate in _card.Candidates)
+                            {
+                                <li @key="candidate.AccountId">
+                                    <span>@GetAccountName(candidate.AccountId)
+                                        @if (candidate.ContractNumber is not null)
+                                        {
+                                            <small>@Localizer[BudgetMudTexts.CONTRACT, candidate.ContractNumber]</small>
+                                        }
+                                    </span>
+                                    @if (_form is null)
+                                    {
+                                        <button type="button" class="budget-link" aria-label="@Localizer[BudgetMudTexts.CANDIDATE_SELECT_LABEL, GetAccountName(candidate.AccountId)]" @onclick="@(() => RepayAsync(candidate.AccountId))">@Localizer[BudgetMudTexts.CANDIDATE_SELECT]</button>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    </section>
+                }
+                @RenderFacts(OperationFacts.GetOwn(Localizer, Current, Mccs))
+                @if (_form is not null)
+                {
+                    @RenderRecords()
+                }
+                @if (_failure is not null)
+                {
+                    <p class="budget-form__error" role="alert">@_failure</p>
+                }
+            </div>
+            @if (_form is not null)
+            {
+                <section @ref="_editor" class="budget-card__edit" tabindex="-1" aria-label="@Localizer[BudgetMudTexts.EDIT]">
+                    <OperationForm @ref="_fields" FormId="@_formId" Options="_form" OnSaved="RefreshAsync" OnDeleted="@(() => Dialog.Close())" />
+                </section>
+            }
+            else
+            {
+                <div class="budget-card">
+                    @RenderRecords()
+                </div>
+            }
+        </div>
+    </DialogContent>
+    <DialogActions>
+        @if (_form is not null)
+        {
+            <OperationFormActions FormId="@_formId" OnCancel="Collapse" OnDelete="@(() => _fields!.DeleteAsync())" />
+        }
+        else
+        {
+            <button type="button" class="budget-link" @onclick="@(() => Dialog.Cancel())">@Localizer[BudgetMudTexts.CLOSE]</button>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Expand">@Localizer[BudgetMudTexts.EDIT]</MudButton>
+        }
+    </DialogActions>
+</MudDialog>
+
+@code {
+    // При просмотре строки банка стоят справа, а при правке уступают место полям и переходят к остальным данным.
+    private RenderFragment RenderRecords() => @<text>
+        @if (_card is not null)
+        {
+            @for (int index = 0; index < _card.Records.Count; index++)
+            {
+                StatementRecord record = _card.Records[index];
+                <section @key="index">
+                    <h3>@(_card.Records.Count == 1 ? Localizer[BudgetMudTexts.RECORD] : Localizer[BudgetMudTexts.RECORD_NUMBER, index + 1, _card.Records.Count])</h3>
+                    @RenderFacts(OperationFacts.GetRecord(Localizer, record, Current, GetAccountName(record.AccountId), Mccs))
+                </section>
+            }
+            @if (_card.Records.Any(record => !record.IsComplete))
+            {
+                <p class="budget-form__hint">@Localizer[BudgetMudTexts.RECORD_INCOMPLETE]</p>
+            }
+            <section>
+                <h3>@Localizer[BudgetMudTexts.LOADED]</h3>
+                @RenderFacts([(Localizer[BudgetMudTexts.SOURCE], OperationFacts.GetSource(Localizer, _card))])
+            </section>
+        }
+    </text>;
+
+    private static RenderFragment RenderSide((string Label, string Name, string? Note, bool IsUnknown) side)
+    {
+        return
+            @<div class="budget-card__side @(side.IsUnknown ? "budget-card__side--unknown" : null)">
+                <small>@side.Label</small>
+                <b>@side.Name</b>
+                @if (side.Note is not null)
+                {
+                    <span>@side.Note</span>
+                }
+            </div>;
+    }
+
+    private static RenderFragment RenderFacts(IReadOnlyList<(string Label, string Value)> facts)
+    {
+        return
+            @<dl class="budget-card__facts">
+                @foreach ((string label, string value) in facts)
+                {
+                    <div @key="label">
+                        <dt>@label</dt>
+                        <dd>@value</dd>
+                    </div>
+                }
+            </dl>;
+    }
+}

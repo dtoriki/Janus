@@ -12,50 +12,10 @@ namespace Janus.Budget.Mud.Components;
 /// </summary>
 public partial class StatementImportForm : LocalizedComponentBase<BudgetMudTexts>
 {
-    // Счёт выписки и то, что пользователь для него выбрал.
-    private sealed class AccountChoice
-    {
-        private bool _isBalanceTouched;
-
-        public StatementAccount Source { get; }
-
-        public Guid TargetId { get; set; }
-
-        public string? Name { get; set; }
-
-        public decimal? Balance { get; private set; }
-
-        public bool IsNameMissing => TargetId == _newAccount && string.IsNullOrWhiteSpace(Name);
-
-        // В выписке остатка нет. Без него новый счёт показывал бы только разницу пополнений и списаний.
-        public bool IsBalanceInvalid => TargetId != _skippedAccount && Balance is null && (TargetId == _newAccount || _isBalanceTouched);
-
-        // На выбранный счёт эту выписку ещё не загружали, но на нём могут быть операции, введённые вручную.
-        public bool IsFirstImport => TargetId != _newAccount && TargetId != _skippedAccount && TargetId != Source.AccountId;
-
-        public AccountChoice(StatementAccount source, Guid targetId)
-        {
-            Source = source;
-            TargetId = targetId;
-            Name = source.Name.Length > BudgetLimits.ACCOUNT_NAME_MAX_LENGTH ? source.Name[..BudgetLimits.ACCOUNT_NAME_MAX_LENGTH] : source.Name;
-        }
-
-        public void SetBalance(decimal? balance)
-        {
-            Balance = balance;
-            _isBalanceTouched = true;
-        }
-    }
-
-    private const int ACCOUNT_DIGITS = 4;
-
-    private static readonly Guid _newAccount = Guid.Empty;
-    private static readonly Guid _skippedAccount = Guid.AllBitsSet;
-
     private byte[] _file = [];
     private string? _fileName;
     private StatementPreview? _preview;
-    private AccountChoice[] _choices = [];
+    private ImportAccountChoice[] _choices = [];
     private ImportResult? _result;
     private string? _failure;
     private bool _useBankCategories;
@@ -131,10 +91,13 @@ public partial class StatementImportForm : LocalizedComponentBase<BudgetMudTexts
 
             _file = content.ToArray();
             (_preview, _failure) = await OnPreview(new PreviewStatementRequest() { File = _file });
-            _choices = _preview?.Accounts
-                .Select(account => new AccountChoice(account, account.AccountId ?? _newAccount))
-                .ToArray()
-                ?? [];
+            _choices = _preview is null
+                ? []
+                :
+                [
+                    .. _preview.Accounts.Select(account => new ImportAccountChoice(account, Accounts)),
+                    .. _preview.Counterparties.Select(account => new ImportAccountChoice(account, Accounts, isCounterparty: true, GetCounterpartyName(account))),
+                ];
         }
         catch (IOException)
         {
@@ -151,7 +114,7 @@ public partial class StatementImportForm : LocalizedComponentBase<BudgetMudTexts
     {
         _isChecked = true;
 
-        if (_isBusy || _choices.Any(choice => choice.IsNameMissing || choice.IsBalanceInvalid))
+        if (_isBusy || _choices.Any(choice => choice.IsInvalid))
         {
             return;
         }
@@ -162,14 +125,8 @@ public partial class StatementImportForm : LocalizedComponentBase<BudgetMudTexts
             Today = Today,
             UseBankCategories = _useBankCategories,
             Accounts = _choices
-                .Where(choice => choice.TargetId != _skippedAccount)
-                .Select(choice => new ImportAccountRequest()
-                {
-                    Number = choice.Source.Number,
-                    AccountId = choice.TargetId == _newAccount ? null : choice.TargetId,
-                    Name = choice.TargetId == _newAccount ? choice.Name : null,
-                    Balance = GetKind(choice.TargetId).ConvertAmount(choice.Balance),
-                })
+                .Where(choice => !choice.IsSkipped)
+                .Select(choice => choice.CreateRequest(Today))
                 .ToArray(),
         };
         _isBusy = true;
@@ -195,34 +152,27 @@ public partial class StatementImportForm : LocalizedComponentBase<BudgetMudTexts
         _isChecked = false;
     }
 
-    // От вида счёта зависит, что вводится: остаток или долг.
-    private AccountKindInput GetKind(Guid id)
+    private string GetTargetName(Guid id, bool isCounterparty)
     {
-        return Accounts.FirstOrDefault(account => account.Id == id) is CreditAccountDetails credit
-            ? new CreditAccountInput(credit)
-            : new OrdinaryAccountInput();
-    }
-
-    private string GetTargetName(Guid id)
-    {
-        if (id == _newAccount)
+        if (id == ImportAccountChoice.NewAccount)
         {
             return Localizer[BudgetMudTexts.NEW_ACCOUNT];
         }
 
-        return id == _skippedAccount
-            ? Localizer[BudgetMudTexts.IMPORT_SKIP]
+        return id == ImportAccountChoice.SkippedAccount
+            ? Localizer[isCounterparty ? BudgetMudTexts.IMPORT_KEEP_NUMBER : BudgetMudTexts.IMPORT_SKIP]
             : Accounts.FirstOrDefault(account => account.Id == id)?.Name ?? string.Empty;
+    }
+
+    // Банк назвал только номер, поэтому название подсказывает вид счёта.
+    private string? GetCounterpartyName(StatementAccount account)
+    {
+        return account.Kind == AccountKinds.BROKERAGE ? Localizer[BudgetMudTexts.NAME_BROKERAGE].Value : null;
     }
 
     private string? GetError(bool isInvalid, string key)
     {
         return _isChecked && isInvalid ? Localizer[key].Value : null;
-    }
-
-    private static string GetDigits(string number)
-    {
-        return number.Length > ACCOUNT_DIGITS ? $"··{number[^ACCOUNT_DIGITS..]}" : number;
     }
 
     private static string FormatCount(int count)

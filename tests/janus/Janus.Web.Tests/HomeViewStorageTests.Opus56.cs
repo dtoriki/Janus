@@ -69,6 +69,27 @@ public partial class HomeViewStorageTests
     }
 
     /*
+     * Этот тест проверяет, что непонятное значение заменяется стоимостью брокерского счёта.
+     */
+    [Theory(Timeout = TestTimeouts.UNIT)]
+    [InlineData("candles", "Candles")]
+    [InlineData("other", "Value")]
+    [InlineData(null, "Value")]
+    public async Task ReadBrokerageAsync_ReturnsSavedView(string? saved, string expected)
+    {
+        // Arrange
+        Mock<IJSRuntime> jsRuntime = new();
+        jsRuntime.Setup(runtime => runtime.InvokeAsync<string?>("localStorage.getItem", new object?[] { "janus-brokerage-view" })).ReturnsAsync(saved);
+        HomeViewStorage storage = new(jsRuntime.Object);
+
+        // Act
+        BrokerageView view = await storage.ReadBrokerageAsync();
+
+        // Assert
+        Assert.Equal(expected, view.ToString());
+    }
+
+    /*
      * Этот тест проверяет, что группировка сохраняется под своим ключом и не затирает выбранный вид.
      */
     [Fact(Timeout = TestTimeouts.UNIT)]

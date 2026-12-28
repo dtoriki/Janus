@@ -37,7 +37,19 @@ public sealed class CreditAccountInput : AccountKindInput
     /// <inheritdoc/>
     public override bool IsInvalid => IsLimitInvalid || IsGraceDaysInvalid;
 
+    internal override string? Kind => AccountKinds.CREDIT;
+
+    internal override string NameLabel => BudgetMudTexts.KIND_CREDIT;
+
     internal override string AmountLabel => BudgetMudTexts.FIELD_CREDIT_DEBT;
+
+    internal override string AmountHint => BudgetMudTexts.CREDIT_DEBT_HINT;
+
+    internal override string NewImportHint => BudgetMudTexts.IMPORT_DEBT_NEW;
+
+    internal override string ExistingImportHint => BudgetMudTexts.IMPORT_DEBT_EXISTING;
+
+    internal override string NewImportError => BudgetMudTexts.BALANCE_ERROR;
 
     /// <summary>
     /// Инициализирует новый экземпляр класса <see cref="CreditAccountInput"/> без условий.

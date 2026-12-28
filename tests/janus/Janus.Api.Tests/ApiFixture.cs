@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using Janus.Budget.Contracts;
 using Janus.Budget.Data;
 using Janus.Identity.Data;
+using Janus.Quotes;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
@@ -23,7 +24,7 @@ namespace Janus.Api.Tests;
 
 /*
  * Поднимает API с настоящим AppStartup в памяти. Заменены только внешние зависимости: PostgreSQL — на SQLite,
- * документ обнаружения сервера авторизации — на готовый набор с ключом, которым подписаны токены тестов.
+ * хранилище цен в Redis — на словарь в памяти, документ обнаружения сервера авторизации — на готовый набор с ключом, которым подписаны токены тестов.
  */
 internal sealed class ApiFixture : IAsyncDisposable
 {
@@ -37,8 +38,11 @@ internal sealed class ApiFixture : IAsyncDisposable
 
     public Guid UserId { get; } = Guid.NewGuid();
 
-    private ApiFixture(SqliteConnection connection, IHost host, RsaSecurityKey signingKey)
+    public FakeQuoteStore Quotes { get; }
+
+    private ApiFixture(SqliteConnection connection, IHost host, RsaSecurityKey signingKey, FakeQuoteStore quotes)
     {
+        Quotes = quotes;
         _connection = connection;
         _host = host;
         _signingKey = signingKey;
@@ -54,8 +58,9 @@ internal sealed class ApiFixture : IAsyncDisposable
         connection.CreateFunction("lower", (string? text) => text?.ToLowerInvariant(), isDeterministic: true);
 
         RsaSecurityKey signingKey = new(RSA.Create(2048)) { KeyId = "test-key" };
-        IHost host = await StartHostAsync(connection, signingKey, cancellationToken);
-        ApiFixture fixture = new(connection, host, signingKey);
+        FakeQuoteStore quotes = new();
+        IHost host = await StartHostAsync(connection, signingKey, quotes, cancellationToken);
+        ApiFixture fixture = new(connection, host, signingKey, quotes);
 
         await fixture.ExecuteAsync(async provider =>
         {
@@ -170,6 +175,7 @@ internal sealed class ApiFixture : IAsyncDisposable
     private static async Task<IHost> StartHostAsync(
         SqliteConnection connection,
         RsaSecurityKey signingKey,
+        FakeQuoteStore quotes,
         CancellationToken cancellationToken)
     {
         Dictionary<string, string?> settings = new()
@@ -178,6 +184,7 @@ internal sealed class ApiFixture : IAsyncDisposable
             ["JanusDb:Database"] = "unused",
             ["JanusDb:UserName"] = "unused",
             ["JanusDb:Password"] = "unused",
+            ["ConnectionStrings:Quotes"] = "unused",
             ["Api:Issuer"] = ISSUER,
             ["Api:Audience"] = AUDIENCE,
         };
@@ -196,6 +203,8 @@ internal sealed class ApiFixture : IAsyncDisposable
                     services.RemoveAll<DbContextOptions<JanusBudgetContext>>();
                     services.RemoveAll<IDbContextOptionsConfiguration<JanusBudgetContext>>();
                     services.AddDbContext<JanusBudgetContext>(options => options.UseSqlite(connection));
+                    services.RemoveAll<IQuoteStore>();
+                    services.AddSingleton<IQuoteStore>(quotes);
                     services.Configure<OpenIddictValidationOptions>(options => options.Configuration = configuration);
                 }))
             .Build();

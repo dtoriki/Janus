@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
 namespace Janus.Web.Pages;
 
 /// <summary>
-/// Раздел «Счета»: остаток на обычных счетах, открытые и закрытые счета.
+/// Раздел «Счета»: общий остаток, открытые и закрытые счета.
 /// </summary>
 public partial class Accounts : BudgetPage
 {

@@ -14,6 +14,7 @@ namespace Janus.Budget.Contracts;
 /// <param name="IsClosed">Признак закрытого счёта: пользователь им больше не пользуется, а операции по нему сохранены.</param>
 [JsonPolymorphic(TypeDiscriminatorPropertyName = AccountKinds.DISCRIMINATOR)]
 [JsonDerivedType(typeof(CreditAccountDetails), AccountKinds.CREDIT)]
+[JsonDerivedType(typeof(BrokerageAccountDetails), AccountKinds.BROKERAGE)]
 public record AccountDetails(
     Guid Id,
     string Name,
@@ -24,8 +25,20 @@ public record AccountDetails(
     bool IsClosed = false)
 {
     /// <summary>
-    /// Возвращает признак того, что на счёте лежат деньги пользователя и остаток входит в общий.
+    /// Возвращает признак того, что на счёте лежат деньги пользователя, а не банка, и стоимость счёта входит в общий остаток целиком.
     /// </summary>
     [JsonIgnore]
     public virtual bool IsOwnMoney => true;
+
+    /// <summary>
+    /// Возвращает стоимость счёта, в рублях: остаток вместе со всем ценным, что есть на счёте.
+    /// </summary>
+    [JsonIgnore]
+    public virtual decimal TotalValue => Balance;
+
+    /// <summary>
+    /// Возвращает часть общего остатка, которая лежит на счёте, в рублях.
+    /// </summary>
+    [JsonIgnore]
+    public virtual decimal OwnValue => TotalValue;
 }

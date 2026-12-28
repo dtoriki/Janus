@@ -103,7 +103,7 @@ public partial class MoneyTimeline : LocalizedComponentBase<BudgetMudTexts>
         _shownBalances = Balances;
         _pointed = null;
         _credit = Accounts.FirstOrDefault(account => account.Id == AccountId) as CreditAccountDetails;
-        _operations = AccountId is null ? AccountOperations.ProjectOwn(Operations, Accounts) : AccountOperations.Project(Operations, AccountId.Value);
+        _operations = AccountId is null ? AccountOperations.ProjectOwn(Operations) : AccountOperations.Project(Operations, AccountId.Value);
         _repayments = AccountId is null ? CreditRepayment.Create(Accounts, Operations, Today, Balances[^1].Date) : [];
         _marks = TimelineMark.Create(_operations, Today);
         _scale = TimelineScale.Create(Balances);

@@ -6,4 +6,5 @@ internal enum AccountClosingStatus
     NotFound,
     HasMoney,
     NegativeBalance,
+    HasAssets,
 }

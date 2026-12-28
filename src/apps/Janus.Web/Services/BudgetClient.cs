@@ -66,12 +66,24 @@ internal sealed class BudgetClient
         return GetAsync<OperationSearchResult>($"api/operations/search?text={Uri.EscapeDataString(text)}&skip={skip}&limit={limit}", cancellationToken);
     }
 
-    // Считает остальные операции с этим названием по категориям.
-    public IAsyncEnumerable<SameTitleCount> GetSameTitleCountsAsync(OperationKind kind, string title, Guid? exceptId, CancellationToken cancellationToken)
+    public Task<OperationCard> GetOperationCardAsync(Guid id, CancellationToken cancellationToken)
+    {
+        return GetAsync<OperationCard>($"api/operations/{id}", cancellationToken);
+    }
+
+    // Считает остальные операции с этим названием по категориям, для указанного счёта — только проведённые на нём.
+    public IAsyncEnumerable<SameTitleCount> GetSameTitleCountsAsync(
+        OperationKind kind,
+        string title,
+        Guid? exceptId,
+        CancellationToken cancellationToken,
+        Guid? accountId = null)
     {
         string except = exceptId is null ? string.Empty : $"&exceptId={exceptId}";
 
-        return GetManyAsync<SameTitleCount>($"api/operations/same-title?kind={kind}&title={Uri.EscapeDataString(title)}{except}", cancellationToken);
+        return GetManyAsync<SameTitleCount>(
+            $"api/operations/same-title?kind={kind}&title={Uri.EscapeDataString(title)}{except}{FormatAccount(accountId)}",
+            cancellationToken);
     }
 
     public Task<FlowReport> GetFlowAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
@@ -82,6 +94,32 @@ internal sealed class BudgetClient
     public Task<AccountReport> GetAccountReportAsync(Guid id, DateOnly from, DateOnly to, CancellationToken cancellationToken)
     {
         return GetAsync<AccountReport>($"api/accounts/{id}/report?from={Format(from)}&to={Format(to)}", cancellationToken);
+    }
+
+    public IAsyncEnumerable<HoldingDetails> GetHoldingsAsync(Guid accountId, DateOnly on, CancellationToken cancellationToken)
+    {
+        return GetManyAsync<HoldingDetails>($"api/accounts/{accountId}/holdings?on={Format(on)}", cancellationToken);
+    }
+
+    public IAsyncEnumerable<TradeDetails> GetTradesAsync(Guid accountId, CancellationToken cancellationToken)
+    {
+        return GetManyAsync<TradeDetails>($"api/accounts/{accountId}/trades", cancellationToken);
+    }
+
+    // Дней до первой записи счёта в ответе нет, а за долгий период выдаются не все дни.
+    public IAsyncEnumerable<AccountValue> GetAccountValuesAsync(Guid accountId, DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    {
+        return GetManyAsync<AccountValue>($"api/accounts/{accountId}/values?from={Format(from)}&to={Format(to)}", cancellationToken);
+    }
+
+    public IAsyncEnumerable<SecurityDetails> SearchSecuritiesAsync(string text, CancellationToken cancellationToken)
+    {
+        return GetManyAsync<SecurityDetails>($"api/securities?text={Uri.EscapeDataString(text)}", cancellationToken);
+    }
+
+    public IAsyncEnumerable<SecurityCandle> GetSecurityCandlesAsync(Guid securityId, DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    {
+        return GetManyAsync<SecurityCandle>($"api/securities/{securityId}/candles?from={Format(from)}&to={Format(to)}", cancellationToken);
     }
 
     // Без счёта возвращает остаток на всех счетах.
@@ -103,6 +141,11 @@ internal sealed class BudgetClient
     public Task<string?> SaveOperationAsync(Guid? id, SaveOperationRequest request)
     {
         return SaveAsync("api/operations", id, request);
+    }
+
+    public Task<string?> SaveTradeAsync(Guid? id, SaveTradeRequest request)
+    {
+        return SaveAsync("api/trades", id, request);
     }
 
     public Task<(StatementPreview? Result, string? Failure)> PreviewStatementAsync(PreviewStatementRequest request)
@@ -138,6 +181,11 @@ internal sealed class BudgetClient
     public Task<string?> DeleteOperationAsync(Guid id)
     {
         return SendAsync(HttpMethod.Delete, $"api/operations/{id}", null);
+    }
+
+    public Task<string?> DeleteTradeAsync(Guid id)
+    {
+        return SendAsync(HttpMethod.Delete, $"api/trades/{id}", null);
     }
 
     // Элементы выдаются по мере чтения ответа.

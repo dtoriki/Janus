@@ -10,6 +10,12 @@ public sealed class ApiTexts
     internal const string ACCOUNT_HAS_OPERATIONS = "AccountHasOperations";
     internal const string ACCOUNT_HAS_MONEY = "AccountHasMoney";
     internal const string ACCOUNT_BALANCE_NEGATIVE = "AccountBalanceNegative";
+    internal const string ACCOUNT_HAS_ASSETS = "AccountHasAssets";
+    internal const string ACCOUNT_HAS_TRADES = "AccountHasTrades";
+    internal const string TRADE_ACCOUNT_INVALID = "TradeAccountInvalid";
+    internal const string TRADE_DATE_INVALID = "TradeDateInvalid";
+    internal const string SECURITY_NOT_FOUND = "SecurityNotFound";
+    internal const string NOT_ENOUGH_SECURITIES = "NotEnoughSecurities";
     internal const string CREDIT_LIMIT_INVALID = "CreditLimitInvalid";
     internal const string GRACE_PERIOD_INVALID = "GracePeriodInvalid";
     internal const string BANK_ACCOUNT_DIGITS_INVALID = "BankAccountDigitsInvalid";
@@ -20,6 +26,7 @@ public sealed class ApiTexts
     internal const string CATEGORY_EXISTS = "CategoryExists";
     internal const string MCC_INVALID = "MccInvalid";
     internal const string TARGET_ACCOUNT_INVALID = "TargetAccountInvalid";
+    internal const string EXTERNAL_ACCOUNT_INVALID = "ExternalAccountInvalid";
     internal const string PERIOD_INVALID = "PeriodInvalid";
     internal const string STATEMENT_UNREADABLE = "StatementUnreadable";
     internal const string STATEMENT_NOT_ALFA_BANK = "StatementNotAlfaBank";

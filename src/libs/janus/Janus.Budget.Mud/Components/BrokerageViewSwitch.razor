@@ -1,0 +1,9 @@
+@namespace Janus.Budget.Mud.Components
+@inherits LocalizedComponentBase<BudgetMudTexts>
+
+<div class="budget-view-switch budget-view-switch--text" role="group" aria-label="@Localizer[BudgetMudTexts.BROKERAGE_VIEW]">
+    @foreach ((BrokerageView view, string key) in _views)
+    {
+        <button @key="view" type="button" aria-pressed="@(view == Value ? "true" : "false")" @onclick="@(() => ValueChanged.InvokeAsync(view))">@Localizer[key]</button>
+    }
+</div>

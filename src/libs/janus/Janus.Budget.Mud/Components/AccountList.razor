@@ -3,7 +3,7 @@
 
 @if (HasGroups)
 {
-    @foreach (IGrouping<string, AccountDetails> accounts in Accounts.OrderByDescending(account => account.IsOwnMoney).GroupBy(BudgetLabels.GetAccountGroup))
+    @foreach (IGrouping<string, AccountDetails> accounts in GetGroups())
     {
         <h3 @key="accounts.Key" class="budget-group"><span>@Localizer[accounts.Key]</span><span>@BudgetLabels.GetGroupBalance(Localizer, accounts.ToArray())</span></h3>
         @RenderAccounts(accounts)
@@ -44,11 +44,15 @@ else
                                 <span class="budget-row__digits" title="@Localizer[BudgetMudTexts.ACCOUNT_NUMBER, account.BankAccountDigits]">@($"•\u00a0{account.BankAccountDigits}")</span>
                             }
                         </span>
-                        <b>@BudgetLabels.GetBalance(Localizer, account.Balance, account is CreditAccountDetails)</b>
+                        <b>@BudgetLabels.GetBalance(Localizer, account)</b>
                         @if (account is CreditAccountDetails credit)
                         {
                             <small>@BudgetLabels.GetCredit(Localizer, credit, Today)</small>
                             <CreditBar Limit="credit.Limit" Balance="credit.Balance" />
+                        }
+                        else if (account is BrokerageAccountDetails brokerage)
+                        {
+                            <small>@BudgetLabels.GetBrokerage(Localizer, brokerage)</small>
                         }
                     </button>
                 </li>

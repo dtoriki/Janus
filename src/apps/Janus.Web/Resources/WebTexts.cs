@@ -31,6 +31,9 @@ public sealed class WebTexts
     internal const string ACCOUNT_SETTINGS = "AccountSettings";
     internal const string ACCOUNT_NOT_FOUND = "AccountNotFound";
     internal const string OPERATIONS = "Operations";
+    internal const string HOLDINGS = "Holdings";
+    internal const string TRADES = "Trades";
+    internal const string ADD_TRADE = "AddTrade";
     internal const string PLANNED = "Planned";
     internal const string LAST_OPERATIONS = "LastOperations";
     internal const string NO_OPERATIONS = "NoOperations";

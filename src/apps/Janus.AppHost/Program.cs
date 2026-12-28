@@ -78,12 +78,19 @@ builder
     .WaitFor(auth);
 
 /*
+ * Последние цены бумаг. Том не нужен: после перезапуска цены снова появятся в течение минуты.
+ * Имя ресурса — это имя строки подключения, которую читают API и Janus.Quotes.Worker.
+ */
+IResourceBuilder<RedisResource> quotes = builder.AddRedis("quotes");
+
+/*
  * API бюджета само применяет миграции своей схемы budget. Сервер авторизации нужен ему,
- * чтобы проверять токены.
+ * чтобы проверять токены. Redis оно не ждёт: без последних цен показываются цены закрытия из базы.
  */
 IResourceBuilder<DotnetProjectResource> api = builder
     .AddDotnetProject("api", "../Janus.Api/Janus.Api.csproj")
     .WithReference(janusDb)
+    .WithReference(quotes)
     .WithEnvironment("Api__Issuer", auth.GetEndpoint("https"))
     .WithHttpHealthCheck("/health", endpointName: "https")
     .WaitFor(auth);
@@ -108,5 +115,16 @@ builder
     .WithHttpHealthCheck("/health", endpointName: "http")
     .WaitFor(auth)
     .WaitFor(mailpit);
+
+/*
+ * Раз в минуту узнаёт цены бумаг на Московской бирже. API ждёт, потому что оно создаёт справочник бумаг и таблицу цен закрытия.
+ */
+builder
+    .AddDotnetProject("quotes-worker", "../Janus.Quotes.Worker/Janus.Quotes.Worker.csproj")
+    .WithReference(janusDb)
+    .WithReference(quotes)
+    .WithHttpHealthCheck("/health", endpointName: "http")
+    .WaitFor(api)
+    .WaitFor(quotes);
 
 await builder.Build().RunAsync();
