@@ -12,7 +12,7 @@ using MudBlazor;
 namespace Janus.Web.Pages;
 
 /// <summary>
-/// Страница счёта: остаток по дням, итоги периода, категории и операции. Отсюда же счёт настраивают и закрывают.
+/// Страница счёта: условия кредита, остаток по дням, итоги периода, категории и операции. Отсюда же счёт настраивают и закрывают.
 /// </summary>
 public partial class Account : BudgetPage, IDisposable
 {
@@ -169,6 +169,7 @@ public partial class Account : BudgetPage, IDisposable
         DialogParameters<AccountDialog> parameters = new()
         {
             { dialog => dialog.Account, _account! },
+            { dialog => dialog.Today, _today },
             { dialog => dialog.OnSave, request => ChangeAsync(() => Client.SaveAccountAsync(Id, request)) },
             { dialog => dialog.OnDelete, DeleteAsync },
         };

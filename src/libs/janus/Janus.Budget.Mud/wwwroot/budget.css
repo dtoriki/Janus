@@ -268,6 +268,12 @@
     font-size: 36px;
 }
 
+/* Ниже середины круг уже, поэтому длинная строка переносится. */
+.budget-flow__total .budget-flow__debt {
+    max-width: 230px;
+    margin: 0 auto;
+}
+
 .budget-flow__grouping {
     position: absolute;
     z-index: 1;
@@ -344,6 +350,20 @@
     font-weight: 600;
 }
 
+/* Деньги со счетов особого вида: кружок повторяет цвет линии. */
+.budget-flow__kind b::before {
+    content: "";
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-right: 7px;
+    border-radius: 50%;
+}
+
+.budget-flow__kind--credit b::before {
+    background: var(--janus-flow-credit);
+}
+
 /* Время */
 
 .budget-timeline__lead {
@@ -370,8 +390,16 @@
 .budget-timeline__lead .budget-timeline__forecast {
     max-width: 390px;
     font-size: 18px;
-    color: var(--janus-text);
     text-wrap: pretty;
+}
+
+.budget-timeline__lead .budget-timeline__forecast p:first-child {
+    color: var(--janus-text);
+}
+
+.budget-timeline__forecast p + p {
+    margin-top: 6px;
+    font-size: 16px;
 }
 
 .budget-timeline {
@@ -737,6 +765,48 @@
     background: var(--janus-ins);
 }
 
+.budget-group {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0;
+    padding: 22px 0 8px;
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--janus-text-muted);
+}
+
+.budget-group:first-of-type {
+    padding-top: 4px;
+}
+
+.budget-credit {
+    display: block;
+    grid-column: 1 / -1;
+    height: 4px;
+    margin-top: 6px;
+    border-radius: 2px;
+    overflow: hidden;
+    background: var(--janus-line);
+}
+
+.budget-credit i {
+    display: block;
+    height: 100%;
+    border-radius: 2px;
+    background: var(--janus-flow-credit);
+}
+
+.budget-summary .budget-credit {
+    margin-top: 16px;
+}
+
+.budget-summary__sums .budget-summary__note {
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--janus-text-muted);
+}
+
 /* Поля и окна */
 
 .budget-form {
@@ -780,6 +850,11 @@
     font-size: 28px;
     line-height: 36px;
     font-weight: 600;
+}
+
+.budget-money .mud-input > input.mud-input-root::placeholder {
+    font-size: 16px;
+    font-weight: 400;
 }
 
 .budget-segments {
@@ -1116,6 +1191,11 @@
 
     .budget-flow__total h1.budget-flow__long {
         font-size: 23px;
+    }
+
+    .budget-flow__total .budget-flow__debt {
+        max-width: 140px;
+        line-height: 1.25;
     }
 
     .budget-flow__grouping {

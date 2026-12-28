@@ -134,6 +134,8 @@ function readColors(element) {
         ins: parseHex(read('--janus-flow-ins')),
         outs: parseHex(read('--janus-flow-outs')),
         core: parseHex(read('--janus-flow-core')),
+        // Цвета денег со счетов особого вида, по имени вида.
+        kinds: { credit: parseHex(read('--janus-flow-credit')) },
         glow: read('--janus-flow-glow') === '1',
     };
 }
@@ -266,7 +268,7 @@ function paintRing(target, view, circle, time, power) {
     }
 }
 
-// data: { ins: суммы доходов, outs: суммы расходов, scale: доля радиуса круга, которую занимает большая сторона }.
+// data: { ins и outs: линии { amount: сумма, kind: вид счёта или null }, scale: доля радиуса круга, которую занимает большая сторона }.
 function createFlow(target, view, data) {
     const { width, height, isPhone, colors, random } = view;
     const circle = { x: width / 2, y: isPhone ? 194 : 318, radius: isPhone ? 98 : 152 };
@@ -278,25 +280,25 @@ function createFlow(target, view, data) {
     }
     fadeEdges(target, view);
 
-    const total = amounts => amounts.reduce((sum, amount) => sum + amount, 0);
+    const total = bands => bands.reduce((sum, band) => sum + band.amount, 0);
     const biggest = Math.max(total(data.ins), total(data.outs));
     const thickness = biggest > 0 ? circle.radius * data.scale / biggest : 0;
     const particles = [];
 
     for (const side of [-1, 1]) {
-        const amounts = side < 0 ? data.ins : data.outs;
-        const color = side < 0 ? colors.ins : colors.outs;
+        const bands = side < 0 ? data.ins : data.outs;
         const top = isPhone ? 62 : 86;
         const bottom = isPhone ? height - 6 : height - 20;
         const reach = isPhone ? width / 2 + 12 : width / 2 - 282;
         const inner = circle.radius * .72;
         const bend = (reach - inner) * .5;
-        let y = circle.y - total(amounts) * thickness / 2;
+        let y = circle.y - total(bands) * thickness / 2;
 
-        amounts.forEach((amount, index) => {
+        bands.forEach(({ amount, kind }, index) => {
+            const color = colors.kinds[kind] ?? (side < 0 ? colors.ins : colors.outs);
             const size = Math.max(1.6, amount * thickness - 2);
             const innerY = y + amount * thickness / 2;
-            const outerY = top + (index + .5) * (bottom - top) / amounts.length;
+            const outerY = top + (index + .5) * (bottom - top) / bands.length;
             const outerX = circle.x + side * reach;
             const innerX = circle.x + side * inner;
             const curve = [outerX, outerY, outerX - side * bend, outerY, innerX + side * bend, innerY, innerX, innerY];

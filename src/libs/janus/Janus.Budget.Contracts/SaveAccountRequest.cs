@@ -1,11 +1,14 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace Janus.Budget.Contracts;
 
 /// <summary>
-/// Данные нового или изменяемого счёта.
+/// Данные нового или изменяемого счёта. Содержит только то, что есть у счёта любого вида.
 /// </summary>
-public sealed record SaveAccountRequest
+[JsonPolymorphic(TypeDiscriminatorPropertyName = AccountKinds.DISCRIMINATOR)]
+[JsonDerivedType(typeof(SaveCreditAccountRequest), AccountKinds.CREDIT)]
+public record SaveAccountRequest
 {
     /// <summary>
     /// Возвращает или инициализирует название счёта.
@@ -15,7 +18,7 @@ public sealed record SaveAccountRequest
     public string Name { get; init; } = string.Empty;
 
     /// <summary>
-    /// Возвращает или инициализирует остаток до первой операции, в рублях.
+    /// Возвращает или инициализирует остаток до первой операции, в рублях. Долг отрицателен.
     /// </summary>
     public decimal OpeningBalance { get; init; }
 

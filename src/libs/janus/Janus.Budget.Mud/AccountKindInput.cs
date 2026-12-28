@@ -1,0 +1,43 @@
+using Janus.Budget.Contracts;
+using Janus.Budget.Mud.Resources;
+
+namespace Janus.Budget.Mud;
+
+/// <summary>
+/// Данные вида счёта, которые пользователь вводит в форме сверх общих: названия, суммы и банка.
+/// </summary>
+public abstract class AccountKindInput
+{
+    /// <summary>
+    /// Возвращает признак того, что введённые данные сохранить нельзя.
+    /// </summary>
+    public virtual bool IsInvalid => false;
+
+    // Подпись поля суммы.
+    internal virtual string AmountLabel => BudgetMudTexts.FIELD_CURRENT_BALANCE;
+
+    /// <summary>
+    /// Инициализирует новый экземпляр класса <see cref="AccountKindInput"/>.
+    /// </summary>
+    protected AccountKindInput()
+    {
+    }
+
+    /// <summary>
+    /// Переводит введённую сумму в остаток счёта и обратно.
+    /// </summary>
+    /// <param name="amount">Сумма из поля либо остаток счёта.</param>
+    /// <returns>Остаток счёта либо сумма для поля. <see langword="null"/>, если сумма не введена.</returns>
+    public virtual decimal? ConvertAmount(decimal? amount)
+    {
+        return amount;
+    }
+
+    /// <summary>
+    /// Создаёт запрос с данными вида. Общие данные в нём не заполнены.
+    /// </summary>
+    /// <param name="balance">Остаток счёта.</param>
+    /// <param name="today">Сегодняшний день пользователя.</param>
+    /// <returns>Запрос того вида, который выбрал пользователь.</returns>
+    public abstract SaveAccountRequest CreateRequest(decimal balance, DateOnly today);
+}

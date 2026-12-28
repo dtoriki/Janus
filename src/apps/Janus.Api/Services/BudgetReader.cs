@@ -9,17 +9,11 @@ namespace Janus.Api.Services;
 /*
  * Считает остатки и отчёты одного пользователя. Каждый запрос отбирает строки по владельцу.
  * Остаток на день — начальные остатки счетов и все операции по этот день включительно.
+ * Общий остаток складывается только из своих денег. Какие счета в него не входят и чем их дополнить, решают виды счетов.
  * Наборы строк читаются из базы по мере выдачи, без промежуточного массива.
  */
 internal sealed class BudgetReader
 {
-    private sealed class BalanceChange
-    {
-        public DateOnly Date { get; init; }
-
-        public decimal Amount { get; init; }
-    }
-
     private sealed class OperationTotal
     {
         public OperationKind Kind { get; init; }
@@ -34,19 +28,32 @@ internal sealed class BudgetReader
     }
 
     private readonly JanusBudgetContext _context;
+    private readonly IAccountKind[] _kinds;
 
-    public BudgetReader(JanusBudgetContext context)
+    public BudgetReader(JanusBudgetContext context, IEnumerable<IAccountKind> kinds)
     {
         ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(kinds);
 
         _context = context;
+        _kinds = kinds.ToArray();
     }
 
-    public IAsyncEnumerable<AccountDetails> GetAccountsAsync(Guid userId, DateOnly on)
+    public async IAsyncEnumerable<AccountDetails> GetAccountsAsync(
+        Guid userId,
+        DateOnly on,
+        [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
+        // Данные видов читаются до счетов: соединение не выполняет второй запрос, пока не прочитан первый.
+        List<Func<AccountDetails, AccountDetails>> extensions = [];
+        foreach (IAccountKind kind in _kinds)
+        {
+            extensions.Add(await kind.LoadAsync(userId, on, cancellationToken).ConfigureAwait(false));
+        }
+
         IQueryable<OperationEntity> operations = GetOperations(userId).Where(operation => operation.Date <= on);
 
-        return GetAccounts(userId)
+        IAsyncEnumerable<AccountDetails> accounts = GetAccounts(userId)
             .OrderBy(account => account.CreatedAtUtc)
             .ThenBy(account => account.Id)
             .Select(account => new AccountDetails(
@@ -64,6 +71,10 @@ internal sealed class BudgetReader
                 account.BankAccountDigits,
                 account.IsClosed))
             .AsAsyncEnumerable();
+        await foreach (AccountDetails account in accounts.WithCancellation(cancellationToken).ConfigureAwait(false))
+        {
+            yield return extensions.Aggregate(account, (details, extend) => extend(details));
+        }
     }
 
     public IAsyncEnumerable<CategoryDetails> GetCategoriesAsync(Guid userId)
@@ -156,6 +167,12 @@ internal sealed class BudgetReader
             .MinAsync(operation => (DateOnly?)operation.Date, cancellationToken)
             .ConfigureAwait(false);
 
+        List<AccountKindFlow> kinds = [];
+        foreach (IAccountKind kind in _kinds)
+        {
+            kinds.Add(await kind.GetFlowAsync(userId, from, to, cancellationToken).ConfigureAwait(false));
+        }
+
         return new FlowReport(
             SelectCategoryTotals(totals, OperationKind.Income),
             SelectCategoryTotals(totals, OperationKind.Expense),
@@ -163,6 +180,7 @@ internal sealed class BudgetReader
             SelectMccTotals(totals, OperationKind.Expense),
             SelectTitleTotals(totals, OperationKind.Income),
             SelectTitleTotals(totals, OperationKind.Expense),
+            kinds.Where(flow => flow.In > 0 || flow.Out > 0).ToArray(),
             await GetTotalBalanceAsync(userId, to, cancellationToken).ConfigureAwait(false),
             firstOperationOn);
     }
@@ -178,11 +196,9 @@ internal sealed class BudgetReader
             ? await GetTotalBalanceAsync(userId, from, cancellationToken).ConfigureAwait(false)
             : await GetAccountBalanceAsync(userId, accountId.Value, from, cancellationToken).ConfigureAwait(false) ?? 0;
 
-        IAsyncEnumerable<BalanceChange> changes = (accountId is null ? GetChanges(userId) : GetChanges(userId, accountId.Value))
-            .Where(change => change.Date > from && change.Date <= to)
-            .GroupBy(change => change.Date)
-            .Select(group => new BalanceChange() { Date = group.Key, Amount = group.Sum(change => change.Amount) })
-            .OrderBy(change => change.Date)
+        IAsyncEnumerable<BalanceChange> changes = BalanceChange
+            .SumByDay((accountId is null ? GetChanges(userId) : BalanceChange.Select(GetOperations(userId), accountId.Value))
+                .Where(change => change.Date > from && change.Date <= to))
             .AsAsyncEnumerable();
 
         // Дни без операций в запрос не попадают, их остаток равен предыдущему.
@@ -261,7 +277,7 @@ internal sealed class BudgetReader
             .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        decimal change = await GetChanges(userId, accountId)
+        decimal change = await BalanceChange.Select(GetOperations(userId), accountId)
             .Where(change => change.Date <= on)
             .SumAsync(change => change.Amount, cancellationToken)
             .ConfigureAwait(false);
@@ -269,41 +285,48 @@ internal sealed class BudgetReader
         return opening + change;
     }
 
-    // Переводы между своими счетами общий остаток не меняют.
+    /*
+     * Общий остаток меняют доходы и расходы своих счетов и переводы между своим и остальными: погашение кредита
+     * уменьшает свои деньги. Перевод между двумя своими счетами его не меняет.
+     */
     private IQueryable<BalanceChange> GetChanges(Guid userId)
     {
-        return GetOperations(userId)
-            .Where(operation => operation.Kind != OperationKind.Transfer)
-            .Select(operation => new BalanceChange()
-            {
-                Date = operation.Date,
-                Amount = operation.Kind == OperationKind.Income ? operation.Amount : -operation.Amount,
-            });
-    }
+        IQueryable<Guid> ownIds = GetOwnAccounts(userId).Select(account => account.Id);
 
-    // Остаток одного счёта переводы меняют: входящий увеличивает, исходящий уменьшает.
-    private IQueryable<BalanceChange> GetChanges(Guid userId, Guid accountId)
-    {
-        return GetOperations(userId, accountId)
+        return GetOperations(userId)
+            .Select(operation => new
+            {
+                operation.Date,
+                operation.Amount,
+                operation.Kind,
+                IsFromOwn = ownIds.Contains(operation.AccountId),
+                IsToOwn = operation.TargetAccountId != null && ownIds.Contains(operation.TargetAccountId.Value),
+            })
+            .Where(operation => operation.IsFromOwn != operation.IsToOwn)
             .Select(operation => new BalanceChange()
             {
                 Date = operation.Date,
-                Amount = operation.Kind == OperationKind.Income || operation.TargetAccountId == accountId ? operation.Amount : -operation.Amount,
+                Amount = operation.Kind == OperationKind.Income || operation.IsToOwn ? operation.Amount : -operation.Amount,
             });
     }
 
     private async Task<decimal> GetTotalBalanceAsync(Guid userId, DateOnly on, CancellationToken cancellationToken)
     {
-        decimal opening = await GetAccounts(userId)
+        decimal opening = await GetOwnAccounts(userId)
             .SumAsync(account => account.OpeningBalance, cancellationToken)
             .ConfigureAwait(false);
 
-        decimal change = await GetOperations(userId)
-            .Where(operation => operation.Date <= on && operation.Kind != OperationKind.Transfer)
-            .SumAsync(operation => operation.Kind == OperationKind.Income ? operation.Amount : -operation.Amount, cancellationToken)
+        decimal change = await GetChanges(userId)
+            .Where(change => change.Date <= on)
+            .SumAsync(change => change.Amount, cancellationToken)
             .ConfigureAwait(false);
 
         return opening + change;
+    }
+
+    private IQueryable<AccountEntity> GetOwnAccounts(Guid userId)
+    {
+        return _kinds.Aggregate(GetAccounts(userId), (accounts, kind) => kind.SelectOwnMoney(accounts));
     }
 
     private IQueryable<AccountEntity> GetAccounts(Guid userId)

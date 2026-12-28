@@ -1,3 +1,4 @@
+using Janus.Budget.Mud.Resources;
 using Microsoft.AspNetCore.Components;
 
 namespace Janus.Budget.Mud.Components;
@@ -5,7 +6,7 @@ namespace Janus.Budget.Mud.Components;
 /// <summary>
 /// Крупное поле для суммы в рублях. Когда ввод закончен, сумма выводится с разделителями тысяч.
 /// </summary>
-public partial class MoneyField : ComponentBase
+public partial class MoneyField
 {
     private string? _text;
     private decimal? _shownValue;
@@ -27,6 +28,13 @@ public partial class MoneyField : ComponentBase
     /// </summary>
     [Parameter]
     public string? Label { get; set; }
+
+    /// <summary>
+    /// Возвращает или задаёт сумму, которую означает пустое поле. Об этом говорит подсказка в поле.
+    /// <see langword="null"/> — сумму нужно ввести.
+    /// </summary>
+    [Parameter]
+    public decimal? EmptyAmount { get; set; }
 
     /// <summary>
     /// Возвращает или задаёт текст ошибки либо <see langword="null"/>, если ошибки нет.
@@ -58,10 +66,18 @@ public partial class MoneyField : ComponentBase
         }
     }
 
+    // Подсказка — слова, а не число: число в пустом поле выглядит как введённая сумма.
+    private string GetPlaceholder()
+    {
+        return EmptyAmount is null
+            ? Localizer[BudgetMudTexts.AMOUNT_PLACEHOLDER]
+            : Localizer[BudgetMudTexts.AMOUNT_PLACEHOLDER_EMPTY, MoneyText.Format(EmptyAmount.Value)];
+    }
+
     private async Task OnTextChangedAsync(string? text)
     {
         _text = text;
-        _shownValue = MoneyText.TryParse(text, out decimal amount) ? amount : null;
+        _shownValue = Read(text, EmptyAmount);
 
         await ValueChanged.InvokeAsync(_shownValue);
     }
@@ -72,5 +88,15 @@ public partial class MoneyField : ComponentBase
         {
             _text = MoneyText.FormatNumber(_shownValue.Value);
         }
+    }
+
+    internal static decimal? Read(string? text, decimal? emptyAmount)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return emptyAmount;
+        }
+
+        return MoneyText.TryParse(text, out decimal amount) ? amount : null;
     }
 }

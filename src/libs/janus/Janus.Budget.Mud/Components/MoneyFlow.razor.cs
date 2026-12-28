@@ -6,15 +6,18 @@ using Microsoft.AspNetCore.Components;
 namespace Janus.Budget.Mud.Components;
 
 /// <summary>
-/// Вид «Поток»: доходы периода стекаются к кругу с остатком, расходы выходят из него.
+/// Вид «Поток»: доходы периода стекаются к кругу с остатком, расходы выходят из него. Деньги с кредитных счетов и их погашение — линии другого цвета.
 /// </summary>
 /// <remarks>
-/// С каждой стороны показано не больше шести линий, самые мелкие сложены в одну линию.
+/// С каждой стороны показано не больше шести линий, самые мелкие сложены в одну линию. Линии кредитных денег в суммы доходов и расходов не входят.
 /// </remarks>
 public partial class MoneyFlow : LocalizedComponentBase<BudgetMudTexts>
 {
     // Записи с массивами равны, только если равны ссылки, поэтому данные создаются один раз на отчёт и признак группировки.
-    private sealed record FlowDrawing(decimal[] Ins, decimal[] Outs, double Scale);
+    private sealed record FlowDrawing(FlowBand[] Ins, FlowBand[] Outs, double Scale);
+
+    // Вид счёта задаёт цвет. null — цвет стороны.
+    private sealed record FlowBand(decimal Amount, string? Kind);
 
     private const double SCALE = 1.3;
     private const double DAY_SCALE = .5;
@@ -22,6 +25,8 @@ public partial class MoneyFlow : LocalizedComponentBase<BudgetMudTexts>
 
     private FlowLane[] _income = [];
     private FlowLane[] _expenses = [];
+    private FlowLane[] _incomeKinds = [];
+    private FlowLane[] _expenseKinds = [];
     private FlowDrawing _drawing = new([], [], SCALE);
     private FlowReport? _shownReport;
     private FlowGrouping _shownGrouping;
@@ -29,6 +34,9 @@ public partial class MoneyFlow : LocalizedComponentBase<BudgetMudTexts>
     private decimal IncomeTotal => _income.Sum(lane => lane.Amount);
 
     private decimal ExpenseTotal => _expenses.Sum(lane => lane.Amount);
+
+    // Изменение остатка на обычных счетах: покупка в кредит его не меняет.
+    private decimal Change => IncomeTotal - ExpenseTotal + Report.AccountKinds.Sum(flow => flow.In - flow.Out);
 
     private string BalanceTitle
     {
@@ -48,6 +56,12 @@ public partial class MoneyFlow : LocalizedComponentBase<BudgetMudTexts>
     [Parameter]
     [EditorRequired]
     public FlowReport Report { get; set; } = default!;
+
+    /// <summary>
+    /// Возвращает или задаёт сегодняшний долг по кредитным счетам, без знака минус. Показан, если период заканчивается сегодня.
+    /// </summary>
+    [Parameter]
+    public decimal CreditDebt { get; set; }
 
     /// <summary>
     /// Возвращает или задаёт период отчёта.
@@ -104,15 +118,24 @@ public partial class MoneyFlow : LocalizedComponentBase<BudgetMudTexts>
 
         _shownReport = Report;
         _shownGrouping = Grouping;
+        _incomeKinds = FlowLanes.Create(Report.AccountKinds, isIncoming: true);
+        _expenseKinds = FlowLanes.Create(Report.AccountKinds, isIncoming: false);
+        int incomeCount = FlowLanes.MAX_COUNT - _incomeKinds.Length;
+        int expenseCount = FlowLanes.MAX_COUNT - _expenseKinds.Length;
         (_income, _expenses) = Grouping switch
         {
-            FlowGrouping.Mcc => (FlowLanes.Create(Report.IncomeByMcc), FlowLanes.Create(Report.ExpensesByMcc)),
-            FlowGrouping.Title => (FlowLanes.Create(Report.IncomeByTitle), FlowLanes.Create(Report.ExpensesByTitle)),
-            _ => (FlowLanes.Create(Report.Income), FlowLanes.Create(Report.Expenses)),
+            FlowGrouping.Mcc => (FlowLanes.Create(Report.IncomeByMcc, incomeCount), FlowLanes.Create(Report.ExpensesByMcc, expenseCount)),
+            FlowGrouping.Title => (FlowLanes.Create(Report.IncomeByTitle, incomeCount), FlowLanes.Create(Report.ExpensesByTitle, expenseCount)),
+            _ => (FlowLanes.Create(Report.Income, incomeCount), FlowLanes.Create(Report.Expenses, expenseCount)),
         };
         _drawing = new FlowDrawing(
-            _income.Select(lane => lane.Amount).ToArray(),
-            _expenses.Select(lane => lane.Amount).ToArray(),
+            CreateBands([.. _income, .. _incomeKinds]),
+            CreateBands([.. _expenses, .. _expenseKinds]),
             Period.Kind == BudgetPeriodKind.Day ? DAY_SCALE : SCALE);
+    }
+
+    private static FlowBand[] CreateBands(FlowLane[] lanes)
+    {
+        return lanes.Select(lane => new FlowBand(lane.Amount, lane.AccountKind)).ToArray();
     }
 }

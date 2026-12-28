@@ -26,7 +26,7 @@ else
         @if (_accounts is not null)
         {
             <h1 class="budget-title">@Localizer[WebTexts.ACCOUNTS]</h1>
-            <p class="budget-total">@Localizer[WebTexts.ACCOUNTS_TOTAL]<strong>@MoneyText.Format(_accounts.Sum(account => account.Balance))</strong></p>
+            <p class="budget-total">@Localizer[WebTexts.ACCOUNTS_TOTAL]<strong>@MoneyText.Format(AccountTotals.GetOwn(_accounts))</strong></p>
             AccountDetails[] closed = _accounts.Except(SelectVisible(_accounts)).ToArray();
             <div class="budget-lists budget-lists--flow">
                 <section>
@@ -34,13 +34,13 @@ else
                     {
                         <h2>@Localizer[WebTexts.OPEN_ACCOUNTS]</h2>
                     }
-                    <AccountList Accounts="SelectVisible(_accounts)" EmptyText="@Localizer[WebTexts.NO_OPEN_ACCOUNTS]" OnSelect="OpenAccount" OnCreate="@(() => Navigation.NavigateTo("accounts/new"))" OnImport="@(() => Navigation.NavigateTo("import"))" />
+                    <AccountList Accounts="SelectVisible(_accounts)" Today="_today" EmptyText="@Localizer[WebTexts.NO_OPEN_ACCOUNTS]" OnSelect="OpenAccount" OnCreate="@(() => Navigation.NavigateTo("accounts/new"))" OnImport="@(() => Navigation.NavigateTo("import"))" />
                 </section>
                 @if (closed.Length > 0)
                 {
                     <section>
                         <h2>@Localizer[WebTexts.CLOSED_ACCOUNTS]</h2>
-                        <AccountList Accounts="closed" OnSelect="OpenAccount" />
+                        <AccountList Accounts="closed" Today="_today" OnSelect="OpenAccount" />
                     </section>
                 }
             </div>

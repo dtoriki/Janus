@@ -16,6 +16,11 @@ public static class BudgetLimits
     public const int BANK_ACCOUNT_DIGITS_MAX_LENGTH = 4;
 
     /// <summary>
+    /// Наибольшая длина беспроцентного периода, в днях.
+    /// </summary>
+    public const int GRACE_MAX_DAYS = 730;
+
+    /// <summary>
     /// Наибольшая длина названия категории.
     /// </summary>
     public const int CATEGORY_NAME_MAX_LENGTH = 40;

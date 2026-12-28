@@ -1,0 +1,16 @@
+@namespace Janus.Budget.Mud.Components
+@inherits LocalizedComponentBase<BudgetMudTexts>
+
+<div class="budget-form__pair">
+    <MoneyField @bind-Value="Input.Limit" @bind-Value:after="NotifyAsync" Label="@Localizer[BudgetMudTexts.FIELD_CREDIT_LIMIT]" ErrorText="@(IsChecked && Input.IsLimitInvalid ? Localizer[BudgetMudTexts.CREDIT_LIMIT_ERROR].Value : null)" />
+    <MudNumericField T="int?" Class="budget-money" @bind-Value="Input.GraceDays" @bind-Value:after="NotifyAsync" Immediate="true" HideSpinButtons="true" Label="@Localizer[BudgetMudTexts.FIELD_GRACE_DAYS]" Placeholder="@Localizer[BudgetMudTexts.GRACE_DAYS_PLACEHOLDER]" Variant="Variant.Outlined" InputMode="InputMode.numeric" autocomplete="off" Error="@(DaysError is not null)" ErrorText="@DaysError" />
+</div>
+@if (Input.Limit > 0 && Balance is not null)
+{
+    <p class="budget-form__hint">@Localizer[BudgetMudTexts.CREDIT_AVAILABLE_HINT, MoneyText.Format(Input.Limit.Value + Balance.Value)]</p>
+}
+@if (Balance < 0)
+{
+    <MudDatePicker @bind-Date="Input.GraceEndsOn" Label="@Localizer[BudgetMudTexts.FIELD_GRACE_END]" Placeholder="@Localizer[BudgetMudTexts.FIELD_TITLE_HINT]" Variant="Variant.Outlined" Culture="@CultureInfo.CurrentCulture" Editable="true" Clearable="true" />
+    <p class="budget-form__hint">@GetEndHint()</p>
+}

@@ -28,6 +28,7 @@ public sealed class JanusPalette
         Outs = "#ff7b5f",
         FlowIns = "#56e0b4",
         FlowOuts = "#ff7b5f",
+        FlowCredit = "#7aa8ff",
         FlowCore = "#ffeee2",
         HasGlow = true,
     };
@@ -55,6 +56,7 @@ public sealed class JanusPalette
         Outs = "#c43a25",
         FlowIns = "#0a8c68",
         FlowOuts = "#d6442c",
+        FlowCredit = "#2f62c9",
         FlowCore = "#4a2858",
         HasGlow = false,
     };
@@ -148,6 +150,11 @@ public sealed class JanusPalette
     /// Возвращает или инициализирует цвет расходов на рисунке в формате <c>#rrggbb</c>.
     /// </summary>
     public required string FlowOuts { get; init; }
+
+    /// <summary>
+    /// Возвращает или инициализирует цвет кредитных денег на рисунке в формате <c>#rrggbb</c>.
+    /// </summary>
+    public required string FlowCredit { get; init; }
 
     /// <summary>
     /// Возвращает или инициализирует цвет щели между половинами круга в формате <c>#rrggbb</c>.

@@ -77,7 +77,7 @@ public sealed class AccountsController : BudgetController
     [HttpPost]
     public async Task<ActionResult<Guid>> CreateAsync(SaveAccountRequest request, CancellationToken cancellationToken)
     {
-        if (BudgetWriter.Validate(request) is { } reason)
+        if (_writer.Validate(request) is { } reason)
         {
             return Refuse(reason);
         }
@@ -86,7 +86,7 @@ public sealed class AccountsController : BudgetController
     }
 
     /// <summary>
-    /// Изменяет название, начальный остаток и банк счёта.
+    /// Изменяет название, начальный остаток, банк, вид счёта и его данные.
     /// </summary>
     /// <param name="id">Идентификатор счёта.</param>
     /// <param name="request">Новые данные счёта.</param>
@@ -95,7 +95,7 @@ public sealed class AccountsController : BudgetController
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> UpdateAsync(Guid id, SaveAccountRequest request, CancellationToken cancellationToken)
     {
-        if (BudgetWriter.Validate(request) is { } reason)
+        if (_writer.Validate(request) is { } reason)
         {
             return Refuse(reason);
         }
@@ -111,7 +111,7 @@ public sealed class AccountsController : BudgetController
     /// <param name="id">Идентификатор счёта.</param>
     /// <param name="on">Сегодняшний день пользователя.</param>
     /// <param name="cancellationToken">Токен отмены операции.</param>
-    /// <returns>204 при успехе, 404, если счёта у пользователя нет, либо 409, если на счёте есть деньги или плановые платежи.</returns>
+    /// <returns>204 при успехе, 404, если счёта у пользователя нет, либо 409, если на счёте есть деньги, долг или плановые платежи.</returns>
     [HttpPut("{id:guid}/closed")]
     public async Task<IActionResult> CloseAsync(Guid id, [FromQuery][BindRequired] DateOnly on, CancellationToken cancellationToken)
     {
@@ -121,6 +121,7 @@ public sealed class AccountsController : BudgetController
         {
             AccountClosingStatus.Closed => NoContent(),
             AccountClosingStatus.HasMoney => Refuse(ApiTexts.ACCOUNT_HAS_MONEY, StatusCodes.Status409Conflict),
+            AccountClosingStatus.NegativeBalance => Refuse(ApiTexts.ACCOUNT_BALANCE_NEGATIVE, StatusCodes.Status409Conflict),
             _ => NotFound(),
         };
     }

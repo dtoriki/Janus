@@ -31,6 +31,11 @@ public sealed class JanusBudgetContext : EfContextBase
     public DbSet<AccountEntity> Accounts => Set<AccountEntity>();
 
     /// <summary>
+    /// Возвращает данные кредитных счетов.
+    /// </summary>
+    public DbSet<CreditAccountEntity> CreditAccounts => Set<CreditAccountEntity>();
+
+    /// <summary>
     /// Возвращает категории.
     /// </summary>
     public DbSet<CategoryEntity> Categories => Set<CategoryEntity>();
@@ -61,6 +66,7 @@ public sealed class JanusBudgetContext : EfContextBase
 
         _ = modelBuilder.HasDefaultSchema(SCHEMA_NAME);
         _ = modelBuilder.ApplyConfiguration(new AccountConfiguration());
+        _ = modelBuilder.ApplyConfiguration(new CreditAccountConfiguration());
         _ = modelBuilder.ApplyConfiguration(new CategoryConfiguration());
         _ = modelBuilder.ApplyConfiguration(new MccConfiguration());
         _ = modelBuilder.ApplyConfiguration(new OperationConfiguration());

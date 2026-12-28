@@ -61,7 +61,7 @@
                         }
                         @if (choice.TargetId != _skippedAccount)
                         {
-                            <MoneyField Value="choice.Balance" ValueChanged="@(balance => choice.SetBalance(balance))" Label="@Localizer[BudgetMudTexts.FIELD_CURRENT_BALANCE]" ErrorText="@GetError(choice.IsBalanceInvalid, BudgetMudTexts.BALANCE_ERROR)" />
+                            <MoneyField Value="choice.Balance" ValueChanged="@(balance => choice.SetBalance(balance))" Label="@Localizer[GetKind(choice.TargetId).AmountLabel]" ErrorText="@GetError(choice.IsBalanceInvalid, choice.TargetId == _newAccount ? BudgetMudTexts.IMPORT_BALANCE_ERROR : BudgetMudTexts.BALANCE_ERROR)" />
                             <p class="budget-form__hint">@Localizer[choice.TargetId == _newAccount ? BudgetMudTexts.IMPORT_BALANCE_NEW : BudgetMudTexts.IMPORT_BALANCE_EXISTING]</p>
                         }
                         @if (choice.IsFirstImport)

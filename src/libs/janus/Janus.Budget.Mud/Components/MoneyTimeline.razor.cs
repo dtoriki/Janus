@@ -33,10 +33,14 @@ public partial class MoneyTimeline : LocalizedComponentBase<BudgetMudTexts>
     private TimelineDrawing _drawing = default!;
     private TimelineMark[] _marks = [];
     private IReadOnlyList<OperationDetails> _operations = [];
+    private CreditRepayment[] _repayments = [];
+    private CreditAccountDetails? _credit;
     private DailyBalance? _pointed;
     private IReadOnlyList<DailyBalance>? _shownBalances;
 
     private DailyBalance TodayBalance => Balances.Single(balance => balance.Date == Today);
+
+    private bool HasCreditDebt => _credit is not null && TodayBalance.Balance < 0;
 
     private OperationDetails[] Planned => _operations.Where(operation => operation.Date > Today && operation.Date <= Balances[^1].Date).ToArray();
 
@@ -63,10 +67,17 @@ public partial class MoneyTimeline : LocalizedComponentBase<BudgetMudTexts>
 
     /// <summary>
     /// Возвращает или задаёт счёт, остаток которого показан. Переводы меняют его, как доходы и расходы.
-    /// <see langword="null"/> означает остаток на всех счетах, переводы на него не влияют.
+    /// <see langword="null"/> означает все свои деньги, переводы между своими счетами на них не влияют.
     /// </summary>
     [Parameter]
     public Guid? AccountId { get; set; }
+
+    /// <summary>
+    /// Возвращает или задаёт счета пользователя. По ним узнаётся, где лежат свои деньги: перевод на другие счета уменьшает общий остаток.
+    /// О сроке возврата долга по кредитным счетам напоминает строка под прогнозом.
+    /// </summary>
+    [Parameter]
+    public IReadOnlyList<AccountDetails> Accounts { get; set; } = [];
 
     /// <summary>
     /// Инициализирует новый экземпляр класса <see cref="MoneyTimeline"/>.
@@ -91,7 +102,9 @@ public partial class MoneyTimeline : LocalizedComponentBase<BudgetMudTexts>
 
         _shownBalances = Balances;
         _pointed = null;
-        _operations = AccountId is null ? Operations : AccountOperations.Project(Operations, AccountId.Value);
+        _credit = Accounts.FirstOrDefault(account => account.Id == AccountId) as CreditAccountDetails;
+        _operations = AccountId is null ? AccountOperations.ProjectOwn(Operations, Accounts) : AccountOperations.Project(Operations, AccountId.Value);
+        _repayments = AccountId is null ? CreditRepayment.Create(Accounts, Operations, Today, Balances[^1].Date) : [];
         _marks = TimelineMark.Create(_operations, Today);
         _scale = TimelineScale.Create(Balances);
         _drawing = new TimelineDrawing(
@@ -100,6 +113,15 @@ public partial class MoneyTimeline : LocalizedComponentBase<BudgetMudTexts>
             _scale.Ticks.Select(_scale.GetOffset).ToArray(),
             _scale.GetOffset(0),
             Today.DayNumber - Balances[0].Date.DayNumber);
+    }
+
+    private string GetForecast()
+    {
+        DailyBalance[] balances = Balances.Where(balance => balance.Date >= Today).ToArray();
+
+        return _credit is null
+            ? BudgetLabels.GetForecast(Localizer, balances, Planned, Today)
+            : BudgetLabels.GetCreditForecast(Localizer, balances, Planned, _credit.Limit, Today);
     }
 
     private decimal GetBalance(DateOnly date)

@@ -216,6 +216,123 @@
   <data name="NewAccount" xml:space="preserve">
     <value>Новый счёт</value>
   </data>
+  <data name="AccountsOwn" xml:space="preserve">
+    <value>Обычные</value>
+  </data>
+  <data name="AccountsCredit" xml:space="preserve">
+    <value>Кредитные</value>
+  </data>
+  <data name="CreditDebtAmount" xml:space="preserve">
+    <value>долг {0}</value>
+  </data>
+  <data name="CreditDebtTotal" xml:space="preserve">
+    <value>Долг по кредиткам: {0}</value>
+  </data>
+  <data name="CreditIn" xml:space="preserve">
+    <value>С кредиток</value>
+  </data>
+  <data name="CreditOut" xml:space="preserve">
+    <value>Погашение кредиток</value>
+  </data>
+  <data name="CreditSwitch" xml:space="preserve">
+    <value>Кредитный счёт</value>
+  </data>
+  <data name="FieldCreditDebt" xml:space="preserve">
+    <value>Долг сейчас, ₽</value>
+  </data>
+  <data name="CreditDebtHint" xml:space="preserve">
+    <value>Сколько нужно вернуть банку. Если на счёте лежат ваши деньги, введите их с минусом.</value>
+  </data>
+  <data name="CreditDebtNow" xml:space="preserve">
+    <value>Долг сейчас</value>
+  </data>
+  <data name="FieldCreditLimit" xml:space="preserve">
+    <value>Кредитный лимит, ₽</value>
+  </data>
+  <data name="CreditLimitError" xml:space="preserve">
+    <value>Введите лимит больше нуля.</value>
+  </data>
+  <data name="CreditAvailableHint" xml:space="preserve">
+    <value>Можно потратить: {0}.</value>
+  </data>
+  <data name="FieldGraceDays" xml:space="preserve">
+    <value>Дней без процентов</value>
+  </data>
+  <data name="GraceDaysError" xml:space="preserve">
+    <value>От 1 до {0} дней.</value>
+  </data>
+  <data name="FieldGraceEnd" xml:space="preserve">
+    <value>Последний день без процентов</value>
+  </data>
+  <data name="GraceEndCalculated" xml:space="preserve">
+    <value>По расчёту это {0}. Укажите другой день, если его называет банк.</value>
+  </data>
+  <data name="GraceEndUnknown" xml:space="preserve">
+    <value>Долг появился до первой операции, поэтому день не вычислить. Посмотрите его в приложении банка.</value>
+  </data>
+  <data name="GraceEndEmpty" xml:space="preserve">
+    <value>Если оставить пустым, день вычислится по операциям.</value>
+  </data>
+  <data name="CreditSummary" xml:space="preserve">
+    <value>Условия кредита</value>
+  </data>
+  <data name="CreditLimit" xml:space="preserve">
+    <value>Кредитный лимит</value>
+  </data>
+  <data name="CreditAvailable" xml:space="preserve">
+    <value>Можно потратить</value>
+  </data>
+  <data name="GracePeriod" xml:space="preserve">
+    <value>Беспроцентный период</value>
+  </data>
+  <data name="GraceDays" xml:space="preserve">
+    <value>{0} дн.</value>
+  </data>
+  <data name="GraceEnd" xml:space="preserve">
+    <value>Последний день без процентов</value>
+  </data>
+  <data name="GraceDaysLeft" xml:space="preserve">
+    <value>осталось дней: {0}</value>
+  </data>
+  <data name="GraceOver" xml:space="preserve">
+    <value>период закончился</value>
+  </data>
+  <data name="NotSet" xml:space="preserve">
+    <value>Не указан</value>
+  </data>
+  <data name="NoCreditDebt" xml:space="preserve">
+    <value>Долга нет</value>
+  </data>
+  <data name="CreditNoteDue" xml:space="preserve">
+    <value>вернуть до {0}, лимит {1}</value>
+  </data>
+  <data name="CreditNoteOver" xml:space="preserve">
+    <value>без процентов было до {0}, лимит {1}</value>
+  </data>
+  <data name="CreditNoteDebt" xml:space="preserve">
+    <value>лимит {0}</value>
+  </data>
+  <data name="CreditNoteEmpty" xml:space="preserve">
+    <value>долга нет, лимит {0}</value>
+  </data>
+  <data name="ForecastCreditDebt" xml:space="preserve">
+    <value>За две недели долг будет не больше {0}.</value>
+  </data>
+  <data name="ForecastNoCreditDebt" xml:space="preserve">
+    <value>За две недели долга не будет.</value>
+  </data>
+  <data name="ForecastLimit" xml:space="preserve">
+    <value>{0} долг превысит лимит на {1}.</value>
+  </data>
+  <data name="RepaymentDue" xml:space="preserve">
+    <value>До {1} нужно вернуть ещё {2} на счёт «{0}». В прогноз это не входит.</value>
+  </data>
+  <data name="RepaymentOver" xml:space="preserve">
+    <value>На счёте «{0}» остался долг {2}, а период без процентов закончился {1}.</value>
+  </data>
+  <data name="NameCreditCard" xml:space="preserve">
+    <value>Кредитная карта</value>
+  </data>
   <data name="ViewGroup" xml:space="preserve">
     <value>Вид главной</value>
   </data>
@@ -378,6 +495,15 @@
   <data name="NameCash" xml:space="preserve">
     <value>Наличные</value>
   </data>
+  <data name="AmountPlaceholder" xml:space="preserve">
+    <value>Введите сумму</value>
+  </data>
+  <data name="AmountPlaceholderEmpty" xml:space="preserve">
+    <value>Если пусто, будет {0}</value>
+  </data>
+  <data name="GraceDaysPlaceholder" xml:space="preserve">
+    <value>Например, 60</value>
+  </data>
   <data name="NamePlaceholder" xml:space="preserve">
     <value>Например, карта</value>
   </data>
@@ -443,6 +569,9 @@
   </data>
   <data name="ImportBalanceNew" xml:space="preserve">
     <value>Посмотрите остаток в приложении банка: в выписке его нет.</value>
+  </data>
+  <data name="ImportBalanceError" xml:space="preserve">
+    <value>Введите сегодняшний остаток. Если денег на счёте нет, введите 0.</value>
   </data>
   <data name="ImportBalanceExisting" xml:space="preserve">
     <value>Необязательно. Если указать, начальный остаток изменится так, чтобы сегодняшний совпал с этим.</value>

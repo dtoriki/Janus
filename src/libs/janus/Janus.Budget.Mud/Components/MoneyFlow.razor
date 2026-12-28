@@ -8,7 +8,11 @@
     <div class="budget-flow__total">
         <p>@BalanceTitle</p>
         <h1 class="@(MoneyText.Format(Report.ClosingBalance).Length > LONG_TEXT ? "budget-flow__long" : null)">@MoneyText.Format(Report.ClosingBalance)</h1>
-        <p>@BudgetLabels.GetChange(Localizer, Period.Kind, IncomeTotal - ExpenseTotal)</p>
+        <p>@BudgetLabels.GetChange(Localizer, Period.Kind, Change)</p>
+        @if (CreditDebt > 0 && Period.GetRange(Today).To == Today)
+        {
+            <p class="budget-flow__debt">@Localizer[BudgetMudTexts.CREDIT_DEBT_TOTAL, MoneyText.Format(CreditDebt)]</p>
+        }
     </div>
 
     <div class="budget-flow__grouping">
@@ -17,21 +21,23 @@
 
     <div class="budget-flow__side budget-flow__side--in">
         <div class="budget-flow__sum">@Localizer[BudgetMudTexts.MONEY_IN]<strong>@MoneyText.Format(IncomeTotal)</strong></div>
-        @RenderLanes(_income, BudgetMudTexts.NO_INCOME)
+        @RenderLanes([.. _income, .. _incomeKinds], BudgetMudTexts.NO_INCOME, isIncoming: true)
     </div>
     <div class="budget-flow__side budget-flow__side--out">
         <div class="budget-flow__sum">@Localizer[BudgetMudTexts.MONEY_OUT]<strong>@MoneyText.Format(ExpenseTotal)</strong></div>
-        @RenderLanes(_expenses, BudgetMudTexts.NO_EXPENSES)
+        @RenderLanes([.. _expenses, .. _expenseKinds], BudgetMudTexts.NO_EXPENSES, isIncoming: false)
     </div>
 </section>
 
 @code {
-    private RenderFragment RenderLanes(FlowLane[] lanes, string emptyKey) =>
+    private RenderFragment RenderLanes(FlowLane[] lanes, string emptyKey, bool isIncoming) =>
         @<ul>
             @foreach (FlowLane lane in lanes)
             {
-                string name = BudgetLabels.GetLane(Localizer, lane, Grouping, Mccs);
-                <li @key="lane"><span title="@name">@name</span><b>@MoneyText.Format(lane.Amount)</b></li>
+                string name = lane.AccountKind is null
+                    ? BudgetLabels.GetLane(Localizer, lane, Grouping, Mccs)
+                    : BudgetLabels.GetAccountKind(Localizer, lane.AccountKind, isIncoming);
+                <li @key="lane" class="@(lane.AccountKind is null ? null : $"budget-flow__kind budget-flow__kind--{lane.AccountKind}")"><span title="@name">@name</span><b>@MoneyText.Format(lane.Amount)</b></li>
             }
             @if (lanes.Length == 0)
             {

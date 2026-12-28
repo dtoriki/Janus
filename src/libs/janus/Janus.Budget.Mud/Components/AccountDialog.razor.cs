@@ -7,7 +7,7 @@ using MudBlazor;
 namespace Janus.Budget.Mud.Components;
 
 /// <summary>
-/// Окно счёта: название, сегодняшний остаток, банк, закрытие и удаление.
+/// Окно счёта: название, сегодняшний остаток или долг, данные вида счёта, банк, закрытие и удаление.
 /// </summary>
 /// <remarks>
 /// Окно закрывается, только если данные сохранены. Причину отказа оно показывает под полями.
@@ -18,7 +18,10 @@ public partial class AccountDialog : LocalizedComponentBase<BudgetMudTexts>
     private readonly string _formId = $"account-{Guid.NewGuid():N}";
 
     private string? _name;
-    private decimal? _balance;
+    // Смысл суммы зависит от вида: у кредитного счёта это долг, у обычного — остаток.
+    private decimal? _amount;
+    private CreditAccountInput _credit = new();
+    private AccountKindInput _kind = new OrdinaryAccountInput();
     private Bank? _bank;
     private string? _digits;
     private string? _failure;
@@ -31,6 +34,10 @@ public partial class AccountDialog : LocalizedComponentBase<BudgetMudTexts>
 
     private bool IsDigitsInvalid => _bank is not null && !string.IsNullOrWhiteSpace(_digits) && !_digits.Trim().All(char.IsAsciiDigit);
 
+    private bool IsCredit => _kind == _credit;
+
+    private decimal? Balance => _kind.ConvertAmount(_amount);
+
     [CascadingParameter]
     private IMudDialogInstance Dialog { get; set; } = default!;
 
@@ -40,6 +47,13 @@ public partial class AccountDialog : LocalizedComponentBase<BudgetMudTexts>
     [Parameter]
     [EditorRequired]
     public AccountDetails Account { get; set; } = default!;
+
+    /// <summary>
+    /// Возвращает или задаёт сегодняшний день пользователя.
+    /// </summary>
+    [Parameter]
+    [EditorRequired]
+    public DateOnly Today { get; set; }
 
     /// <summary>
     /// Возвращает или задаёт сохранение счёта. Оно возвращает причину отказа либо <see langword="null"/> при успехе.
@@ -73,7 +87,13 @@ public partial class AccountDialog : LocalizedComponentBase<BudgetMudTexts>
     protected override void OnInitialized()
     {
         _name = Account.Name;
-        _balance = Account.Balance;
+        if (Account is CreditAccountDetails credit)
+        {
+            _credit = new CreditAccountInput(credit);
+            _kind = _credit;
+        }
+
+        _amount = _kind.ConvertAmount(Account.Balance);
         _bank = Account.Bank;
         _digits = Account.BankAccountDigits;
     }
@@ -82,20 +102,28 @@ public partial class AccountDialog : LocalizedComponentBase<BudgetMudTexts>
     {
         _isChecked = true;
 
-        if (_isBusy || string.IsNullOrWhiteSpace(_name) || _balance is null || IsDigitsInvalid)
+        if (_isBusy || string.IsNullOrWhiteSpace(_name) || Balance is null || IsDigitsInvalid || _kind.IsInvalid)
         {
             return;
         }
 
-        SaveAccountRequest request = new()
+        SaveAccountRequest request = _kind.CreateRequest(Balance.Value, Today) with
         {
             Name = _name.Trim(),
-            OpeningBalance = GetOpeningBalance(_balance.Value),
+            OpeningBalance = GetOpeningBalance(Balance.Value),
             Bank = _bank,
             BankAccountDigits = _bank is null || string.IsNullOrWhiteSpace(_digits) ? null : _digits.Trim(),
         };
 
         await CompleteAsync(() => OnSave(request));
+    }
+
+    // Остаток счёта от переключения не меняется, а введённые условия кредита сохраняются до закрытия окна.
+    private void SelectCredit(bool isCredit)
+    {
+        decimal? balance = Balance;
+        _kind = isCredit ? _credit : new OrdinaryAccountInput();
+        _amount = _kind.ConvertAmount(balance);
     }
 
     private async Task DeleteAsync()
