@@ -48,19 +48,19 @@ public partial class CreditAccountsTests
     }
 
     /*
-     * Этот тест проверяет, что свои деньги на одном кредитном счёте не уменьшают долг на другом.
+     * Этот тест проверяет, что свои деньги на одном кредитном счёте входят в общий остаток, но не уменьшают долг на другом.
      */
     [Fact(Timeout = TestTimeouts.UNIT)]
-    public void GetCreditDebt_IgnoresOwnMoneyOnCredit()
+    public void AccountTotals_CountOwnMoneyOnCredit()
     {
         // Arrange
         AccountDetails[] accounts = [.. CreateAccounts(-300m, null), new CreditAccountDetails(Guid.NewGuid(), "Вторая", 0m, 200m) { Limit = 1000m }];
 
         // Act
-        decimal debt = AccountTotals.GetCreditDebt(accounts);
+        (decimal Own, decimal Debt) totals = (AccountTotals.GetOwn(accounts), AccountTotals.GetCreditDebt(accounts));
 
         // Assert
-        Assert.Equal(300m, debt);
+        Assert.Equal((1700m, 300m), totals);
     }
 
     /*
@@ -108,26 +108,30 @@ public partial class CreditAccountsTests
     }
 
     /*
-     * Этот тест проверяет, как операция меняет свои деньги. Покупка в кредит на графике не показана.
+     * Этот тест проверяет, как операция суммой 100 меняет свои деньги: взятое в долг прибавляется, погашенное вычитается.
+     * Покупка в кредит на графике не показана.
      */
     [Theory(Timeout = TestTimeouts.UNIT)]
-    [InlineData(OperationKind.Expense, 1, null, "Expense")]
-    [InlineData(OperationKind.Expense, 3, null, "")]
-    [InlineData(OperationKind.Income, 3, null, "")]
-    [InlineData(OperationKind.Transfer, 1, 3, "Expense")]
-    [InlineData(OperationKind.Transfer, 3, 1, "Income")]
-    [InlineData(OperationKind.Transfer, 1, 2, "Transfer")]
-    public void ProjectOwn_ReturnsOwnMoneyChanges(OperationKind kind, int from, int? to, string expected)
+    [InlineData(OperationKind.Expense, 0, 0, "Expense 100")]
+    [InlineData(OperationKind.Expense, 100, 0, "")]
+    [InlineData(OperationKind.Expense, 70, 0, "Expense 30")]
+    [InlineData(OperationKind.Income, 0, 100, "")]
+    [InlineData(OperationKind.Income, 0, 70, "Income 30")]
+    [InlineData(OperationKind.Transfer, 0, 100, "Expense 100")]
+    [InlineData(OperationKind.Transfer, 0, 10, "Expense 10")]
+    [InlineData(OperationKind.Transfer, 100, 0, "Income 100")]
+    [InlineData(OperationKind.Transfer, 0, 0, "Transfer 100")]
+    public void ProjectOwn_ReturnsOwnMoneyChanges(OperationKind kind, int borrowed, int repaid, string expected)
     {
         // Arrange
-        Guid[] ids = [_card, _cash, _credit];
-        OperationDetails operation = CreateOperation(kind, 0, 100m, ids[from - 1], to is null ? null : ids[to.Value - 1]);
+        OperationDetails operation = CreateOperation(kind, 0, 100m, _card, null) with { Borrowed = borrowed, Repaid = repaid };
 
         // Act
-        OperationDetails[] operations = AccountOperations.ProjectOwn([operation], CreateAccounts(-300m, null));
+        OperationDetails[] operations = AccountOperations.ProjectOwn([operation]);
 
         // Assert
-        Assert.Equal(expected, string.Join(',', operations.Select(projected => projected.Kind)));
+        Assert.Equal(expected, string.Join(',', operations.Select(projected =>
+            string.Create(CultureInfo.InvariantCulture, $"{projected.Kind} {projected.Amount:0}"))));
     }
 
     /*

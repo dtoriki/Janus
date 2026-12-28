@@ -1,0 +1,23 @@
+@namespace Janus.Budget.Mud.Components
+@inherits LocalizedComponentBase<BudgetMudTexts>
+
+@foreach (IGrouping<SecurityKind, HoldingDetails> holdings in Holdings.GroupBy(holding => holding.Security.Kind).OrderBy(group => group.Key))
+{
+    <h3 @key="holdings.Key" class="budget-group"><span>@Localizer[BudgetLabels.GetSecurityKind(holdings.Key)]</span><span>@MoneyText.Format(holdings.Sum(holding => holding.Value))</span></h3>
+    <ul class="budget-list">
+        @foreach (HoldingDetails holding in holdings.OrderByDescending(holding => holding.Value))
+        {
+            <li @key="holding.Security.Id">
+                <button type="button" class="budget-row" @onclick="@(() => OnSelect.InvokeAsync(holding))">
+                    <span class="budget-row__name">@holding.Security.Name</span>
+                    <b>@MoneyText.Format(holding.Value)</b>
+                    <small>@BudgetLabels.GetHolding(Localizer, holding)</small>
+                </button>
+            </li>
+        }
+    </ul>
+}
+@if (Holdings.Count == 0)
+{
+    <p class="budget-list__empty">@Localizer[BudgetMudTexts.HOLDINGS_EMPTY]</p>
+}

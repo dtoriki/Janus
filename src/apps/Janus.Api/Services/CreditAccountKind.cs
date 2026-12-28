@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Janus.Api.Services;
 
 /*
- * Кредитный счёт: лимит и беспроцентный период. На счёте лежат деньги банка, поэтому в общий остаток он не входит.
+ * Кредитный счёт: лимит и беспроцентный период. Долг в общий остаток не входит, а деньги сверх него входят.
  */
 internal sealed class CreditAccountKind : IAccountKind
 {
@@ -51,30 +51,41 @@ internal sealed class CreditAccountKind : IAccountKind
             : account;
     }
 
+    // Без этих данных не видно, какая часть перевода погасила долг, а какая осталась на счёте своими деньгами.
+    public async Task<Func<OperationDetails, OperationDetails>> LoadOperationsAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        CreditLedger ledger = await CreditLedger.LoadAsync(_context, userId, DateOnly.MaxValue, cancellationToken).ConfigureAwait(false);
+        Dictionary<Guid, CreditStep> steps = ledger.GetSteps().ToDictionary(step => step.OperationId);
+
+        return operation => steps.TryGetValue(operation.Id, out CreditStep step)
+            ? operation with { Borrowed = step.Borrowed, Repaid = step.Repaid }
+            : operation;
+    }
+
+    // Деньги сверх долга принадлежат пользователю.
+    public async Task<decimal[]> GetAdditionsAsync(Guid userId, IReadOnlyList<DateOnly> days, CancellationToken cancellationToken)
+    {
+        CreditLedger ledger = await CreditLedger.LoadAsync(_context, userId, days[^1], cancellationToken).ConfigureAwait(false);
+
+        return ledger.GetOwnMoney(days);
+    }
+
     /*
-     * Покупка в кредит сразу и приход, и расход: деньги дал банк. Поэтому доходы, расходы и движение по кредитным счетам
-     * вместе дают изменение своих денег. Переводы между кредитными счетами его не меняют.
+     * Покупка в кредит сразу и приход, и расход: деньги дал банк. Поэтому доходы, расходы и изменение долга вместе дают
+     * изменение своих денег. Перевод между кредитными счетами долг не меняет, если на них нет своих денег.
      */
     public async Task<AccountKindFlow> GetFlowAsync(Guid userId, DateOnly from, DateOnly to, CancellationToken cancellationToken)
     {
-        IQueryable<Guid> creditIds = _context.CreditAccounts.Select(credit => credit.Id);
-        Dictionary<bool, decimal> sums = await _context.Operations
-            .AsNoTracking()
-            .Where(operation => operation.UserId == userId && operation.Date >= from && operation.Date <= to)
-            .Select(operation => new
-            {
-                operation.Amount,
-                operation.Kind,
-                IsFromCredit = creditIds.Contains(operation.AccountId),
-                IsToCredit = operation.TargetAccountId != null && creditIds.Contains(operation.TargetAccountId.Value),
-            })
-            .Where(operation => operation.IsFromCredit != operation.IsToCredit)
-            .GroupBy(operation => operation.IsToCredit || operation.Kind == OperationKind.Income)
-            .Select(group => new { IsRepayment = group.Key, Amount = group.Sum(operation => operation.Amount) })
-            .ToDictionaryAsync(group => group.IsRepayment, group => group.Amount, cancellationToken)
-            .ConfigureAwait(false);
+        CreditLedger ledger = await CreditLedger.LoadAsync(_context, userId, to, cancellationToken).ConfigureAwait(false);
+        decimal[] changes = ledger.GetSteps()
+            .Where(step => step.Date >= from)
+            .Select(step => step.Borrowed - step.Repaid)
+            .ToArray();
 
-        return new AccountKindFlow(AccountKinds.CREDIT, sums.GetValueOrDefault(false), sums.GetValueOrDefault(true));
+        return new AccountKindFlow(
+            AccountKinds.CREDIT,
+            changes.Where(change => change > 0).Sum(),
+            -changes.Where(change => change < 0).Sum());
     }
 
     public string? Validate(SaveAccountRequest request)

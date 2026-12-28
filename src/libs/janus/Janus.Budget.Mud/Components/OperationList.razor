@@ -6,9 +6,9 @@
     {
         <li @key="operation.Id">
             <button type="button" class="budget-row" @onclick="@(() => OnSelect.InvokeAsync(operation))">
-                <span class="budget-row__name"><i class="@($"budget-row__dot budget-row__dot--{operation.Kind.ToString().ToLowerInvariant()}")"></i>@BudgetLabels.GetOperation(Localizer, operation)</span>
+                <span class="budget-row__name"><i class="@($"budget-row__dot budget-row__dot--{(operation.IsTransfer || operation.IsTrade ? OperationKind.Transfer : operation.Kind).ToString().ToLowerInvariant()}")"></i>@BudgetLabels.GetOperation(Localizer, operation)</span>
                 <b>@GetAmount(operation)</b>
-                <small>@BudgetLabels.GetDay(Localizer, operation.Date, Today), @GetAccounts(operation)@GetCategory(operation)@(operation.Mcc is null ? null : $" · {MccNames.GetName(Mccs, operation.Mcc)}")</small>
+                <small>@BudgetLabels.GetDay(Localizer, operation.Date, Today), @GetAccounts(operation)@GetRepayment(operation)@GetCategory(operation)@(operation.Mcc is null ? null : $" · {MccNames.GetName(Mccs, operation.Mcc)}")</small>
             </button>
         </li>
     }

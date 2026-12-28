@@ -40,6 +40,7 @@
 | Интерфейс входа | Blazor Server + MudBlazor 9.x |
 | База данных | PostgreSQL 18 |
 | ORM | Entity Framework Core 11 |
+| Последние цены бумаг | Redis 8 |
 | Почта | MailKit; при разработке — Mailpit |
 | Тесты | xUnit v3, Moq |
 
@@ -76,11 +77,13 @@ Janus/
 │   │       ├── Janus.Mail.Data/               — очередь писем в базе
 │   │       ├── Janus.Mail.Data.Migrations/
 │   │       ├── Janus.Mail.Layout/             — оформление писем
-│   │       └── Janus.Mud/                     — тема, рисунок и каркас страниц входа
+│   │       ├── Janus.Mud/                     — тема, рисунок и каркас страниц входа
+│   │       └── Janus.Quotes/                  — последние цены бумаг в Redis
 │   └── apps/
 │       ├── Janus.Auth/                        — сервер авторизации (OpenIddict)
 │       ├── Janus.Api.Auth/                    — API управления пользователями
 │       ├── Janus.Mail.Worker/                 — отправка писем из очереди
+│       ├── Janus.Quotes.Worker/               — цены бумаг с Московской биржи
 │       ├── Janus.Api/                         — API счетов, операций и отчётов
 │       └── Janus.Web/                         — веб-приложение на Blazor WebAssembly
 ├── tests/
@@ -147,6 +150,8 @@ dotnet run --project src/apps/Janus.AppHost
 Веб-приложение откроется по адресу `https://localhost:5001`. Для запуска нужен Docker. Письма при таком запуске никуда не уходят: их показывает Mailpit, ссылка на него
 есть в панели Aspire. Если сервер авторизации запущен отдельно, письма ждут в базе, пока не запущен
 `Janus.Mail.Worker`; тот отправляет их на порт 1025 этого компьютера.
+
+Цены бумаг загружает `Janus.Quotes.Worker`, ему нужен доступ в интернет.
 
 Как завести первого администратора, описано в разделе
 [Регистрация и первый администратор](./docs/architecture/auth-server.md#регистрация-и-первый-администратор).

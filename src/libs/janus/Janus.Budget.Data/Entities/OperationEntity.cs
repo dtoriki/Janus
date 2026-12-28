@@ -62,14 +62,29 @@ public sealed class OperationEntity : EntityBase<Guid>
     public string? Title { get; set; }
 
     /// <summary>
-    /// Возвращает или задаёт ключ операции в выписке банка. У операции, введённой вручную, его нет.
+    /// Возвращает или задаёт номер счёта, с которого пришёл доход или на который ушёл расход, если такого счёта у пользователя нет.
+    /// </summary>
+    public string? ExternalAccountNumber { get; set; }
+
+    /// <summary>
+    /// Возвращает или задаёт ключ операции в выписке счёта <see cref="AccountId"/>. У операции, введённой вручную, его нет.
     /// </summary>
     public string? ImportKey { get; set; }
+
+    /// <summary>
+    /// Возвращает или задаёт ключ того же перевода в выписке счёта <see cref="TargetAccountId"/>.
+    /// </summary>
+    public string? TargetImportKey { get; set; }
 
     /// <summary>
     /// Возвращает или задаёт признак того, что банк ещё не провёл операцию и может её отменить.
     /// </summary>
     public bool IsPending { get; set; }
+
+    /// <summary>
+    /// Возвращает или задаёт признак денег за сделку с бумагами: в доходы и расходы они не входят.
+    /// </summary>
+    public bool IsTrade { get; set; }
 
     /// <summary>
     /// Инициализирует новый экземпляр класса <see cref="OperationEntity"/>.

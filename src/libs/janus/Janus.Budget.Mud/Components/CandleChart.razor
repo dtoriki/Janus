@@ -1,0 +1,63 @@
+@namespace Janus.Budget.Mud.Components
+@inherits LocalizedComponentBase<BudgetMudTexts>
+
+<section class="budget-value budget-candles" aria-label="@Localizer[BudgetMudTexts.VIEW_CANDLES]">
+    @if (Securities.Count == 0)
+    {
+        <p class="budget-value__empty">@Localizer[BudgetMudTexts.CANDLES_NO_SECURITIES]</p>
+    }
+    else
+    {
+        <label class="budget-candles__security">
+            <span>@Localizer[BudgetMudTexts.FIELD_SECURITY]</span>
+            <select value="@SecurityId" @onchange="SelectAsync">
+                @foreach (SecurityDetails security in Securities)
+                {
+                    <option @key="security.Id" value="@security.Id">@security.Name</option>
+                }
+            </select>
+        </label>
+        @if (Candles is { Count: 0 })
+        {
+            <p class="budget-value__empty">@Localizer[BudgetMudTexts.CANDLES_NO_PRICES]</p>
+        }
+        else if (_scale is not null)
+        {
+            SecurityCandle shown = _pointed ?? _shown[^1];
+            <p class="budget-candles__day-name">@GetDayName(shown)</p>
+            <dl class="budget-candles__prices">
+                @foreach ((string key, decimal price) in GetPrices(shown))
+                {
+                    <div @key="key"><dt>@Localizer[key]</dt><dd>@MoneyText.FormatPrice(price)</dd></div>
+                }
+            </dl>
+            <div class="budget-value__plot" aria-hidden="true" @onpointerleave="@(() => _pointed = null)">
+                @foreach (decimal tick in _scale.Ticks)
+                {
+                    <div @key="tick" class="budget-value__tick" style="top:@GetTop(tick)"><span>@tick.ToString(TICK_FORMAT, CultureInfo.CurrentCulture)</span></div>
+                }
+                <div class="budget-candles__days">
+                    @foreach (SecurityCandle candle in _shown)
+                    {
+                        <div @key="candle.Date" class="@GetClass(candle)" @onpointerenter="@(() => _pointed = candle)">
+                            <i style="@GetPlace(candle.High, Math.Max(candle.Open, candle.Close))"></i>
+                            <b style="@GetPlace(Math.Max(candle.Open, candle.Close), Math.Min(candle.Open, candle.Close))"></b>
+                            <i style="@GetPlace(Math.Min(candle.Open, candle.Close), candle.Low)"></i>
+                        </div>
+                    }
+                </div>
+            </div>
+            <p class="budget-value__dates" aria-hidden="true">
+                <span>@BudgetLabels.GetDate(Localizer, _shown[0].Date, Today)</span>
+                <span>@BudgetLabels.GetDate(Localizer, _shown[^1].Date, Today)</span>
+            </p>
+            <p class="budget-candles__note">
+                @Localizer[_isWeekly ? BudgetMudTexts.CANDLES_WEEKS_NOTE : BudgetMudTexts.CANDLES_DAYS_NOTE]
+                @if (Securities.Any(security => security.Id == SecurityId && security.Kind == SecurityKind.Bond))
+                {
+                    @Localizer[BudgetMudTexts.CANDLES_BONDS_NOTE]
+                }
+            </p>
+        }
+    }
+</section>

@@ -33,6 +33,34 @@ public static class MoneyText
     }
 
     /// <summary>
+    /// Выводит цену одной бумаги. У дешёвых бумаг показаны и доли копейки.
+    /// </summary>
+    /// <param name="price">Цена в рублях.</param>
+    /// <returns>Цена с разделителями тысяч и знаком рубля.</returns>
+    public static string FormatPrice(decimal price)
+    {
+        return price.ToString("#,0.00######", CultureInfo.CurrentCulture) + CURRENCY;
+    }
+
+    /// <summary>
+    /// Выводит изменение в процентах со знаком.
+    /// </summary>
+    /// <param name="share">Изменение в долях: 0,05 — это 5 процентов.</param>
+    /// <returns>Проценты с одним знаком после запятой.</returns>
+    public static string FormatShareChange(decimal share)
+    {
+        decimal percent = decimal.Round(share * 100, 1);
+        string sign = percent switch
+        {
+            > 0 => "+",
+            < 0 => MINUS.ToString(),
+            _ => string.Empty,
+        };
+
+        return sign + Math.Abs(percent).ToString("0.#", CultureInfo.CurrentCulture) + "\u00a0%";
+    }
+
+    /// <summary>
     /// Выводит сумму без знака рубля, как её вводит пользователь.
     /// </summary>
     /// <param name="amount">Сумма.</param>

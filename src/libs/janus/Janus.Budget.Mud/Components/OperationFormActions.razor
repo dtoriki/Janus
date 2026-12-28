@@ -1,0 +1,9 @@
+@namespace Janus.Budget.Mud.Components
+@inherits LocalizedComponentBase<BudgetMudTexts>
+
+@if (OnDelete is not null)
+{
+    <button type="button" class="budget-link budget-link--start" @onclick="DeleteAsync">@Localizer[_isDeleteAsked ? BudgetMudTexts.DELETE_CONFIRM : BudgetMudTexts.DELETE]</button>
+}
+<button type="button" class="budget-link" @onclick="OnCancel">@Localizer[BudgetMudTexts.CANCEL]</button>
+<MudButton form="@FormId" ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary">@Localizer[BudgetMudTexts.SAVE]</MudButton>

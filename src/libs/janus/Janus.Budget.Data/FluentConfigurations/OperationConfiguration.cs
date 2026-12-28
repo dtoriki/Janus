@@ -13,7 +13,7 @@ namespace Janus.Budget.Data.FluentConfigurations;
 public sealed class OperationConfiguration : EntityBaseImplConfiguration<OperationEntity, Guid>
 {
     private const string TABLE_NAME = "operations";
-    private const int IMPORT_KEY_MAX_LENGTH = 64;
+    internal const int IMPORT_KEY_MAX_LENGTH = 64;
 
     /// <summary>
     /// Инициализирует новый экземпляр класса <see cref="OperationConfiguration"/>.
@@ -27,14 +27,17 @@ public sealed class OperationConfiguration : EntityBaseImplConfiguration<Operati
     {
         base.Configure(builder);
 
-        // Перевод без второго счёта или категория у перевода исказили бы остатки и отчёты.
+        // Перевод без второго счёта или категория у перевода исказили бы остатки и отчёты. Номер чужого счёта тоже означает перевод.
         builder.ToTable(TABLE_NAME, table =>
         {
             table.HasCheckConstraint("CK_operations_amount", "amount > 0");
             table.HasCheckConstraint(
                 "CK_operations_kind",
-                "(kind = 'Transfer' and target_account_id is not null and target_account_id <> account_id and category_id is null and mcc is null)"
-                + " or (kind <> 'Transfer' and target_account_id is null)");
+                "(kind = 'Transfer' and target_account_id is not null and target_account_id <> account_id and category_id is null and mcc is null and external_account_number is null)"
+                + " or (kind <> 'Transfer' and target_account_id is null and (external_account_number is null or (category_id is null and mcc is null)))");
+            table.HasCheckConstraint(
+                "CK_operations_trade",
+                "not is_trade or (kind <> 'Transfer' and category_id is null and mcc is null and external_account_number is null)");
         });
 
         builder.Property(operation => operation.Id).ValueGeneratedNever();
@@ -49,8 +52,13 @@ public sealed class OperationConfiguration : EntityBaseImplConfiguration<Operati
         builder.Property(operation => operation.CategoryId).HasColumnName("category_id");
         builder.Property(operation => operation.Mcc).HasColumnName("mcc").HasMaxLength(MccCode.LENGTH);
         builder.Property(operation => operation.Title).HasColumnName("title").HasMaxLength(BudgetLimits.OPERATION_TITLE_MAX_LENGTH);
+        builder.Property(operation => operation.ExternalAccountNumber)
+            .HasColumnName("external_account_number")
+            .HasMaxLength(BudgetLimits.BANK_ACCOUNT_NUMBER_LENGTH);
         builder.Property(operation => operation.ImportKey).HasColumnName("import_key").HasMaxLength(IMPORT_KEY_MAX_LENGTH);
+        builder.Property(operation => operation.TargetImportKey).HasColumnName("target_import_key").HasMaxLength(IMPORT_KEY_MAX_LENGTH);
         builder.Property(operation => operation.IsPending).HasColumnName("is_pending");
+        builder.Property(operation => operation.IsTrade).HasColumnName("is_trade");
 
         // Счёт с операциями удалить нельзя: вместе с ним изменилась бы история.
         builder.HasOne<AccountEntity>().WithMany().HasForeignKey(operation => operation.AccountId).OnDelete(DeleteBehavior.Restrict);
@@ -70,5 +78,6 @@ public sealed class OperationConfiguration : EntityBaseImplConfiguration<Operati
 
         // Одна и та же операция из двух выписок не должна попасть в базу дважды.
         builder.HasIndex(operation => new { operation.UserId, operation.ImportKey }).IsUnique();
+        builder.HasIndex(operation => new { operation.UserId, operation.TargetImportKey }).IsUnique();
     }
 }

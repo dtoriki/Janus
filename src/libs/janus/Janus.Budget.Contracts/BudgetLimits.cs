@@ -16,6 +16,11 @@ public static class BudgetLimits
     public const int BANK_ACCOUNT_DIGITS_MAX_LENGTH = 4;
 
     /// <summary>
+    /// Число цифр в полном номере банковского счёта.
+    /// </summary>
+    public const int BANK_ACCOUNT_NUMBER_LENGTH = 20;
+
+    /// <summary>
     /// Наибольшая длина беспроцентного периода, в днях.
     /// </summary>
     public const int GRACE_MAX_DAYS = 730;
@@ -46,9 +51,44 @@ public static class BudgetLimits
     public const int BALANCE_MAX_DAYS = 366;
 
     /// <summary>
+    /// Наибольшее число бумаг в одной сделке.
+    /// </summary>
+    public const int TRADE_QUANTITY_MAX = 1_000_000_000;
+
+    /// <summary>
+    /// Наибольшее число бумаг в ответе на поиск.
+    /// </summary>
+    public const int SECURITIES_PAGE_MAX_SIZE = 50;
+
+    /// <summary>
+    /// Наибольшее число точек в истории стоимости счёта. Если дней в периоде больше, точки стоят через равное число дней.
+    /// </summary>
+    public const int VALUE_HISTORY_MAX_POINTS = 366;
+
+    /// <summary>
+    /// За сколько дней до первой сделки известны цены бумаги. Этого хватает, чтобы показать год до неё.
+    /// </summary>
+    public const int PRICE_HISTORY_LEAD_DAYS = 366;
+
+    /// <summary>
     /// Наибольший размер файла выписки, в байтах.
     /// </summary>
     public const int STATEMENT_MAX_SIZE = 5 * 1024 * 1024;
+
+    /// <summary>
+    /// Наибольшая длина описания и комментария в строке выписки. Более длинный текст обрезается.
+    /// </summary>
+    public const int STATEMENT_TEXT_MAX_LENGTH = 1000;
+
+    /// <summary>
+    /// Наибольшая длина остальных текстов в строке выписки. Более длинный текст обрезается.
+    /// </summary>
+    public const int STATEMENT_NAME_MAX_LENGTH = 100;
+
+    /// <summary>
+    /// Наибольшая длина номера договора.
+    /// </summary>
+    public const int CONTRACT_NUMBER_MAX_LENGTH = 40;
 
     /// <summary>
     /// Число знаков после запятой в сумме.

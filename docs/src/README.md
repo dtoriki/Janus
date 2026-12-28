@@ -45,13 +45,15 @@ src/
 │       ├── Janus.Mail.Data/                       # Очередь писем в базе
 │       ├── Janus.Mail.Data.Migrations/            # Миграции очереди писем
 │       ├── Janus.Mail.Layout/                     # Оформление писем в стиле Janus
-│       └── Janus.Mud/                             # Тема MudBlazor, рисунок и каркас страниц входа
+│       ├── Janus.Mud/                             # Тема MudBlazor, рисунок и каркас страниц входа
+│       └── Janus.Quotes/                          # Последние цены бумаг в Redis
 └── apps/
     ├── Janus.Auth/                                # Сервер авторизации (OpenID Connect)
     ├── Janus.Api/                                 # API счетов, операций и отчётов
     ├── Janus.Web/                                 # Веб-приложение на Blazor WebAssembly
     ├── Janus.Api.Auth/                            # API управления пользователями
-    └── Janus.Mail.Worker/                         # Отправка писем из очереди
+    ├── Janus.Mail.Worker/                         # Отправка писем из очереди
+    └── Janus.Quotes.Worker/                       # Цены бумаг с Московской биржи
 ```
 
 ---
@@ -106,6 +108,8 @@ src/
 
 - `Janus.Mud` — тема MudBlazor в цветах Janus, переключатели темы и языка, меню профиля, анимированный рисунок и каркас страниц входа и регистрации. [Документация](../../src/libs/janus/Janus.Mud/docs/README.md)
 
+- `Janus.Quotes` — последние цены ценных бумаг в Redis. [Документация](../../src/libs/janus/Janus.Quotes/docs/README.md)
+
 ---
 
 ## Приложения
@@ -119,6 +123,8 @@ src/
 - `Janus.Api.Auth` — API профиля, пользователей и ролей. [Описание](../architecture/auth-server.md#api-управления-пользователями)
 
 - `Janus.Mail.Worker` — отправка писем из очереди с повторами. [Описание](../architecture/auth-server.md#очередь-и-отправка)
+
+- `Janus.Quotes.Worker` — последние цены, справочник бумаг и цены закрытия с Московской биржи. [Описание](../architecture/budget.md#цены-бумаг)
 
 ---
 

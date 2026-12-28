@@ -27,6 +27,24 @@
   <data name="AccountBalanceNegative" xml:space="preserve">
     <value>На счёте есть долг. Закрыть счёт можно после того, как он погашен.</value>
   </data>
+  <data name="AccountHasAssets" xml:space="preserve">
+    <value>На счёте остались бумаги. Сначала добавьте их продажу.</value>
+  </data>
+  <data name="AccountHasTrades" xml:space="preserve">
+    <value>По счёту есть сделки, поэтому он остаётся брокерским.</value>
+  </data>
+  <data name="TradeAccountInvalid" xml:space="preserve">
+    <value>Сделки бывают только на брокерском счёте.</value>
+  </data>
+  <data name="TradeDateInvalid" xml:space="preserve">
+    <value>Укажите день сделки: сегодня или раньше.</value>
+  </data>
+  <data name="SecurityNotFound" xml:space="preserve">
+    <value>Такой бумаги нет в справочнике.</value>
+  </data>
+  <data name="NotEnoughSecurities" xml:space="preserve">
+    <value>Столько бумаг на счёте не было. Проверьте количество и день сделки.</value>
+  </data>
   <data name="CreditLimitInvalid" xml:space="preserve">
     <value>Введите кредитный лимит больше нуля, не больше 999 999 999,99 ₽.</value>
   </data>
@@ -74,5 +92,8 @@
   </data>
   <data name="StatementAccountsInvalid" xml:space="preserve">
     <value>Выберите для каждого счёта выписки свой счёт.</value>
+  </data>
+  <data name="ExternalAccountInvalid" xml:space="preserve">
+    <value>Номер счёта состоит из 20 цифр. Категории и кода MCC у перевода нет.</value>
   </data>
 </root>

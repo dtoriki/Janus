@@ -18,6 +18,7 @@ public sealed class OperationsController : BudgetController
     private readonly BudgetReader _reader;
     private readonly BudgetWriter _writer;
     private readonly OperationSearcher _searcher;
+    private readonly OperationCardReader _cards;
 
     /// <summary>
     /// Инициализирует новый экземпляр класса <see cref="OperationsController"/>.
@@ -33,6 +34,7 @@ public sealed class OperationsController : BudgetController
         _reader = services.GetRequiredService<BudgetReader>();
         _writer = services.GetRequiredService<BudgetWriter>();
         _searcher = services.GetRequiredService<OperationSearcher>();
+        _cards = services.GetRequiredService<OperationCardReader>();
     }
 
     /// <summary>
@@ -80,14 +82,30 @@ public sealed class OperationsController : BudgetController
     /// <param name="kind">Вид операций.</param>
     /// <param name="title">Название операций.</param>
     /// <param name="exceptId">Операция, которую считать не нужно.</param>
+    /// <param name="accountId">Счёт, проведённые операции которого нужно посчитать, либо <see langword="null"/> для всех операций.</param>
     /// <returns>Число операций по категориям.</returns>
     [HttpGet("same-title")]
     public IAsyncEnumerable<SameTitleCount> GetSameTitleCountsAsync(
         [FromQuery][BindRequired] OperationKind kind,
         [FromQuery][BindRequired] string title,
-        [FromQuery] Guid? exceptId = null)
+        [FromQuery] Guid? exceptId = null,
+        [FromQuery] Guid? accountId = null)
     {
-        return _reader.GetSameTitleCountsAsync(UserId, kind, title, exceptId);
+        return _reader.GetSameTitleCountsAsync(UserId, kind, title, exceptId, accountId);
+    }
+
+    /// <summary>
+    /// Возвращает всё, что известно об операции: остатки счетов до и после неё и строки выписки, из которых она собрана.
+    /// </summary>
+    /// <param name="id">Идентификатор операции.</param>
+    /// <param name="cancellationToken">Токен отмены операции.</param>
+    /// <returns>Данные операции либо 404, если её у пользователя нет.</returns>
+    [HttpGet("{id:guid}")]
+    public async Task<ActionResult<OperationCard>> GetCardAsync(Guid id, CancellationToken cancellationToken)
+    {
+        OperationCard? card = await _cards.FindAsync(UserId, id, cancellationToken).ConfigureAwait(false);
+
+        return card is null ? NotFound() : card;
     }
 
     /// <summary>

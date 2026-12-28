@@ -3,8 +3,10 @@ using Janus.Api.Options;
 using Janus.Api.Services;
 using Janus.Budget.Data.DependencyInjection;
 using Janus.Identity.Data;
+using Janus.Quotes.DependencyInjection;
 using Janus.ServiceDefaults;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using OpenIddict.Abstractions;
 using OpenIddict.Validation.AspNetCore;
 
@@ -40,7 +42,7 @@ public sealed class AppStartup
     /// </summary>
     /// <param name="services">Коллекция служб.</param>
     /// <exception cref="ArgumentNullException">Выбрасывается, если <paramref name="services"/> равна <see langword="null"/>.</exception>
-    /// <exception cref="InvalidOperationException">Выбрасывается, если секция <c>Api</c> отсутствует либо в ней не заданы издатель или ресурс.</exception>
+    /// <exception cref="InvalidOperationException">Выбрасывается, если секция <c>Api</c> отсутствует либо в ней не заданы издатель или ресурс, а также если не задана строка подключения к хранилищу цен.</exception>
     public void ConfigureServices(IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -48,10 +50,18 @@ public sealed class AppStartup
         ApiOptions options = GetApiOptions();
 
         services.AddJanusBudgetData(_configuration);
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddJanusQuotes(_configuration);
         services.AddScoped<IAccountKind, CreditAccountKind>();
+        services.AddScoped<IAccountKind, BrokerageAccountKind>();
+        services.AddScoped<Portfolio>();
         services.AddScoped<BudgetReader>();
         services.AddScoped<OperationSearcher>();
+        services.AddScoped<RepaymentContracts>();
+        services.AddScoped<OperationCardReader>();
         services.AddScoped<BudgetWriter>();
+        services.AddScoped<BrokerageReader>();
+        services.AddScoped<TradeWriter>();
         services.AddScoped<StatementImporter>();
 
         ConfigureAuthentication(services, options);

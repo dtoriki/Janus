@@ -27,6 +27,24 @@
   <data name="AccountBalanceNegative" xml:space="preserve">
     <value>This account has debt. You can close it once the debt is repaid.</value>
   </data>
+  <data name="AccountHasAssets" xml:space="preserve">
+    <value>There are still securities in this account. Add their sale first.</value>
+  </data>
+  <data name="AccountHasTrades" xml:space="preserve">
+    <value>This account has trades, so it stays a brokerage account.</value>
+  </data>
+  <data name="TradeAccountInvalid" xml:space="preserve">
+    <value>Trades are only possible in a brokerage account.</value>
+  </data>
+  <data name="TradeDateInvalid" xml:space="preserve">
+    <value>Enter the trade date: today or earlier.</value>
+  </data>
+  <data name="SecurityNotFound" xml:space="preserve">
+    <value>This security is not in the list.</value>
+  </data>
+  <data name="NotEnoughSecurities" xml:space="preserve">
+    <value>There were not that many securities in the account. Check the quantity and the trade date.</value>
+  </data>
   <data name="CreditLimitInvalid" xml:space="preserve">
     <value>Enter a credit limit above zero, up to 999,999,999.99 ₽.</value>
   </data>
@@ -74,5 +92,8 @@
   </data>
   <data name="StatementAccountsInvalid" xml:space="preserve">
     <value>Choose a separate account for each account in the statement.</value>
+  </data>
+  <data name="ExternalAccountInvalid" xml:space="preserve">
+    <value>An account number has 20 digits. A transfer has no category and no MCC.</value>
   </data>
 </root>

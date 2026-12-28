@@ -14,14 +14,17 @@ internal sealed class BudgetWriter
 {
     private readonly JanusBudgetContext _context;
     private readonly IAccountKind[] _kinds;
+    private readonly RepaymentContracts _contracts;
 
-    public BudgetWriter(JanusBudgetContext context, IEnumerable<IAccountKind> kinds)
+    public BudgetWriter(JanusBudgetContext context, IEnumerable<IAccountKind> kinds, RepaymentContracts contracts)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(kinds);
+        ArgumentNullException.ThrowIfNull(contracts);
 
         _context = context;
         _kinds = kinds.ToArray();
+        _contracts = contracts;
     }
 
     public string? Validate(SaveAccountRequest request)
@@ -43,6 +46,20 @@ internal sealed class BudgetWriter
         }
 
         return _kinds.Select(kind => kind.Validate(request)).FirstOrDefault(reason => reason is not null);
+    }
+
+    // Дополняет Validate проверками, которым нужны данные счёта.
+    public async Task<string?> ValidateChangeAsync(Guid userId, Guid id, SaveAccountRequest request, CancellationToken cancellationToken)
+    {
+        foreach (IAccountKind kind in _kinds)
+        {
+            if (await kind.ValidateChangeAsync(userId, id, request, cancellationToken).ConfigureAwait(false) is { } reason)
+            {
+                return reason;
+            }
+        }
+
+        return null;
     }
 
     public static string? Validate(SaveCategoryRequest request)
@@ -89,6 +106,11 @@ internal sealed class BudgetWriter
             return ApiTexts.MCC_INVALID;
         }
 
+        if (!string.IsNullOrEmpty(request.ExternalAccountNumber) && !IsExternalTransferValid(request))
+        {
+            return ApiTexts.EXTERNAL_ACCOUNT_INVALID;
+        }
+
         int accountCount = await _context.Accounts
             .CountAsync(
                 account => account.UserId == userId && (account.Id == request.AccountId || account.Id == request.TargetAccountId),
@@ -120,6 +142,15 @@ internal sealed class BudgetWriter
         await _context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return true;
+    }
+
+    // Записывает в контекст только вид счёта и данные этого вида.
+    public async Task ApplyKindAsync(Guid accountId, SaveAccountRequest request, CancellationToken cancellationToken)
+    {
+        foreach (IAccountKind kind in _kinds)
+        {
+            await kind.ApplyAsync(accountId, request, cancellationToken).ConfigureAwait(false);
+        }
     }
 
     public async Task<AccountDeletionStatus> DeleteAccountAsync(Guid userId, Guid id, CancellationToken cancellationToken)
@@ -156,7 +187,7 @@ internal sealed class BudgetWriter
     }
 
     /*
-     * Закрывается только пустой счёт: иначе деньги на нём пропали бы из виду, хотя в общем остатке они есть.
+     * Закрывается только пустой счёт: иначе деньги и бумаги на нём пропали бы из виду.
      * Плановые платежи изменили бы остаток позже, поэтому их тоже быть не должно.
      */
     public async Task<AccountClosingStatus> CloseAccountAsync(Guid userId, Guid id, DateOnly on, CancellationToken cancellationToken)
@@ -177,6 +208,19 @@ internal sealed class BudgetWriter
             .AnyAsync(operation => (operation.AccountId == id || operation.TargetAccountId == id) && operation.Date > on, cancellationToken)
             .ConfigureAwait(false);
         decimal balance = account.OpeningBalance + change;
+        bool hasAssets = false;
+        foreach (IAccountKind kind in _kinds)
+        {
+            BalanceChange[] kindChanges = await kind.GetChangesAsync(userId, id, cancellationToken).ConfigureAwait(false);
+            balance += kindChanges.Sum(kindChange => kindChange.Amount);
+            hasAssets |= await kind.HasAssetsAsync(id, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (hasAssets)
+        {
+            return AccountClosingStatus.HasAssets;
+        }
+
         if (balance < 0)
         {
             return AccountClosingStatus.NegativeBalance;
@@ -275,6 +319,30 @@ internal sealed class BudgetWriter
             return false;
         }
 
+        if (request is { Kind: OperationKind.Transfer, TargetAccountId: { } targetId })
+        {
+            await _contracts.RememberAsync(operation, targetId, cancellationToken).ConfigureAwait(false);
+        }
+
+        AccountEntity? card = await FindRepaidCardAsync(operation, request, cancellationToken).ConfigureAwait(false);
+        if (card is not null && await JoinRepaymentsAsync(operation, card, request, cancellationToken).ConfigureAwait(false))
+        {
+            await _context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+            return true;
+        }
+
+        if (IsBecomingTransfer(operation, request))
+        {
+            operation = await ConvertToTransferAsync(operation, request, cancellationToken).ConfigureAwait(false);
+        }
+
+        // Ключ выписки остаётся у того счёта, в выписке которого найдена операция.
+        else if (card is null && (request.TargetAccountId == operation.AccountId || request.AccountId == operation.TargetAccountId))
+        {
+            (operation.ImportKey, operation.TargetImportKey) = (operation.TargetImportKey, operation.ImportKey);
+        }
+
         Apply(operation, request);
         operation.CategoryId = await GetCategoryIdAsync(userId, request, cancellationToken).ConfigureAwait(false);
         await ApplyCategoryToSameTitleAsync(operation, request, cancellationToken).ConfigureAwait(false);
@@ -291,6 +359,15 @@ internal sealed class BudgetWriter
             return false;
         }
 
+        // Вместе с операцией уходят и строки банка, из которых она собрана. Повторная загрузка вернёт и её, и их.
+        StatementRowEntity[] rows = await _context.StatementRows
+            .Where(row => row.UserId == userId
+                && (row.ImportKey == operation.ImportKey
+                    || row.ImportKey == operation.TargetImportKey
+                    || _context.RepaymentRecords.Any(record => record.OperationId == id && record.UserId == userId && record.ImportKey == row.ImportKey)))
+            .ToArrayAsync(cancellationToken)
+            .ConfigureAwait(false);
+        _context.StatementRows.RemoveRange(rows);
         _context.Operations.Remove(operation);
         await _context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
@@ -346,6 +423,8 @@ internal sealed class BudgetWriter
             .Where(other => other.UserId == operation.UserId
                 && other.Kind == operation.Kind
                 && other.Title == operation.Title
+                && other.ExternalAccountNumber == null
+                && !other.IsTrade
                 && other.Id != operation.Id
                 && other.CategoryId != operation.CategoryId)
             .AsAsyncEnumerable();
@@ -353,6 +432,77 @@ internal sealed class BudgetWriter
         {
             other.CategoryId = operation.CategoryId;
         }
+    }
+
+    // Возвращает кредитный счёт, если его расход из выписки пользователь назвал погашением этого же счёта.
+    private async Task<AccountEntity?> FindRepaidCardAsync(OperationEntity operation, SaveOperationRequest request, CancellationToken cancellationToken)
+    {
+        bool isRepayment = operation is { Kind: OperationKind.Expense, IsPending: false, ImportKey: not null }
+            && request.Kind == OperationKind.Transfer
+            && request.TargetAccountId == operation.AccountId;
+
+        return !isRepayment
+            ? null
+            : await _context.Accounts
+                .FirstOrDefaultAsync(
+                    account => account.Id == operation.AccountId && _context.CreditAccounts.Any(credit => credit.Id == account.Id),
+                    cancellationToken)
+                .ConfigureAwait(false);
+    }
+
+    /*
+     * Возвращает true, если погашение уже есть среди операций и запись присоединена к нему. Иначе погашением станет она сама.
+     * Остальные записи с тем же названием, для которых погашения нет, не меняются: о них пользователь решит отдельно.
+     */
+    private async Task<bool> JoinRepaymentsAsync(
+        OperationEntity operation,
+        AccountEntity card,
+        SaveOperationRequest request,
+        CancellationToken cancellationToken)
+    {
+        AccountEntity source = await _context.Accounts.SingleAsync(account => account.Id == request.AccountId, cancellationToken).ConfigureAwait(false);
+        OperationEntity[] others = await FindSameTitleAsync(operation, request, cancellationToken).ConfigureAwait(false);
+        OperationEntity[] rest = await new RepaymentLinker(_context)
+            .JoinAsync(operation, others.Where(other => other.ImportKey is not null), card, source, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (!rest.Contains(operation))
+        {
+            return true;
+        }
+
+        RepaymentLinker.Convert(operation, card, source);
+
+        return false;
+    }
+
+    // Второй счёт проверен раньше вместе со всем запросом, поэтому он есть.
+    private async Task<OperationEntity> ConvertToTransferAsync(OperationEntity operation, SaveOperationRequest request, CancellationToken cancellationToken)
+    {
+        Guid otherId = operation.Kind == OperationKind.Expense ? request.TargetAccountId!.Value : request.AccountId;
+        AccountEntity other = await _context.Accounts.SingleAsync(account => account.Id == otherId, cancellationToken).ConfigureAwait(false);
+        OperationEntity[] others = await FindSameTitleAsync(operation, request, cancellationToken).ConfigureAwait(false);
+        OperationEntity[] transfers = await TransferLinker.ConvertAsync(_context, [operation, .. others], other, cancellationToken).ConfigureAwait(false);
+
+        return transfers[0];
+    }
+
+    // Возвращает остальные операции, которые пользователь попросил сделать переводами вместе с этой.
+    private async Task<OperationEntity[]> FindSameTitleAsync(OperationEntity operation, SaveOperationRequest request, CancellationToken cancellationToken)
+    {
+        return !request.ApplyTransferToSameTitle || operation.Title is null
+            ? []
+            : await _context.Operations
+                .Where(entity => entity.UserId == operation.UserId
+                    && entity.AccountId == operation.AccountId
+                    && entity.Kind == operation.Kind
+                    && entity.Title == operation.Title
+                    && entity.ExternalAccountNumber == null
+                    && !entity.IsTrade
+                    && !entity.IsPending
+                    && entity.Id != operation.Id)
+                .ToArrayAsync(cancellationToken)
+                .ConfigureAwait(false);
     }
 
     private CategoryEntity AddCategory(Guid userId, OperationKind kind, string name)
@@ -368,11 +518,18 @@ internal sealed class BudgetWriter
         return _context.Operations.FirstOrDefaultAsync(operation => operation.Id == id && operation.UserId == userId, cancellationToken);
     }
 
-    private Task<bool> HasOperationsAsync(Guid accountId, CancellationToken cancellationToken)
+    // Кроме операций, у счёта бывают записи, о которых знает только его вид.
+    private async Task<bool> HasOperationsAsync(Guid accountId, CancellationToken cancellationToken)
     {
-        return _context.Operations.AnyAsync(
-            operation => operation.AccountId == accountId || operation.TargetAccountId == accountId,
-            cancellationToken);
+        bool hasOperations = await _context.Operations
+            .AnyAsync(operation => operation.AccountId == accountId || operation.TargetAccountId == accountId, cancellationToken)
+            .ConfigureAwait(false);
+        foreach (IAccountKind kind in _kinds)
+        {
+            hasOperations = hasOperations || await kind.HasRecordsAsync(accountId, cancellationToken).ConfigureAwait(false);
+        }
+
+        return hasOperations;
     }
 
     private async Task ApplyAsync(AccountEntity account, SaveAccountRequest request, CancellationToken cancellationToken)
@@ -382,14 +539,37 @@ internal sealed class BudgetWriter
         account.Bank = request.Bank;
         account.BankAccountDigits = string.IsNullOrEmpty(request.BankAccountDigits) ? null : request.BankAccountDigits;
 
-        foreach (IAccountKind kind in _kinds)
-        {
-            await kind.ApplyAsync(account.Id, request, cancellationToken).ConfigureAwait(false);
-        }
+        await ApplyKindAsync(account.Id, request, cancellationToken).ConfigureAwait(false);
+    }
+
+    // Расход остаётся на счёте, с которого ушли деньги, а доход — на счёте, куда они пришли.
+    private static bool IsBecomingTransfer(OperationEntity operation, SaveOperationRequest request)
+    {
+        return request.Kind == OperationKind.Transfer
+            && !operation.IsPending
+            && ((operation.Kind == OperationKind.Expense && request.AccountId == operation.AccountId)
+                || (operation.Kind == OperationKind.Income && request.TargetAccountId == operation.AccountId));
+    }
+
+    // У перевода нет категории и торговой точки, а счёт пользователя, который в нём участвует, один.
+    private static bool IsExternalTransferValid(SaveOperationRequest request)
+    {
+        return request.Kind != OperationKind.Transfer
+            && request.ExternalAccountNumber!.Length == BudgetLimits.BANK_ACCOUNT_NUMBER_LENGTH
+            && request.ExternalAccountNumber.All(char.IsAsciiDigit)
+            && string.IsNullOrWhiteSpace(request.Category)
+            && string.IsNullOrWhiteSpace(request.Mcc);
     }
 
     private static void Apply(OperationEntity operation, SaveOperationRequest request)
     {
+        // С категорией, кодом или другим видом это уже обычная операция: так решил пользователь.
+        operation.IsTrade = operation.IsTrade
+            && request.Kind == operation.Kind
+            && request.AccountId == operation.AccountId
+            && string.IsNullOrEmpty(request.ExternalAccountNumber)
+            && string.IsNullOrWhiteSpace(request.Category)
+            && string.IsNullOrWhiteSpace(request.Mcc);
         operation.Kind = request.Kind;
         operation.Date = request.Date;
         operation.Amount = request.Amount;
@@ -397,5 +577,6 @@ internal sealed class BudgetWriter
         operation.TargetAccountId = request.TargetAccountId;
         operation.Mcc = string.IsNullOrWhiteSpace(request.Mcc) ? null : request.Mcc;
         operation.Title = string.IsNullOrWhiteSpace(request.Title) ? null : request.Title.Trim();
+        operation.ExternalAccountNumber = string.IsNullOrEmpty(request.ExternalAccountNumber) ? null : request.ExternalAccountNumber;
     }
 }

@@ -9,6 +9,10 @@
         <p>@BalanceTitle</p>
         <h1 class="@(MoneyText.Format(Report.ClosingBalance).Length > LONG_TEXT ? "budget-flow__long" : null)">@MoneyText.Format(Report.ClosingBalance)</h1>
         <p>@BudgetLabels.GetChange(Localizer, Period.Kind, Change)</p>
+        @if (SecuritiesChange != 0)
+        {
+            <p>@Localizer[BudgetMudTexts.FLOW_SECURITIES, MoneyText.FormatChange(SecuritiesChange)]</p>
+        }
         @if (CreditDebt > 0 && Period.GetRange(Today).To == Today)
         {
             <p class="budget-flow__debt">@Localizer[BudgetMudTexts.CREDIT_DEBT_TOTAL, MoneyText.Format(CreditDebt)]</p>

@@ -62,7 +62,7 @@
     place-items: center;
     width: 46px;
     height: 46px;
-    padding: 0;
+    padding: 0 4px;
     border: 1px solid var(--janus-line);
     border-radius: 12px;
     background: none;
@@ -362,6 +362,15 @@
 
 .budget-flow__kind--credit b::before {
     background: var(--janus-flow-credit);
+}
+
+.budget-flow__kind--brokerage b::before,
+.budget-flow__kind--trades b::before {
+    background: var(--janus-flow-brokerage);
+}
+
+.budget-flow__kind--external b::before {
+    background: var(--janus-text-muted);
 }
 
 /* Время */
@@ -704,8 +713,10 @@
 
 .budget-account__actions {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 20px;
+    gap: 12px 20px;
+    white-space: nowrap;
 }
 
 .budget-summary {
@@ -807,6 +818,234 @@
     color: var(--janus-text-muted);
 }
 
+.budget-page .budget-summary__total,
+.budget-page .budget-summary__prices {
+    color: var(--janus-text-muted);
+}
+
+.budget-summary__total strong {
+    display: block;
+    font-size: 44px;
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    color: var(--janus-text);
+}
+
+.budget-page .budget-summary__prices {
+    margin-top: 16px;
+    font-size: 14px;
+}
+
+/* Стоимость брокерского счёта по дням */
+
+.budget-value {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 36px 48px 0;
+}
+
+.budget-page .budget-value__empty {
+    color: var(--janus-text-muted);
+}
+
+/* Слева остаётся место для подписей шкалы, чтобы линия их не пересекала. */
+.budget-value__plot {
+    position: relative;
+    margin-left: 76px;
+    height: 240px;
+}
+
+.budget-value__plot svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.budget-value__plot polyline {
+    fill: none;
+    stroke: var(--janus-flow-brokerage);
+    stroke-width: 2;
+    stroke-linejoin: round;
+}
+
+.budget-value__tick {
+    position: absolute;
+    right: 0;
+    left: -76px;
+    border-top: 1px solid var(--janus-line);
+}
+
+.budget-value__tick span {
+    position: absolute;
+    bottom: 2px;
+    left: 0;
+    font-size: 13px;
+    color: var(--janus-text-muted);
+}
+
+.budget-value__dot {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border: 2px solid var(--janus-background);
+    border-radius: 50%;
+    box-sizing: content-box;
+    background: var(--janus-flow-brokerage);
+    transform: translate(-50%, -50%);
+}
+
+.budget-value__day,
+.budget-value__cursor {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+}
+
+.budget-value__cursor {
+    width: 1px;
+    background: var(--mud-palette-lines-inputs);
+    pointer-events: none;
+}
+
+.budget-value .budget-timeline__tip {
+    top: 8px;
+    white-space: nowrap;
+}
+
+.budget-page .budget-value__dates {
+    display: flex;
+    justify-content: space-between;
+    margin: 8px 0 0 76px;
+    font-size: 14px;
+    color: var(--janus-text-muted);
+}
+
+/* Свечи */
+
+.budget-value-switch {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 36px 48px 0;
+}
+
+.budget-value-switch .budget-view-switch {
+    width: fit-content;
+}
+
+.budget-value-switch + .budget-value {
+    padding-top: 24px;
+}
+
+.budget-candles__security {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    color: var(--janus-text-muted);
+}
+
+.budget-candles__security select {
+    min-width: 0;
+    max-width: 100%;
+    height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--mud-palette-lines-inputs);
+    border-radius: 12px;
+    font: inherit;
+    font-weight: 500;
+    color: var(--janus-text);
+    background: var(--mud-palette-surface);
+}
+
+.budget-page .budget-candles .budget-value__empty:not(:first-child) {
+    margin-top: 16px;
+}
+
+.budget-page .budget-candles__day-name {
+    margin: 24px 0 4px;
+    color: var(--janus-text-muted);
+}
+
+.budget-candles__day-name::first-letter {
+    text-transform: uppercase;
+}
+
+.budget-candles__prices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 28px;
+    margin: 0 0 32px;
+}
+
+.budget-candles__prices dt {
+    font-size: 14px;
+    color: var(--janus-text-muted);
+}
+
+.budget-candles__prices dd {
+    margin: 0;
+    font-weight: 600;
+}
+
+.budget-candles .budget-value__plot {
+    height: 320px;
+}
+
+.budget-candles__days {
+    position: absolute;
+    inset: 0;
+    display: flex;
+}
+
+/* Растущая свеча пустая, а падающая закрашена: направление видно и без цвета. */
+.budget-candles__day {
+    --candle: var(--janus-ins);
+
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.budget-candles__day--fall {
+    --candle: var(--janus-outs);
+}
+
+.budget-candles__day--pointed {
+    background: var(--janus-line);
+}
+
+.budget-candles__day i {
+    position: absolute;
+    left: calc(50% - .5px);
+    width: 1px;
+    background: var(--candle);
+}
+
+.budget-candles__day b {
+    position: absolute;
+    left: 50%;
+    width: 72%;
+    min-width: 2px;
+    max-width: 14px;
+    min-height: 1px;
+    border: 1px solid var(--candle);
+    box-sizing: border-box;
+    transform: translateX(-50%);
+}
+
+.budget-candles__day--fall b {
+    background: var(--candle);
+}
+
+.budget-page .budget-candles__note {
+    margin-top: 16px;
+    font-size: 14px;
+    color: var(--janus-text-muted);
+}
+
 /* Поля и окна */
 
 .budget-form {
@@ -859,10 +1098,28 @@
 
 .budget-segments {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(3, auto);
     overflow: hidden;
     border: 1px solid var(--mud-palette-lines-inputs);
     border-radius: 12px;
+}
+
+.budget-segments--four {
+    grid-template-columns: repeat(4, auto);
+}
+
+.budget-segments--pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.budget-security {
+    display: block;
+}
+
+.budget-security small {
+    display: block;
+    font-size: 14px;
+    color: var(--janus-text-muted);
 }
 
 .budget-segments button {
@@ -874,20 +1131,20 @@
     background: none;
 }
 
-.budget-dialog .budget-segments button {
+:is(.budget-page, .budget-dialog) .budget-segments button {
     color: var(--janus-text-muted);
 }
 
-.budget-dialog .budget-segments button[aria-pressed="true"] {
+:is(.budget-page, .budget-dialog) .budget-segments button[aria-pressed="true"] {
     color: var(--janus-action-text);
     background: var(--janus-action);
 }
 
-.budget-dialog .budget-segments button:focus-visible {
+:is(.budget-page, .budget-dialog) .budget-segments button:focus-visible {
     outline-offset: -4px;
 }
 
-.budget-dialog .budget-segments button[aria-pressed="true"]:focus-visible {
+:is(.budget-page, .budget-dialog) .budget-segments button[aria-pressed="true"]:focus-visible {
     outline-color: var(--janus-action-text);
 }
 
@@ -917,6 +1174,144 @@
     box-shadow: none;
 }
 
+.budget-card__head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 4px 16px;
+}
+
+.budget-card__head h2 {
+    overflow-wrap: anywhere;
+}
+
+.budget-card__head b {
+    font-size: 26px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.budget-card__head p {
+    grid-column: 1 / -1;
+    font-size: 15px;
+    font-weight: 400;
+    color: var(--janus-text-muted);
+}
+
+.budget-card {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.budget-card:focus,
+.budget-card__edit:focus {
+    outline: none;
+}
+
+.budget-card__columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 28px;
+}
+
+/* Поля остаются на виду, пока пользователь листает данные. */
+.budget-card__edit {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    padding-top: 8px;
+}
+
+.budget-card__route {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+}
+
+.budget-card__side {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+    gap: 2px;
+    padding: 12px 14px;
+    border: 1px solid var(--janus-line);
+    border-radius: 12px;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+}
+
+.budget-card__side b {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.budget-card__side--unknown b {
+    color: var(--janus-outs);
+}
+
+.budget-card small {
+    font-size: 14px;
+    color: var(--janus-text-muted);
+}
+
+.budget-card h3 {
+    margin: 0 0 4px;
+    font-size: 15px;
+    line-height: 1.4;
+    font-weight: 600;
+}
+
+.budget-card ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.budget-card li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 8px 0;
+    border-top: 1px solid var(--janus-line);
+}
+
+.budget-card li small {
+    display: block;
+}
+
+.budget-card li .budget-link {
+    flex: none;
+}
+
+.budget-card__facts {
+    margin: 0;
+    font-size: 15px;
+}
+
+.budget-card__facts:empty {
+    display: none;
+}
+
+.budget-card__facts div {
+    display: grid;
+    grid-template-columns: minmax(110px, 2fr) minmax(0, 5fr);
+    gap: 16px;
+    padding: 7px 0;
+    border-top: 1px solid var(--janus-line);
+}
+
+.budget-card__facts dt {
+    color: var(--janus-text-muted);
+}
+
+.budget-card__facts dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
 .budget-dialog.mud-dialog {
     max-width: 560px;
     border: 1px solid var(--janus-line);
@@ -924,6 +1319,16 @@
     font: 400 16px/1.4 "Golos Text", system-ui, sans-serif;
     color: var(--janus-text);
     background: var(--mud-palette-surface);
+}
+
+/* Размер не зависит от данных и от того, открыты ли поля. */
+.budget-dialog--wide.mud-dialog {
+    max-width: min(1080px, calc(100vw - 48px));
+    height: min(690px, calc(100vh - 64px));
+}
+
+.budget-dialog--wide .mud-dialog-content {
+    flex: 1 1 auto;
 }
 
 .budget-dialog .mud-dialog-title {
@@ -1255,12 +1660,28 @@
 
     .budget-total,
     .budget-account__head,
+    .budget-value,
+    .budget-value-switch,
     .budget-summary {
         padding-right: 16px;
         padding-left: 16px;
     }
 
-    .budget-total strong {
+    .budget-value__plot {
+        height: 200px;
+    }
+
+    .budget-candles__prices {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .budget-candles .budget-value__plot {
+        height: 260px;
+    }
+
+    .budget-total strong,
+    .budget-summary__total strong {
         font-size: 34px;
     }
 
@@ -1292,8 +1713,23 @@
         order: -1;
     }
 
-    .budget-dialog.mud-dialog {
+    .budget-card__columns {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 20px;
+    }
+
+    /* Под длинными данными полей не было бы видно, поэтому они стоят первыми. */
+    .budget-card__edit {
+        position: static;
+        order: -1;
+        padding-bottom: 20px;
+        border-bottom: 1px solid var(--janus-line);
+    }
+
+    .budget-dialog.mud-dialog,
+    .budget-dialog--wide.mud-dialog {
         width: calc(100% - 24px);
+        height: auto;
         max-width: none;
         margin: 12px;
     }
@@ -1306,6 +1742,15 @@
     .budget-form .mud-picker .mud-input > input.mud-input-root {
         padding-right: 0;
         padding-left: 12px;
+    }
+
+    .budget-card__route {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .budget-card__arrow {
+        justify-self: center;
+        transform: rotate(90deg);
     }
 
     .budget-dialog .mud-dialog-title {

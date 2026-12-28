@@ -42,6 +42,21 @@
   <data name="Transfer" xml:space="preserve">
     <value>Перевод</value>
   </data>
+  <data name="Repayment" xml:space="preserve">
+    <value>Погашение</value>
+  </data>
+  <data name="FieldRepaidAccount" xml:space="preserve">
+    <value>Какую кредитку погасить</value>
+  </data>
+  <data name="RepaymentNeedsAccounts" xml:space="preserve">
+    <value>Выберите кредитку и счёт, с которого она погашена.</value>
+  </data>
+  <data name="RepaymentRecordHint" xml:space="preserve">
+    <value>Если деньги на кредитку уже пришли отдельной операцией, эта запись присоединится к ней, и погашение посчитается один раз. Другие такие записи, для которых поступления нет, останутся расходами.</value>
+  </data>
+  <data name="SameTitleRepayment" xml:space="preserve">
+    <value>Сделать погашением все операции «{0}» этого счёта</value>
+  </data>
   <data name="Expense" xml:space="preserve">
     <value>Расход</value>
   </data>
@@ -234,9 +249,6 @@
   <data name="CreditOut" xml:space="preserve">
     <value>Погашение кредиток</value>
   </data>
-  <data name="CreditSwitch" xml:space="preserve">
-    <value>Кредитный счёт</value>
-  </data>
   <data name="FieldCreditDebt" xml:space="preserve">
     <value>Долг сейчас, ₽</value>
   </data>
@@ -345,9 +357,6 @@
   <data name="OperationNew" xml:space="preserve">
     <value>Новая операция</value>
   </data>
-  <data name="OperationEdit" xml:space="preserve">
-    <value>Операция</value>
-  </data>
   <data name="OperationKind" xml:space="preserve">
     <value>Вид операции</value>
   </data>
@@ -386,6 +395,12 @@
   </data>
   <data name="SameTitleApply" xml:space="preserve">
     <value>Поставить категорию всем операциям «{0}»</value>
+  </data>
+  <data name="SameTitleTransfer" xml:space="preserve">
+    <value>Сделать переводом все операции «{0}» этого счёта</value>
+  </data>
+  <data name="TransferPairHint" xml:space="preserve">
+    <value>Если на втором счёте есть встречная операция из выписки с той же датой и суммой, они станут одним переводом.</value>
   </data>
   <data name="SameTitleChanged" xml:space="preserve">
     <value>Изменится других операций: {0}.</value>
@@ -599,5 +614,395 @@
   </data>
   <data name="ImportAnother" xml:space="preserve">
     <value>Загрузить другой файл</value>
+  </data>
+  <data name="NameBrokerage" xml:space="preserve">
+    <value>Брокерский счёт</value>
+  </data>
+  <data name="AccountKind" xml:space="preserve">
+    <value>Вид счёта</value>
+  </data>
+  <data name="KindOrdinary" xml:space="preserve">
+    <value>Обычный</value>
+  </data>
+  <data name="KindCredit" xml:space="preserve">
+    <value>Кредитный</value>
+  </data>
+  <data name="KindBrokerage" xml:space="preserve">
+    <value>Брокерский</value>
+  </data>
+  <data name="AccountsBrokerage" xml:space="preserve">
+    <value>Инвестиции</value>
+  </data>
+  <data name="BrokerageIn" xml:space="preserve">
+    <value>С брокерских счетов</value>
+  </data>
+  <data name="BrokerageOut" xml:space="preserve">
+    <value>На брокерские счета</value>
+  </data>
+  <data name="FieldFreeMoney" xml:space="preserve">
+    <value>Свободные деньги сейчас, ₽</value>
+  </data>
+  <data name="FreeMoneyHint" xml:space="preserve">
+    <value>Деньги на счёте, которые не вложены в бумаги. Сами бумаги добавляются на странице счёта.</value>
+  </data>
+  <data name="BrokerageNote" xml:space="preserve">
+    <value>свободно {0}</value>
+  </data>
+  <data name="DayChangeNote" xml:space="preserve">
+    <value>{0} за день</value>
+  </data>
+  <data name="BrokerageSummary" xml:space="preserve">
+    <value>Стоимость брокерского счёта</value>
+  </data>
+  <data name="TotalValue" xml:space="preserve">
+    <value>Стоимость счёта</value>
+  </data>
+  <data name="FreeMoney" xml:space="preserve">
+    <value>Свободные деньги</value>
+  </data>
+  <data name="Securities" xml:space="preserve">
+    <value>Бумаги</value>
+  </data>
+  <data name="SecuritiesCost" xml:space="preserve">
+    <value>Вложено в бумаги</value>
+  </data>
+  <data name="Profit" xml:space="preserve">
+    <value>Прибыль</value>
+  </data>
+  <data name="DayChange" xml:space="preserve">
+    <value>За день</value>
+  </data>
+  <data name="PricedAt" xml:space="preserve">
+    <value>Цены Московской биржи на {0}. Биржа отдаёт их с задержкой 15 минут.</value>
+  </data>
+  <data name="PricesMissing" xml:space="preserve">
+    <value>Цен пока нет, поэтому бумаги показаны по цене покупки.</value>
+  </data>
+  <data name="ValueChart" xml:space="preserve">
+    <value>Стоимость счёта по дням: {0} — {1}, {2} — {3}</value>
+  </data>
+  <data name="ValueChartEmpty" xml:space="preserve">
+    <value>График появится, когда в периоде будет хотя бы два дня.</value>
+  </data>
+  <data name="TradesSum" xml:space="preserve">
+    <value>Сделки с бумагами</value>
+  </data>
+  <data name="KindShares" xml:space="preserve">
+    <value>Акции</value>
+  </data>
+  <data name="KindFunds" xml:space="preserve">
+    <value>Фонды</value>
+  </data>
+  <data name="KindBonds" xml:space="preserve">
+    <value>Облигации</value>
+  </data>
+  <data name="Quantity" xml:space="preserve">
+    <value>{0} шт.</value>
+  </data>
+  <data name="QuantityAndPrice" xml:space="preserve">
+    <value>{0} шт. по {1}</value>
+  </data>
+  <data name="HoldingsEmpty" xml:space="preserve">
+    <value>Бумаг пока нет.</value>
+  </data>
+  <data name="TradesEmpty" xml:space="preserve">
+    <value>Сделок пока нет.</value>
+  </data>
+  <data name="TradeNew" xml:space="preserve">
+    <value>Новая сделка</value>
+  </data>
+  <data name="TradeEdit" xml:space="preserve">
+    <value>Сделка</value>
+  </data>
+  <data name="TradeKind" xml:space="preserve">
+    <value>Вид сделки</value>
+  </data>
+  <data name="TradeBuy" xml:space="preserve">
+    <value>Покупка</value>
+  </data>
+  <data name="TradeSell" xml:space="preserve">
+    <value>Продажа</value>
+  </data>
+  <data name="TradeFee" xml:space="preserve">
+    <value>комиссия {0}</value>
+  </data>
+  <data name="TradeWithoutMoney" xml:space="preserve">
+    <value>без движения денег</value>
+  </data>
+  <data name="FieldSecurity" xml:space="preserve">
+    <value>Бумага</value>
+  </data>
+  <data name="SecurityPlaceholder" xml:space="preserve">
+    <value>Название, код или ISIN</value>
+  </data>
+  <data name="SecurityNotFound" xml:space="preserve">
+    <value>Ничего не найдено</value>
+  </data>
+  <data name="SecurityError" xml:space="preserve">
+    <value>Выберите бумагу из списка.</value>
+  </data>
+  <data name="FieldQuantity" xml:space="preserve">
+    <value>Количество, шт.</value>
+  </data>
+  <data name="QuantityPlaceholder" xml:space="preserve">
+    <value>Сколько бумаг</value>
+  </data>
+  <data name="QuantityError" xml:space="preserve">
+    <value>Введите целое число больше нуля.</value>
+  </data>
+  <data name="FieldTradeAmount" xml:space="preserve">
+    <value>Сумма без комиссии, ₽</value>
+  </data>
+  <data name="FieldTradeFee" xml:space="preserve">
+    <value>Комиссия, ₽</value>
+  </data>
+  <data name="TradeFeeError" xml:space="preserve">
+    <value>Введите сумму не меньше нуля.</value>
+  </data>
+  <data name="TradeAmountNow" xml:space="preserve">
+    <value>Подставить {0} по нынешней цене</value>
+  </data>
+  <data name="TradeBondHint" xml:space="preserve">
+    <value>Для облигации введите сумму вместе с накопленным купонным доходом.</value>
+  </data>
+  <data name="TradeAffectsMoney" xml:space="preserve">
+    <value>Изменить свободные деньги счёта</value>
+  </data>
+  <data name="TradeAffectsMoneyHint" xml:space="preserve">
+    <value>Выключите, если бумаги появились раньше, чем вы начали вести счёт в Janus.</value>
+  </data>
+  <data name="PeriodOpeningFree" xml:space="preserve">
+    <value>Свободно в начале</value>
+  </data>
+  <data name="PeriodClosingFree" xml:space="preserve">
+    <value>Свободно в конце</value>
+  </data>
+  <data name="ProfitBeforeFees" xml:space="preserve">
+    <value>Прибыль без комиссии</value>
+  </data>
+  <data name="ProfitBeforeFeesNote" xml:space="preserve">
+    <value>без комиссии {0}</value>
+  </data>
+  <data name="FlowSecurities" xml:space="preserve">
+    <value>из них бумаги {0}</value>
+  </data>
+  <data name="BrokerageView" xml:space="preserve">
+    <value>График счёта</value>
+  </data>
+  <data name="ViewValue" xml:space="preserve">
+    <value>Стоимость</value>
+  </data>
+  <data name="ViewCandles" xml:space="preserve">
+    <value>Свечи</value>
+  </data>
+  <data name="CandlesNoSecurities" xml:space="preserve">
+    <value>Свечи строятся по бумагам счёта, а их пока нет.</value>
+  </data>
+  <data name="CandlesNoPrices" xml:space="preserve">
+    <value>Цен этой бумаги за период пока нет. После первой сделки они загружаются за несколько минут.</value>
+  </data>
+  <data name="CandlesDaysNote" xml:space="preserve">
+    <value>Одна свеча — один торговый день. Пустая — цена выросла, закрашенная — снизилась.</value>
+  </data>
+  <data name="CandlesWeeksNote" xml:space="preserve">
+    <value>Одна свеча — одна неделя. Пустая — цена выросла, закрашенная — снизилась.</value>
+  </data>
+  <data name="CandlesBondsNote" xml:space="preserve">
+    <value>Цены облигации — без купонного дохода.</value>
+  </data>
+  <data name="CandleWeek" xml:space="preserve">
+    <value>Неделя с {0}</value>
+  </data>
+  <data name="CandleOpen" xml:space="preserve">
+    <value>Открытие</value>
+  </data>
+  <data name="CandleHigh" xml:space="preserve">
+    <value>Максимум</value>
+  </data>
+  <data name="CandleLow" xml:space="preserve">
+    <value>Минимум</value>
+  </data>
+  <data name="CandleClose" xml:space="preserve">
+    <value>Закрытие</value>
+  </data>
+  <data name="ExternalIn" xml:space="preserve">
+    <value>С других счетов</value>
+  </data>
+  <data name="ExternalOut" xml:space="preserve">
+    <value>На другие счета</value>
+  </data>
+  <data name="TradesIn" xml:space="preserve">
+    <value>Продажа бумаг</value>
+  </data>
+  <data name="TradesOut" xml:space="preserve">
+    <value>Покупка бумаг</value>
+  </data>
+  <data name="TradeMoney" xml:space="preserve">
+    <value>Деньги за сделку с бумагами</value>
+  </data>
+  <data name="TradeMoneyHint" xml:space="preserve">
+    <value>Деньги за сделку с бумагами не входят в доходы и расходы. Если указать категорию, операция станет обычной.</value>
+  </data>
+  <data name="ExternalAccount" xml:space="preserve">
+    <value>Счёт {0}</value>
+  </data>
+  <data name="ExternalAccountHint" xml:space="preserve">
+    <value>В списке счетов нет счёта {0}. Если он ваш, выберите его вместо номера.</value>
+  </data>
+  <data name="ImportKeepNumber" xml:space="preserve">
+    <value>Сохранить только номер</value>
+  </data>
+  <data name="ImportCounterparty" xml:space="preserve">
+    <value>Переводы со счётом</value>
+  </data>
+  <data name="ImportCounterpartyTotals" xml:space="preserve">
+    <value>Переводов: {0}. Туда {1}, оттуда {2}.</value>
+  </data>
+  <data name="ImportCounterpartyTarget" xml:space="preserve">
+    <value>Какой это счёт</value>
+  </data>
+  <data name="ImportKindSuggested" xml:space="preserve">
+    <value>По выписке вид этого счёта: «{0}». Выберите его, если это так.</value>
+  </data>
+  <data name="ImportDebtNew" xml:space="preserve">
+    <value>Долг — это лимит минус остаток из приложения банка. Если они равны, введите 0.</value>
+  </data>
+  <data name="ImportDebtExisting" xml:space="preserve">
+    <value>Необязательно. Долг — это лимит минус остаток из приложения банка. По нему пересчитается начальный остаток.</value>
+  </data>
+  <data name="ImportTransfers" xml:space="preserve">
+    <value>Переводов между вашими счетами: {0}</value>
+  </data>
+  <data name="ImportFreeMoneyNew" xml:space="preserve">
+    <value>Деньги, которые не вложены в бумаги, видны в приложении брокера. Бумаги добавите на странице счёта: в выписке их нет.</value>
+  </data>
+  <data name="ImportFreeMoneyExisting" xml:space="preserve">
+    <value>Необязательно. Если указать, начальный остаток изменится так, чтобы сегодня свободных денег было столько.</value>
+  </data>
+  <data name="ImportFreeMoneyError" xml:space="preserve">
+    <value>Введите свободные деньги. Если всё вложено в бумаги, введите 0.</value>
+  </data>
+  <data name="SaleProfit" xml:space="preserve">
+    <value>Прибыль от продажи бумаг</value>
+  </data>
+  <data name="SaleLoss" xml:space="preserve">
+    <value>Убыток от продажи бумаг</value>
+  </data>
+  <data name="TradeLoss" xml:space="preserve">
+    <value>Убыток</value>
+  </data>
+  <data name="Deposited" xml:space="preserve">
+    <value>Внесено</value>
+  </data>
+  <data name="Withdrawn" xml:space="preserve">
+    <value>Выведено</value>
+  </data>
+  <data name="Earned" xml:space="preserve">
+    <value>Заработано</value>
+  </data>
+  <data name="UnknownTrades" xml:space="preserve">
+    <value>Из выписки загружены деньги за сделки на {0}, но самих сделок на счёте нет. Добавьте их без изменения свободных денег, и прибыль посчитается.</value>
+  </data>
+  <data name="FactTopUp" xml:space="preserve">
+    <value>Пополнение</value>
+  </data>
+  <data name="FactOwnCategory" xml:space="preserve">
+    <value>Моя категория</value>
+  </data>
+  <data name="FactMcc" xml:space="preserve">
+    <value>MCC</value>
+  </data>
+  <data name="FactCard" xml:space="preserve">
+    <value>Карта</value>
+  </data>
+  <data name="FactKind" xml:space="preserve">
+    <value>Вид</value>
+  </data>
+  <data name="FactAmount" xml:space="preserve">
+    <value>Сумма</value>
+  </data>
+  <data name="FactPostedOn" xml:space="preserve">
+    <value>Дата проводки</value>
+  </data>
+  <data name="FactStatus" xml:space="preserve">
+    <value>Статус</value>
+  </data>
+  <data name="FactBankCategory" xml:space="preserve">
+    <value>Категория банка</value>
+  </data>
+  <data name="FactCashback" xml:space="preserve">
+    <value>Кэшбэк</value>
+  </data>
+  <data name="FactComment" xml:space="preserve">
+    <value>Комментарий</value>
+  </data>
+  <data name="FactContract" xml:space="preserve">
+    <value>Договор</value>
+  </data>
+  <data name="FactDescription" xml:space="preserve">
+    <value>Описание</value>
+  </data>
+  <data name="Contract" xml:space="preserve">
+    <value>договор {0}</value>
+  </data>
+  <data name="ContractWithDate" xml:space="preserve">
+    <value>{0} от {1}</value>
+  </data>
+  <data name="Record" xml:space="preserve">
+    <value>Строка банка</value>
+  </data>
+  <data name="RecordNumber" xml:space="preserve">
+    <value>Строка банка {0} из {1}</value>
+  </data>
+  <data name="RecordIn" xml:space="preserve">
+    <value>Пополнение</value>
+  </data>
+  <data name="RecordOut" xml:space="preserve">
+    <value>Списание</value>
+  </data>
+  <data name="RecordIncomplete" xml:space="preserve">
+    <value>Остальные данные банка появятся, если загрузить выписку ещё раз.</value>
+  </data>
+  <data name="Loaded" xml:space="preserve">
+    <value>Загрузка</value>
+  </data>
+  <data name="Source" xml:space="preserve">
+    <value>Источник</value>
+  </data>
+  <data name="SourceManual" xml:space="preserve">
+    <value>Введено вручную</value>
+  </data>
+  <data name="SourceStatement" xml:space="preserve">
+    <value>Выписка</value>
+  </data>
+  <data name="Candidates" xml:space="preserve">
+    <value>Поступления {0} в этот день</value>
+  </data>
+  <data name="CandidateSelect" xml:space="preserve">
+    <value>Это она</value>
+  </data>
+  <data name="CandidateSelectLabel" xml:space="preserve">
+    <value>Погашена {0}</value>
+  </data>
+  <data name="RepaidCard" xml:space="preserve">
+    <value>Кредитка</value>
+  </data>
+  <data name="UnknownAccount" xml:space="preserve">
+    <value>Неизвестный счёт</value>
+  </data>
+  <data name="NotSpecified" xml:space="preserve">
+    <value>Не указано</value>
+  </data>
+  <data name="CategoryNote" xml:space="preserve">
+    <value>категория «{0}»</value>
+  </data>
+  <data name="CardLoadFailed" xml:space="preserve">
+    <value>Не удалось загрузить все данные операции. Закройте окно и откройте его снова.</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>Изменить</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Закрыть</value>
   </data>
 </root>

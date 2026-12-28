@@ -35,8 +35,11 @@ public partial class MoneyFlow : LocalizedComponentBase<BudgetMudTexts>
 
     private decimal ExpenseTotal => _expenses.Sum(lane => lane.Amount);
 
-    // Изменение остатка на обычных счетах: покупка в кредит его не меняет.
-    private decimal Change => IncomeTotal - ExpenseTotal + Report.AccountKinds.Sum(flow => flow.In - flow.Out);
+    private decimal Change => Report.ClosingBalance - Report.OpeningBalance;
+
+    // Часть изменения, которую дали не операции, а бумаги: их цены, продажи, комиссии и бумаги, добавленные без оплаты.
+    private decimal SecuritiesChange => Change + Report.SaleProfit - Report.SaleLoss
+        - (IncomeTotal - ExpenseTotal + Report.AccountKinds.Where(flow => !flow.IsOwnMoney).Sum(flow => flow.In - flow.Out));
 
     private string BalanceTitle
     {
@@ -122,11 +125,13 @@ public partial class MoneyFlow : LocalizedComponentBase<BudgetMudTexts>
         _expenseKinds = FlowLanes.Create(Report.AccountKinds, isIncoming: false);
         int incomeCount = FlowLanes.MAX_COUNT - _incomeKinds.Length;
         int expenseCount = FlowLanes.MAX_COUNT - _expenseKinds.Length;
+        FlowLane[] profit = FlowLanes.CreateSales(Report.SaleProfit, isIncome: true);
+        FlowLane[] loss = FlowLanes.CreateSales(Report.SaleLoss, isIncome: false);
         (_income, _expenses) = Grouping switch
         {
-            FlowGrouping.Mcc => (FlowLanes.Create(Report.IncomeByMcc, incomeCount), FlowLanes.Create(Report.ExpensesByMcc, expenseCount)),
-            FlowGrouping.Title => (FlowLanes.Create(Report.IncomeByTitle, incomeCount), FlowLanes.Create(Report.ExpensesByTitle, expenseCount)),
-            _ => (FlowLanes.Create(Report.Income, incomeCount), FlowLanes.Create(Report.Expenses, expenseCount)),
+            FlowGrouping.Mcc => (FlowLanes.Create(Report.IncomeByMcc, incomeCount, profit), FlowLanes.Create(Report.ExpensesByMcc, expenseCount, loss)),
+            FlowGrouping.Title => (FlowLanes.Create(Report.IncomeByTitle, incomeCount, profit), FlowLanes.Create(Report.ExpensesByTitle, expenseCount, loss)),
+            _ => (FlowLanes.Create(Report.Income, incomeCount, profit), FlowLanes.Create(Report.Expenses, expenseCount, loss)),
         };
         _drawing = new FlowDrawing(
             CreateBands([.. _income, .. _incomeKinds]),

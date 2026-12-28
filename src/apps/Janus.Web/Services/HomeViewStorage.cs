@@ -3,11 +3,12 @@ using Microsoft.JSInterop;
 
 namespace Janus.Web.Services;
 
-// Хранит в браузере, как тему и язык, вид главной страницы и группировку, общую для неё и страницы счёта.
+// Хранит в браузере, как тему и язык, вид главной страницы, группировку, общую для неё и страницы счёта, и график брокерского счёта.
 internal sealed class HomeViewStorage
 {
     private const string VIEW_KEY = "janus-home-view";
     private const string GROUPING_KEY = "janus-home-grouping";
+    private const string BROKERAGE_KEY = "janus-brokerage-view";
 
     private readonly IJSRuntime _jsRuntime;
 
@@ -36,6 +37,16 @@ internal sealed class HomeViewStorage
     public Task SaveGroupingAsync(FlowGrouping grouping)
     {
         return SaveAsync(GROUPING_KEY, grouping);
+    }
+
+    public Task<BrokerageView> ReadBrokerageAsync()
+    {
+        return ReadAsync(BROKERAGE_KEY, BrokerageView.Value);
+    }
+
+    public Task SaveBrokerageAsync(BrokerageView view)
+    {
+        return SaveAsync(BROKERAGE_KEY, view);
     }
 
     private async Task<TValue> ReadAsync<TValue>(string key, TValue defaultValue)

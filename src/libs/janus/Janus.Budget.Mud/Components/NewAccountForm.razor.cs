@@ -12,22 +12,19 @@ public partial class NewAccountForm : LocalizedComponentBase<BudgetMudTexts>
 {
     private sealed record FirstAccountDrawing(bool IsCreated);
 
-    private static readonly string[] _nameKeys = [BudgetMudTexts.NAME_CARD, BudgetMudTexts.NAME_CASH, BudgetMudTexts.NAME_CREDIT_CARD];
+    private static readonly string[] _nameKeys = [BudgetMudTexts.NAME_CARD, BudgetMudTexts.NAME_CASH, BudgetMudTexts.NAME_CREDIT_CARD, BudgetMudTexts.NAME_BROKERAGE];
 
     private string? _name;
-    // Смысл суммы зависит от вида: у кредитного счёта это долг, у обычного — остаток.
+    // Смысл суммы зависит от вида: остаток, долг или свободные деньги.
     private decimal? _amount;
-    private CreditAccountInput _credit = new();
-    private AccountKindInput _kind = new OrdinaryAccountInput();
+    private AccountKindInputs _kinds = new();
     private string? _failure;
     private bool _isAmountTouched;
     private bool _isChecked;
     private bool _isBusy;
     private bool _isCreated;
 
-    private bool IsCredit => _kind == _credit;
-
-    private decimal Balance => _kind.ConvertAmount(_amount) ?? 0;
+    private decimal Balance => _kinds.Selected.ConvertAmount(_amount) ?? 0;
 
     private string? NameError => _isChecked && string.IsNullOrWhiteSpace(_name) ? Localizer[BudgetMudTexts.NAME_ERROR].Value : null;
 
@@ -79,7 +76,7 @@ public partial class NewAccountForm : LocalizedComponentBase<BudgetMudTexts>
     {
         _isChecked = true;
 
-        if (_isBusy || string.IsNullOrWhiteSpace(_name) || IsAmountInvalid || _kind.IsInvalid)
+        if (_isBusy || string.IsNullOrWhiteSpace(_name) || IsAmountInvalid || _kinds.Selected.IsInvalid)
         {
             return;
         }
@@ -88,7 +85,7 @@ public partial class NewAccountForm : LocalizedComponentBase<BudgetMudTexts>
 
         try
         {
-            _failure = await OnSave(_kind.CreateRequest(Balance, Today) with { Name = _name.Trim(), OpeningBalance = Balance });
+            _failure = await OnSave(_kinds.Selected.CreateRequest(Balance, Today) with { Name = _name.Trim(), OpeningBalance = Balance });
         }
         finally
         {
@@ -98,25 +95,23 @@ public partial class NewAccountForm : LocalizedComponentBase<BudgetMudTexts>
         _isCreated = _failure is null;
     }
 
-    // Название «Кредитная карта» сразу открывает поля кредита.
+    // Название подсказывает и вид счёта. Введённая сумма остаётся прежней: её вводили, глядя на поле, а не на знак остатка.
     private void SelectName(string key)
     {
         _name = Localizer[key];
-        SelectCredit(key == BudgetMudTexts.NAME_CREDIT_CARD);
-    }
-
-    // Введённая сумма остаётся прежней: её вводили, глядя на поле, а не на знак остатка.
-    private void SelectCredit(bool isCredit)
-    {
-        _kind = isCredit ? _credit : new OrdinaryAccountInput();
+        _kinds.Selected = key switch
+        {
+            BudgetMudTexts.NAME_CREDIT_CARD => _kinds.Credit,
+            BudgetMudTexts.NAME_BROKERAGE => _kinds.Brokerage,
+            _ => _kinds.All[0],
+        };
     }
 
     private void Restart()
     {
         _name = null;
         _amount = null;
-        _credit = new CreditAccountInput();
-        _kind = new OrdinaryAccountInput();
+        _kinds = new AccountKindInputs();
         _isAmountTouched = false;
         _isChecked = false;
         _isCreated = false;

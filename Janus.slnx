@@ -26,6 +26,7 @@
     <Project Path="src/apps/Janus.AppHost/Janus.AppHost.csproj" />
     <Project Path="src/apps/Janus.Auth/Janus.Auth.csproj" />
     <Project Path="src/apps/Janus.Mail.Worker/Janus.Mail.Worker.csproj" />
+    <Project Path="src/apps/Janus.Quotes.Worker/Janus.Quotes.Worker.csproj" />
     <Project Path="src/apps/Janus.Web/Janus.Web.csproj" />
   </Folder>
   <Folder Name="/src/libs/" />
@@ -43,6 +44,7 @@
     <Project Path="src/libs/janus/Janus.Mail.Data.Migrations/Janus.Mail.Data.Migrations.csproj" />
     <Project Path="src/libs/janus/Janus.Mail.Layout/Janus.Mail.Layout.csproj" />
     <Project Path="src/libs/janus/Janus.Mud/Janus.Mud.csproj" />
+    <Project Path="src/libs/janus/Janus.Quotes/Janus.Quotes.csproj" />
   </Folder>
   <Folder Name="/src/libs/core/">
     <Project Path="src/libs/core/Dtoriki.Blazor.Localization/Dtoriki.Blazor.Localization.csproj" />
@@ -69,6 +71,8 @@
     <Project Path="tests/janus/Janus.Mail.Layout.Tests/Janus.Mail.Layout.Tests.csproj" />
     <Project Path="tests/janus/Janus.Mail.Worker.Tests/Janus.Mail.Worker.Tests.csproj" />
     <Project Path="tests/janus/Janus.Mud.Tests/Janus.Mud.Tests.csproj" />
+    <Project Path="tests/janus/Janus.Quotes.Tests/Janus.Quotes.Tests.csproj" />
+    <Project Path="tests/janus/Janus.Quotes.Worker.Tests/Janus.Quotes.Worker.Tests.csproj" />
     <Project Path="tests/janus/Janus.Resources.Tests/Janus.Resources.Tests.csproj" />
     <Project Path="tests/janus/Janus.Web.Tests/Janus.Web.Tests.csproj" />
   </Folder>

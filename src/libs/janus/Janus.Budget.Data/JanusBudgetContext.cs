@@ -21,6 +21,16 @@ public sealed class JanusBudgetContext : EfContextBase
     public const int AMOUNT_PRECISION = 18;
 
     /// <summary>
+    /// Число значащих цифр в столбцах с ценами бумаг.
+    /// </summary>
+    public const int PRICE_PRECISION = 20;
+
+    /// <summary>
+    /// Число знаков после запятой в столбцах с ценами бумаг.
+    /// </summary>
+    public const int PRICE_SCALE = 8;
+
+    /// <summary>
     /// Длина столбцов с видом операции.
     /// </summary>
     public const int OPERATION_KIND_MAX_LENGTH = 16;
@@ -36,6 +46,26 @@ public sealed class JanusBudgetContext : EfContextBase
     public DbSet<CreditAccountEntity> CreditAccounts => Set<CreditAccountEntity>();
 
     /// <summary>
+    /// Возвращает признаки брокерских счетов.
+    /// </summary>
+    public DbSet<BrokerageAccountEntity> BrokerageAccounts => Set<BrokerageAccountEntity>();
+
+    /// <summary>
+    /// Возвращает справочник ценных бумаг.
+    /// </summary>
+    public DbSet<SecurityEntity> Securities => Set<SecurityEntity>();
+
+    /// <summary>
+    /// Возвращает цены закрытия.
+    /// </summary>
+    public DbSet<SecurityPriceEntity> SecurityPrices => Set<SecurityPriceEntity>();
+
+    /// <summary>
+    /// Возвращает сделки с ценными бумагами.
+    /// </summary>
+    public DbSet<TradeEntity> Trades => Set<TradeEntity>();
+
+    /// <summary>
     /// Возвращает категории.
     /// </summary>
     public DbSet<CategoryEntity> Categories => Set<CategoryEntity>();
@@ -49,6 +79,21 @@ public sealed class JanusBudgetContext : EfContextBase
     /// Возвращает операции.
     /// </summary>
     public DbSet<OperationEntity> Operations => Set<OperationEntity>();
+
+    /// <summary>
+    /// Возвращает записи банка о погашениях, которые уже есть среди операций.
+    /// </summary>
+    public DbSet<RepaymentRecordEntity> RepaymentRecords => Set<RepaymentRecordEntity>();
+
+    /// <summary>
+    /// Возвращает строки банковских выписок.
+    /// </summary>
+    public DbSet<StatementRowEntity> StatementRows => Set<StatementRowEntity>();
+
+    /// <summary>
+    /// Возвращает кредитные счета, указанные для договоров.
+    /// </summary>
+    public DbSet<ContractAccountEntity> ContractAccounts => Set<ContractAccountEntity>();
 
     /// <summary>
     /// Инициализирует новый экземпляр класса <see cref="JanusBudgetContext"/>.
@@ -67,8 +112,15 @@ public sealed class JanusBudgetContext : EfContextBase
         _ = modelBuilder.HasDefaultSchema(SCHEMA_NAME);
         _ = modelBuilder.ApplyConfiguration(new AccountConfiguration());
         _ = modelBuilder.ApplyConfiguration(new CreditAccountConfiguration());
+        _ = modelBuilder.ApplyConfiguration(new BrokerageAccountConfiguration());
+        _ = modelBuilder.ApplyConfiguration(new SecurityConfiguration());
+        _ = modelBuilder.ApplyConfiguration(new SecurityPriceConfiguration());
+        _ = modelBuilder.ApplyConfiguration(new TradeConfiguration());
         _ = modelBuilder.ApplyConfiguration(new CategoryConfiguration());
         _ = modelBuilder.ApplyConfiguration(new MccConfiguration());
         _ = modelBuilder.ApplyConfiguration(new OperationConfiguration());
+        _ = modelBuilder.ApplyConfiguration(new RepaymentRecordConfiguration());
+        _ = modelBuilder.ApplyConfiguration(new StatementRowConfiguration());
+        _ = modelBuilder.ApplyConfiguration(new ContractAccountConfiguration());
     }
 }

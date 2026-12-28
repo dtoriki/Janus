@@ -29,6 +29,7 @@ public sealed class JanusPalette
         FlowIns = "#56e0b4",
         FlowOuts = "#ff7b5f",
         FlowCredit = "#7aa8ff",
+        FlowBrokerage = "#ffc4f5",
         FlowCore = "#ffeee2",
         HasGlow = true,
     };
@@ -57,6 +58,7 @@ public sealed class JanusPalette
         FlowIns = "#0a8c68",
         FlowOuts = "#d6442c",
         FlowCredit = "#2f62c9",
+        FlowBrokerage = "#7a2f86",
         FlowCore = "#4a2858",
         HasGlow = false,
     };
@@ -155,6 +157,11 @@ public sealed class JanusPalette
     /// Возвращает или инициализирует цвет кредитных денег на рисунке в формате <c>#rrggbb</c>.
     /// </summary>
     public required string FlowCredit { get; init; }
+
+    /// <summary>
+    /// Возвращает или инициализирует цвет денег брокерских счетов на рисунке в формате <c>#rrggbb</c>.
+    /// </summary>
+    public required string FlowBrokerage { get; init; }
 
     /// <summary>
     /// Возвращает или инициализирует цвет щели между половинами круга в формате <c>#rrggbb</c>.

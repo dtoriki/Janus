@@ -17,6 +17,10 @@ internal static partial class AlfaBankStatement
     private const string DATE = "Дата операции";
     private const string ACCOUNT_NAME = "Название счета";
     private const string ACCOUNT_NUMBER = "Номер счета";
+    private const string CARD_NAME = "Название карты";
+
+    // С этих цифр начинаются номера счетов, на которых брокер хранит деньги клиентов. Они заданы планом счетов Банка России.
+    private const string BROKERAGE_PREFIX = "30601";
     private const string CARD_NUMBER = "Номер карты";
     private const string DESCRIPTION = "Описание операции";
     private const string AMOUNT = "Сумма";
@@ -26,10 +30,17 @@ internal static partial class AlfaBankStatement
     private const string MCC = "MCC код";
     private const string KIND = "Тип";
 
+    // Без этих столбцов выписка тоже загружается.
+    private const string POSTED_DATE = "Дата проводки";
+    private const string COMMENT = "Комментарий";
+    private const string CASHBACK = "Кэшбэк";
+    private const string CASHBACK_UNIT = "Тип кэшбэка";
+
     private const string STATUS_PENDING = "В обработке";
     private const string KIND_EXPENSE = "Списание";
     private const string KIND_INCOME = "Пополнение";
     private const string DATE_FORMAT = "dd.MM.yyyy";
+    private const string CONTRACT_DATE_FORMAT = "ddMMyy";
     private const decimal ROUNDING_ERROR = 0.000001m;
 
     private static readonly string[] _requiredColumns =
@@ -45,7 +56,7 @@ internal static partial class AlfaBankStatement
         ArgumentNullException.ThrowIfNull(file);
 
         Dictionary<string, string>? columns = null;
-        Dictionary<string, string> accountNames = [];
+        Dictionary<string, BankAccount> accounts = [];
         Dictionary<string, int> repeats = [];
         List<StatementOperation> operations = [];
         int foreignCount = 0;
@@ -74,13 +85,13 @@ internal static partial class AlfaBankStatement
             }
 
             StatementOperation operation = ParseOperation(row, number, repeats);
-            accountNames.TryAdd(operation.AccountNumber, row.GetValueOrDefault(ACCOUNT_NAME, string.Empty));
+            AddAccount(accounts, operation.AccountNumber, row);
             operations.Add(operation);
         }
 
         return operations.Count == 0
             ? throw new StatementFormatException(columns is null ? ApiTexts.STATEMENT_UNREADABLE : ApiTexts.STATEMENT_EMPTY)
-            : new BankStatement(accountNames, operations, foreignCount);
+            : new BankStatement(accounts, operations, foreignCount);
     }
 
     /*
@@ -110,6 +121,77 @@ internal static partial class AlfaBankStatement
         }
 
         return text.Length == 0 ? null : text;
+    }
+
+    // Так банк называет перевод между счетами одного клиента. Номера второго счёта в этих описаниях обычно нет.
+    internal static bool IsOwnTransfer(string? title)
+    {
+        return title is not null && OwnTransfer().IsMatch(title);
+    }
+
+    // Пополнение брокерского счёта и вывод с него банк называет, даже когда номера счёта в описании нет.
+    internal static bool IsBrokerageTransfer(string? title)
+    {
+        return title is not null && BrokerageTransfer().IsMatch(title);
+    }
+
+    // Деньги за купленные и проданные бумаги. Какие это бумаги, банк в выписке не пишет.
+    internal static bool IsTrade(string? title)
+    {
+        return title is not null && Trade().IsMatch(title);
+    }
+
+    // Списание с кредитного счёта, которое только сообщает о погашении основного долга. Проценты и комиссии банк называет иначе.
+    internal static bool IsRepaymentRecord(string? description)
+    {
+        return description is not null && RepaymentRecord().IsMatch(description);
+    }
+
+    // Возвращает вид счёта, если его видно по номеру, иначе null.
+    internal static string? FindKind(string number)
+    {
+        ArgumentNullException.ThrowIfNull(number);
+
+        return number.StartsWith(BROKERAGE_PREFIX, StringComparison.Ordinal) ? AccountKinds.BROKERAGE : null;
+    }
+
+    // Вид счёта банк отдельно не указывает, он виден только в названии счёта или карты. Достаточно одной строки с таким названием.
+    private static void AddAccount(Dictionary<string, BankAccount> accounts, string number, Dictionary<string, string> row)
+    {
+        string name = row.GetValueOrDefault(ACCOUNT_NAME, string.Empty);
+        string? kind = FindKind(number, name, row.GetValueOrDefault(CARD_NAME, string.Empty));
+
+        if (!accounts.TryGetValue(number, out BankAccount? account))
+        {
+            accounts.Add(number, new BankAccount(name, kind));
+        }
+        else if (account.Kind is null && kind is not null)
+        {
+            accounts[number] = account with { Kind = kind };
+        }
+    }
+
+    private static string? FindKind(string number, string name, string cardName)
+    {
+        if (FindKind(number) is { } kind)
+        {
+            return kind;
+        }
+
+        if (BrokerageName().IsMatch(name))
+        {
+            return AccountKinds.BROKERAGE;
+        }
+
+        return CreditName().IsMatch(name) || CreditName().IsMatch(cardName) ? AccountKinds.CREDIT : null;
+    }
+
+    // У покупки по карте номер в описании принадлежит магазину, поэтому учитываются только операции без кода торговой точки.
+    private static string? FindCounterparty(string description, string account, string? mcc)
+    {
+        return mcc is not null
+            ? null
+            : AccountReference().Matches(description).Select(match => match.Groups[1].Value).FirstOrDefault(number => number != account);
     }
 
     private static Dictionary<string, string> GetColumns(IReadOnlyDictionary<string, string> cells)
@@ -150,7 +232,69 @@ internal static partial class AlfaBankStatement
             mcc,
             GetTitle(description, card is not null),
             category is null || _emptyCategories.Contains(category) ? null : category,
-            row.GetValueOrDefault(STATUS) == STATUS_PENDING);
+            row.GetValueOrDefault(STATUS) == STATUS_PENDING,
+            FindCounterparty(description, account, mcc))
+        {
+            Row = CreateRow(row, description),
+        };
+    }
+
+    // Эти данные только показываются, поэтому из-за непонятного значения файл не отклоняется.
+    private static StatementRowText CreateRow(Dictionary<string, string> row, string description)
+    {
+        string text = Spaces().Replace(WebUtility.HtmlDecode(description), " ").Trim();
+        (string? contractNumber, DateOnly? contractDate) = FindContract(text);
+
+        return new StatementRowText()
+        {
+            AccountName = GetName(ACCOUNT_NAME),
+            PostedOn = ParseOptionalDate(row.GetValueOrDefault(POSTED_DATE), DATE_FORMAT),
+            Currency = GetName(CURRENCY)!,
+            Description = Cut(text, BudgetLimits.STATEMENT_TEXT_MAX_LENGTH),
+            CardName = GetName(CARD_NAME),
+            CardNumber = GetName(CARD_NUMBER),
+            Status = GetName(STATUS),
+            Category = GetName(CATEGORY),
+            Cashback = ParseCashback(row.GetValueOrDefault(CASHBACK)),
+            CashbackUnit = GetName(CASHBACK_UNIT),
+            Comment = Cut(row.GetValueOrDefault(COMMENT), BudgetLimits.STATEMENT_TEXT_MAX_LENGTH),
+            ContractNumber = contractNumber,
+            ContractDate = contractDate,
+        };
+
+        string? GetName(string column)
+        {
+            return Cut(row.GetValueOrDefault(column), BudgetLimits.STATEMENT_NAME_MAX_LENGTH);
+        }
+    }
+
+    // Возвращает номер договора и день его заключения, если банк назвал их в описании.
+    internal static (string? Number, DateOnly? Date) FindContract(string description)
+    {
+        Match match = Contract().Match(description);
+
+        return match.Success && match.Groups[1].Length <= BudgetLimits.CONTRACT_NUMBER_MAX_LENGTH
+            ? (match.Groups[1].Value, ParseOptionalDate(match.Groups[2].Value, CONTRACT_DATE_FORMAT))
+            : (null, null);
+    }
+
+    private static string? Cut(string? text, int length)
+    {
+        string trimmed = text?.Trim() ?? string.Empty;
+
+        return trimmed.Length == 0 ? null : trimmed[..Math.Min(trimmed.Length, length)];
+    }
+
+    private static DateOnly? ParseOptionalDate(string? text, string format)
+    {
+        return DateOnly.TryParseExact(text, format, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly date) ? date : null;
+    }
+
+    private static decimal? ParseCashback(string? text)
+    {
+        return decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out decimal value) && Math.Abs(value) <= BudgetLimits.AMOUNT_MAX
+            ? decimal.Round(value, BudgetLimits.AMOUNT_SCALE)
+            : null;
     }
 
     /*
@@ -212,6 +356,32 @@ internal static partial class AlfaBankStatement
 
     [GeneratedRegex(@"\s+(со|на)\s+счета?\s+\d{20}.*$")]
     private static partial Regex AccountNumbers();
+
+    // Двадцать цифр бывают и у номера начисления, поэтому перед номером счёта нужно слово «счёт».
+    [GeneratedRegex(@"\bсч[её]та?\s*№?\s*(\d{20})(?!\d)", RegexOptions.IgnoreCase)]
+    private static partial Regex AccountReference();
+
+    // В номере договора есть хотя бы одна цифра. День заключения записан слитно, например 010224.
+    [GeneratedRegex(@"\bдог(?:\.|овор[а-я]*)\s*№?\s*((?=\S*\d)[\w/-]{5,})(?:\s+от\s+(\d{6})\b)?", RegexOptions.IgnoreCase)]
+    private static partial Regex Contract();
+
+    [GeneratedRegex(@"между своими счетами|копилк[аиу]|брокерского сч[её]та", RegexOptions.IgnoreCase)]
+    private static partial Regex OwnTransfer();
+
+    [GeneratedRegex(@"брокерского сч[её]та", RegexOptions.IgnoreCase)]
+    private static partial Regex BrokerageTransfer();
+
+    [GeneratedRegex(@"исполнение поручений на сделки", RegexOptions.IgnoreCase)]
+    private static partial Regex Trade();
+
+    [GeneratedRegex(@"\bпогашение\s+(ОД|основного\s+долга)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex RepaymentRecord();
+
+    [GeneratedRegex(@"брокер", RegexOptions.IgnoreCase)]
+    private static partial Regex BrokerageName();
+
+    [GeneratedRegex(@"кредит|без\s*(%|процент)", RegexOptions.IgnoreCase)]
+    private static partial Regex CreditName();
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex Spaces();

@@ -11,9 +11,11 @@ namespace Janus.Budget.Contracts;
 /// <param name="ExpensesByMcc">Те же расходы по MCC, от большей суммы к меньшей.</param>
 /// <param name="IncomeByTitle">Те же доходы по названиям операций, от большей суммы к меньшей.</param>
 /// <param name="ExpensesByTitle">Те же расходы по названиям операций, от большей суммы к меньшей.</param>
-/// <param name="TransfersIn">Сумма переводов с других счетов пользователя.</param>
-/// <param name="TransfersOut">Сумма переводов на другие счета пользователя.</param>
+/// <param name="TransfersIn">Сумма переводов с других счетов, включая те, от которых известен только номер.</param>
+/// <param name="TransfersOut">Сумма переводов на другие счета, включая те, от которых известен только номер.</param>
 /// <param name="FirstOperationOn">День самой ранней операции по счёту либо <see langword="null"/>, если операций нет.</param>
+/// <param name="SaleProfit">Сумма прибыльных продаж бумаг, в рублях. Это доход, но в <paramref name="Income"/> его нет.</param>
+/// <param name="SaleLoss">Сумма убыточных продаж бумаг без знака минус, в рублях. Это расход, но в <paramref name="Expenses"/> его нет.</param>
 public sealed record AccountReport(
     decimal OpeningBalance,
     decimal ClosingBalance,
@@ -25,4 +27,6 @@ public sealed record AccountReport(
     IReadOnlyList<TitleTotal> ExpensesByTitle,
     decimal TransfersIn,
     decimal TransfersOut,
-    DateOnly? FirstOperationOn);
+    DateOnly? FirstOperationOn,
+    decimal SaleProfit = 0,
+    decimal SaleLoss = 0);

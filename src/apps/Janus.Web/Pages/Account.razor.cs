@@ -12,14 +12,20 @@ using MudBlazor;
 namespace Janus.Web.Pages;
 
 /// <summary>
-/// Страница счёта: условия кредита, остаток по дням, итоги периода, категории и операции. Отсюда же счёт настраивают и закрывают.
+/// Страница счёта: условия кредита или бумаги брокерского счёта, остаток по дням, итоги периода, категории и операции. Отсюда же счёт настраивают и закрывают.
 /// </summary>
 public partial class Account : BudgetPage, IDisposable
 {
     private const string ACCOUNTS_PATH = "accounts";
 
+    private static readonly TimeSpan _refreshPeriod = TimeSpan.FromMinutes(1);
+
+    private readonly CancellationTokenSource _refreshing = new();
     private CancellationTokenSource _loading = new();
     private FlowGrouping _grouping;
+    private BrokerageView _view;
+    private Guid _securityId;
+    private SecurityCandle[]? _candles;
     private DateOnly _today;
     private BudgetPeriod _period = BudgetPeriod.CurrentMonth;
     private BudgetPeriod _shownPeriod = BudgetPeriod.CurrentMonth;
@@ -32,6 +38,9 @@ public partial class Account : BudgetPage, IDisposable
     private OperationDetails[] _operations = [];
     private OperationDetails[] _planned = [];
     private OperationDetails[] _timelineOperations = [];
+    private HoldingDetails[] _holdings = [];
+    private TradeDetails[] _trades = [];
+    private AccountValue[] _values = [];
     private string? _failure;
     private bool _isFailed;
     private bool _isMissing;
@@ -59,12 +68,14 @@ public partial class Account : BudgetPage, IDisposable
     }
 
     /// <summary>
-    /// Отменяет незавершённую загрузку.
+    /// Отменяет незавершённую загрузку и обновление цен.
     /// </summary>
     public void Dispose()
     {
         GC.SuppressFinalize(this);
 
+        _refreshing.Cancel();
+        _refreshing.Dispose();
         _loading.Cancel();
         _loading.Dispose();
     }
@@ -73,8 +84,11 @@ public partial class Account : BudgetPage, IDisposable
     protected override async Task OnInitializedAsync()
     {
         _grouping = await ViewStorage.ReadGroupingAsync();
+        _view = await ViewStorage.ReadBrokerageAsync();
 
         await LoadAsync();
+
+        _ = RefreshPricesAsync(_refreshing.Token);
     }
 
     /// <inheritdoc/>
@@ -108,9 +122,16 @@ public partial class Account : BudgetPage, IDisposable
 
             await Task.WhenAll(report, accounts, categories, mccs, balances, operations, recent, planned);
 
+            // Вид счёта становится известен вместе со счетами, а бумаги есть только у брокерского.
+            AccountDetails? account = (await accounts).FirstOrDefault(account => account.Id == Id);
+            if (account is BrokerageAccountDetails)
+            {
+                await LoadSecuritiesAsync(from, to, cancellationToken);
+            }
+
             _report = await report;
             _accounts = await accounts;
-            _account = _accounts.FirstOrDefault(account => account.Id == Id);
+            _account = account;
             _isMissing = _account is null;
             _categories = await categories;
             _mccs = await mccs;
@@ -144,6 +165,85 @@ public partial class Account : BudgetPage, IDisposable
         }
     }
 
+    private async Task LoadSecuritiesAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    {
+        Task<HoldingDetails[]> holdings = Client.GetHoldingsAsync(Id, _today, cancellationToken).ToArrayAsync(cancellationToken).AsTask();
+        Task<TradeDetails[]> trades = Client.GetTradesAsync(Id, cancellationToken).ToArrayAsync(cancellationToken).AsTask();
+        Task<AccountValue[]> values = Client.GetAccountValuesAsync(Id, from, to, cancellationToken).ToArrayAsync(cancellationToken).AsTask();
+
+        await Task.WhenAll(holdings, trades, values);
+
+        _holdings = await holdings;
+        _trades = await trades;
+        _values = await values;
+
+        await LoadCandlesAsync(from, to, cancellationToken);
+    }
+
+    // Цены по дням нужны только свечам. Если выбранной бумаги на счёте больше нет, показана первая.
+    private async Task LoadCandlesAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    {
+        if (_view != BrokerageView.Candles || _holdings.Length == 0)
+        {
+            return;
+        }
+
+        if (!_holdings.Any(holding => holding.Security.Id == _securityId))
+        {
+            _securityId = _holdings[0].Security.Id;
+            _candles = null;
+        }
+
+        Guid securityId = _securityId;
+        SecurityCandle[] candles = await Client.GetSecurityCandlesAsync(securityId, CandleChart.GetFirstDay(from, to), to, cancellationToken).ToArrayAsync(cancellationToken);
+
+        // Пока цены загружались, пользователь мог выбрать другую бумагу.
+        if (securityId == _securityId)
+        {
+            _candles = candles;
+        }
+    }
+
+    // Цены меняются раз в минуту, поэтому стоимость на открытой странице обновляется сама.
+    private async Task RefreshPricesAsync(CancellationToken cancellationToken)
+    {
+        using PeriodicTimer timer = new(_refreshPeriod, TimeProvider);
+
+        try
+        {
+            while (await timer.WaitForNextTickAsync(cancellationToken))
+            {
+                if (_account is BrokerageAccountDetails && !_isFailed)
+                {
+                    await RefreshPricesOnceAsync(_loading.Token);
+                    StateHasChanged();
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Пользователь ушёл со страницы.
+        }
+    }
+
+    // Неудача не видна: на странице остаются прежние цены со своим временем, а следующая попытка будет через минуту.
+    private async Task RefreshPricesOnceAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            (DateOnly from, DateOnly to) = _shownPeriod.GetRange(_today);
+            Task<AccountDetails[]> accounts = Client.GetAccountsAsync(_today, cancellationToken).ToArrayAsync(cancellationToken).AsTask();
+
+            await Task.WhenAll(accounts, LoadSecuritiesAsync(from, to, cancellationToken));
+
+            _accounts = await accounts;
+            _account = _accounts.FirstOrDefault(account => account.Id == Id) ?? _account;
+        }
+        catch (Exception exception) when (exception is AccessTokenNotAvailableException or HttpRequestException or IOException or JsonException or OperationCanceledException)
+        {
+        }
+    }
+
     private async Task SelectPeriodAsync(BudgetPeriod period)
     {
         _period = period;
@@ -159,9 +259,83 @@ public partial class Account : BudgetPage, IDisposable
         await ViewStorage.SaveGroupingAsync(grouping);
     }
 
+    private async Task SelectViewAsync(BrokerageView view)
+    {
+        _view = view;
+
+        await ViewStorage.SaveBrokerageAsync(view);
+        await ShowCandlesAsync();
+    }
+
+    private async Task SelectSecurityAsync(Guid id)
+    {
+        _securityId = id;
+        _candles = null;
+
+        await ShowCandlesAsync();
+    }
+
+    private async Task ShowCandlesAsync()
+    {
+        CancellationToken cancellationToken = _loading.Token;
+
+        try
+        {
+            (DateOnly from, DateOnly to) = _shownPeriod.GetRange(_today);
+
+            await LoadCandlesAsync(from, to, cancellationToken);
+        }
+        catch (AccessTokenNotAvailableException exception)
+        {
+            exception.Redirect();
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Началась загрузка всей страницы, цены придут вместе с ней.
+        }
+        catch (Exception exception) when (exception is HttpRequestException or IOException or JsonException or OperationCanceledException)
+        {
+            _isFailed = true;
+        }
+    }
+
     private Task EditOperationAsync(OperationDetails? operation)
     {
         return ShowOperationAsync(operation, _accounts, _categories, _mccs, _today, Id);
+    }
+
+    private async Task EditTradeAsync(TradeDetails? trade, SecurityDetails? security = null)
+    {
+        DialogParameters<TradeDialog> parameters = new()
+        {
+            { dialog => dialog.AccountId, Id },
+            { dialog => dialog.Trade, trade },
+            { dialog => dialog.Security, security },
+            { dialog => dialog.OwnSecurities, _holdings.Select(holding => holding.Security).ToArray() },
+            { dialog => dialog.Today, _today },
+            { dialog => dialog.OnSearch, FindSecuritiesAsync },
+            { dialog => dialog.OnSave, request => ChangeAsync(() => Client.SaveTradeAsync(trade?.Id, request)) },
+        };
+
+        if (trade is not null)
+        {
+            parameters.Add(dialog => dialog.OnDelete, () => ChangeAsync(() => Client.DeleteTradeAsync(trade.Id)));
+        }
+
+        await Dialogs.ShowAsync<TradeDialog>(null, parameters, WindowOptions);
+    }
+
+    // Без связи список пуст, и пользователь попробует ещё раз.
+    private async Task<IReadOnlyList<SecurityDetails>> FindSecuritiesAsync(string text, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await Client.SearchSecuritiesAsync(text, cancellationToken).ToArrayAsync(cancellationToken);
+        }
+        catch (Exception exception) when (exception is AccessTokenNotAvailableException or HttpRequestException or IOException or JsonException)
+        {
+            return [];
+        }
     }
 
     private async Task EditAccountAsync()

@@ -100,18 +100,23 @@ public sealed class AccountsController : BudgetController
             return Refuse(reason);
         }
 
+        if (await _writer.ValidateChangeAsync(UserId, id, request, cancellationToken).ConfigureAwait(false) is { } obstacle)
+        {
+            return Refuse(obstacle);
+        }
+
         return await _writer.UpdateAccountAsync(UserId, id, request, cancellationToken).ConfigureAwait(false)
             ? NoContent()
             : NotFound();
     }
 
     /// <summary>
-    /// Закрывает счёт, на котором не осталось денег и плановых платежей.
+    /// Закрывает счёт, на котором не осталось денег, бумаг и плановых платежей.
     /// </summary>
     /// <param name="id">Идентификатор счёта.</param>
     /// <param name="on">Сегодняшний день пользователя.</param>
     /// <param name="cancellationToken">Токен отмены операции.</param>
-    /// <returns>204 при успехе, 404, если счёта у пользователя нет, либо 409, если на счёте есть деньги, долг или плановые платежи.</returns>
+    /// <returns>204 при успехе, 404, если счёта у пользователя нет, либо 409, если на счёте есть деньги, долг, бумаги или плановые платежи.</returns>
     [HttpPut("{id:guid}/closed")]
     public async Task<IActionResult> CloseAsync(Guid id, [FromQuery][BindRequired] DateOnly on, CancellationToken cancellationToken)
     {
@@ -121,6 +126,7 @@ public sealed class AccountsController : BudgetController
         {
             AccountClosingStatus.Closed => NoContent(),
             AccountClosingStatus.HasMoney => Refuse(ApiTexts.ACCOUNT_HAS_MONEY, StatusCodes.Status409Conflict),
+            AccountClosingStatus.HasAssets => Refuse(ApiTexts.ACCOUNT_HAS_ASSETS, StatusCodes.Status409Conflict),
             AccountClosingStatus.NegativeBalance => Refuse(ApiTexts.ACCOUNT_BALANCE_NEGATIVE, StatusCodes.Status409Conflict),
             _ => NotFound(),
         };
@@ -141,11 +147,11 @@ public sealed class AccountsController : BudgetController
     }
 
     /// <summary>
-    /// Удаляет счёт без операций.
+    /// Удаляет счёт без операций и сделок.
     /// </summary>
     /// <param name="id">Идентификатор счёта.</param>
     /// <param name="cancellationToken">Токен отмены операции.</param>
-    /// <returns>204 при успехе, 404, если счёта у пользователя нет, либо 409, если по счёту есть операции.</returns>
+    /// <returns>204 при успехе, 404, если счёта у пользователя нет, либо 409, если по счёту есть операции или сделки.</returns>
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> DeleteAsync(Guid id, CancellationToken cancellationToken)
     {

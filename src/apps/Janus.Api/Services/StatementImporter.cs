@@ -10,45 +10,58 @@ namespace Janus.Api.Services;
 
 /*
  * Загружает операции выписки на счета пользователя. Повторная загрузка того же периода добавляет только новые.
- * Правки пользователя в загруженных раньше операциях сохраняются.
+ * Правки пользователя в загруженных раньше операциях сохраняются. Переводы между его счетами связывает TransferLinker.
  */
 internal sealed class StatementImporter
 {
     private readonly JanusBudgetContext _context;
     private readonly BudgetReader _reader;
+    private readonly BudgetWriter _writer;
+    private readonly RepaymentContracts _contracts;
 
-    public StatementImporter(JanusBudgetContext context, BudgetReader reader)
+    public StatementImporter(JanusBudgetContext context, BudgetReader reader, BudgetWriter writer, RepaymentContracts contracts)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(writer);
+        ArgumentNullException.ThrowIfNull(contracts);
 
         _context = context;
         _reader = reader;
+        _writer = writer;
+        _contracts = contracts;
     }
 
     public async Task<StatementPreview> PreviewAsync(Guid userId, BankStatement statement, CancellationToken cancellationToken)
     {
         // Несколько счетов могут кончаться на одни и те же цифры: тогда подходит первый, а выбор остаётся за пользователем.
-        Dictionary<string, Guid> accountIds = [];
-        IAsyncEnumerable<AccountEntity> accounts = _context.Accounts
-            .AsNoTracking()
-            .Where(account => account.UserId == userId && account.Bank == Bank.AlfaBank && account.BankAccountDigits != null)
-            .OrderBy(account => account.CreatedAtUtc)
-            .AsAsyncEnumerable();
-        await foreach (AccountEntity account in accounts.WithCancellation(cancellationToken).ConfigureAwait(false))
-        {
-            accountIds.TryAdd(account.BankAccountDigits!, account.Id);
-        }
+        AccountEntity[] accounts = await GetBankAccounts(userId).AsNoTracking().ToArrayAsync(cancellationToken).ConfigureAwait(false);
+        ILookup<string, Guid> accountIds = accounts.ToLookup(account => account.BankAccountDigits!, account => account.Id);
 
         StatementAccount[] statementAccounts = statement.Operations
             .GroupBy(operation => operation.AccountNumber)
             .Select(operations => new StatementAccount(
                 operations.Key,
-                statement.AccountNames[operations.Key],
+                statement.Accounts[operations.Key].Name,
                 operations.Count(),
                 operations.Where(operation => operation.Kind == OperationKind.Income).Sum(operation => operation.Amount),
                 operations.Where(operation => operation.Kind == OperationKind.Expense).Sum(operation => operation.Amount),
-                accountIds.TryGetValue(GetDigits(operations.Key), out Guid id) ? id : null))
+                FindId(operations.Key),
+                statement.Accounts[operations.Key].Kind))
+            .ToArray();
+
+        // Списание со счёта выписки — пополнение для счёта, на который ушли деньги.
+        StatementAccount[] counterparties = statement.Operations
+            .Where(operation => operation.CounterpartyNumber is not null && !statement.Accounts.ContainsKey(operation.CounterpartyNumber))
+            .GroupBy(operation => operation.CounterpartyNumber!)
+            .Select(operations => new StatementAccount(
+                operations.Key,
+                string.Empty,
+                operations.Count(),
+                operations.Where(operation => operation.Kind == OperationKind.Expense).Sum(operation => operation.Amount),
+                operations.Where(operation => operation.Kind == OperationKind.Income).Sum(operation => operation.Amount),
+                FindId(operations.Key),
+                AlfaBankStatement.FindKind(operations.Key)))
             .ToArray();
 
         return new StatementPreview(
@@ -56,7 +69,15 @@ internal sealed class StatementImporter
             statement.Operations.Min(operation => operation.Date),
             statement.Operations.Max(operation => operation.Date),
             statement.ForeignCount,
-            statementAccounts);
+            statementAccounts)
+        {
+            Counterparties = counterparties,
+        };
+
+        Guid? FindId(string number)
+        {
+            return accountIds[GetDigits(number)].Select(id => (Guid?)id).FirstOrDefault();
+        }
     }
 
     // Возвращает ключ текста с причиной отказа или null.
@@ -68,9 +89,10 @@ internal sealed class StatementImporter
         }
 
         Guid[] ids = request.Accounts.Select(account => account.AccountId).OfType<Guid>().ToArray();
+        HashSet<string> numbers = GetNumbers(statement);
         bool isRepeated = ids.Distinct().Count() != ids.Length
             || request.Accounts.DistinctBy(account => account.Number).Count() != request.Accounts.Length;
-        if (isRepeated || request.Accounts.Any(account => !statement.AccountNames.ContainsKey(account.Number)))
+        if (isRepeated || request.Accounts.Any(account => !numbers.Contains(account.Number)))
         {
             return ApiTexts.STATEMENT_ACCOUNTS_INVALID;
         }
@@ -85,11 +107,32 @@ internal sealed class StatementImporter
             return ApiTexts.AMOUNT_INVALID;
         }
 
+        string? settingsReason = request.Accounts
+            .Select(account => account.Settings is null ? null : _writer.Validate(account.Settings))
+            .FirstOrDefault(reason => reason is not null);
+        if (settingsReason is not null)
+        {
+            return settingsReason;
+        }
+
         int count = await _context.Accounts
             .CountAsync(account => account.UserId == userId && ids.Contains(account.Id), cancellationToken)
             .ConfigureAwait(false);
 
-        return count == ids.Length ? null : ApiTexts.ACCOUNT_NOT_FOUND;
+        if (count != ids.Length)
+        {
+            return ApiTexts.ACCOUNT_NOT_FOUND;
+        }
+
+        foreach (ImportAccountRequest account in request.Accounts.Where(account => account.AccountId is not null && account.Settings is not null))
+        {
+            if (await _writer.ValidateChangeAsync(userId, account.AccountId!.Value, account.Settings!, cancellationToken).ConfigureAwait(false) is { } reason)
+            {
+                return reason;
+            }
+        }
+
+        return null;
     }
 
     public async Task<ImportResult> ImportAsync(Guid userId, ImportStatementRequest request, BankStatement statement, CancellationToken cancellationToken)
@@ -97,20 +140,67 @@ internal sealed class StatementImporter
         // Остаток считается по уже записанным операциям, но виден должен быть только вместе с ними.
         await using IDbContextTransaction transaction = await _context.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
 
-        Dictionary<string, OperationEntity> known = await _context.Operations
-            .Where(operation => operation.UserId == userId && operation.ImportKey != null)
-            .ToDictionaryAsync(operation => operation.ImportKey!, cancellationToken)
+        OperationEntity[] stored = await _context.Operations
+            .Where(operation => operation.UserId == userId
+                && (operation.ImportKey != null || operation.TargetImportKey != null || operation.Kind == OperationKind.Transfer))
+            .ToArrayAsync(cancellationToken)
             .ConfigureAwait(false);
+
+        // У перевода между двумя счетами с выписками два ключа: по каждому находится одна и та же операция.
+        Dictionary<string, OperationEntity> known = stored
+            .SelectMany(operation => new[] { operation.ImportKey, operation.TargetImportKey }.OfType<string>().Select(key => (Key: key, Operation: operation)))
+            .ToDictionary(pair => pair.Key, pair => pair.Operation);
+        RepaymentRecordEntity[] repaymentRecords = await _context.RepaymentRecords
+            .Where(record => record.UserId == userId)
+            .ToArrayAsync(cancellationToken)
+            .ConfigureAwait(false);
+        HashSet<string> records = repaymentRecords.Select(record => record.ImportKey).ToHashSet();
         CategoryPicker categories = await CategoryPicker.CreateAsync(_context, userId, request.UseBankCategories, cancellationToken).ConfigureAwait(false);
+
+        Dictionary<string, AccountEntity> accounts = [];
+        foreach (ImportAccountRequest target in request.Accounts)
+        {
+            accounts.Add(target.Number, await GetAccountAsync(userId, target, cancellationToken).ConfigureAwait(false));
+        }
+
+        AccountEntity[] bankAccounts = await GetBankAccounts(userId).ToArrayAsync(cancellationToken).ConfigureAwait(false);
+        HashSet<string> numbers = GetNumbers(statement);
+        Dictionary<Guid, AccountEntity> knownAccounts = accounts.Values.Union(bankAccounts).ToDictionary(account => account.Id);
+        HashSet<Guid> brokerageIds = await FindBrokerageIdsAsync(knownAccounts.Keys, cancellationToken).ConfigureAwait(false);
+        HashSet<Guid> creditIds = await FindCreditIdsAsync(knownAccounts.Keys, cancellationToken).ConfigureAwait(false);
+        StatementRows rows = await StatementRows.LoadAsync(_context, userId, cancellationToken).ConfigureAwait(false);
+        Dictionary<string, AccountEntity> cards = await _contracts.LoadAsync(userId, cancellationToken).ConfigureAwait(false);
+
+        // Пополнение счёта, операции которого загружены, видно среди них. Поэтому без номера оно относится только к счёту без операций.
+        HashSet<string> loadedNumbers = statement.Operations.Select(operation => operation.AccountNumber).ToHashSet();
+        AccountEntity[] brokerages = brokerageIds
+            .Select(id => knownAccounts[id])
+            .Where(account => !account.IsClosed
+                && !rows.HasRows(account.Id)
+                && !accounts.Any(pair => pair.Value.Id == account.Id && loadedNumbers.Contains(pair.Key)))
+            .ToArray();
+
+        // Договоры видны после того, как сохранены строки этой выписки.
+        Lazy<Dictionary<string, Guid>> contractAccounts = new(() => rows.FindContractAccounts(creditIds));
+        TransferLinker linker = new(
+            _context,
+            stored,
+            number => FindAccount(number, numbers, accounts, bankAccounts),
+            operation => rows.FindContract(operation.ImportKey) is { } contract ? cards.GetValueOrDefault(contract) : null,
+            operation => rows.FindContract(operation.ImportKey) is { } contract && contractAccounts.Value.TryGetValue(contract, out Guid id)
+                ? knownAccounts.GetValueOrDefault(id)
+                : null,
+            brokerages.Length == 1 ? brokerages[0] : null,
+            brokerageIds);
 
         ImportResult result = new(0, 0, 0);
         List<(AccountEntity Account, decimal Balance)> balances = [];
 
         foreach (ImportAccountRequest target in request.Accounts)
         {
-            AccountEntity account = await GetAccountAsync(userId, target, cancellationToken).ConfigureAwait(false);
+            AccountEntity account = accounts[target.Number];
             StatementOperation[] operations = statement.Operations.Where(operation => operation.AccountNumber == target.Number).ToArray();
-            ImportResult part = ImportAccount(account, operations, known, categories);
+            ImportResult part = ImportAccount(account, brokerageIds.Contains(account.Id), operations, known, records, categories, linker, rows);
             result = new ImportResult(
                 result.AddedCount + part.AddedCount,
                 result.KnownCount + part.KnownCount,
@@ -122,7 +212,17 @@ internal sealed class StatementImporter
             }
         }
 
+        result = result with { TransferCount = linker.Link(GetTrackedOperations()) };
+
+        HashSet<Guid> addedIds = GetTrackedOperations()
+            .Where(operation => _context.Entry(operation).State == EntityState.Added)
+            .Select(operation => operation.Id)
+            .ToHashSet();
         await _context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        // Присоединённая запись — не новая операция, а ещё одна строка о погашении, которое уже есть.
+        int joinedCount = await JoinRepaymentsAsync(creditIds.Select(id => knownAccounts[id]), addedIds, cancellationToken).ConfigureAwait(false);
+        result = result with { AddedCount = result.AddedCount - joinedCount, KnownCount = result.KnownCount + joinedCount };
         await SetBalancesAsync(userId, balances, request.Today, cancellationToken).ConfigureAwait(false);
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
 
@@ -131,10 +231,20 @@ internal sealed class StatementImporter
 
     private ImportResult ImportAccount(
         AccountEntity account,
+        bool isBrokerage,
         StatementOperation[] operations,
         Dictionary<string, OperationEntity> known,
-        CategoryPicker categories)
+        HashSet<string> records,
+        CategoryPicker categories,
+        TransferLinker linker,
+        StatementRows rows)
     {
+        // На счёт, от которого в выписке есть только номер, попадают лишь переводы.
+        if (operations.Length == 0)
+        {
+            return new ImportResult(0, 0, 0);
+        }
+
         HashSet<string> keys = operations.Select(operation => operation.Key).ToHashSet();
         DateOnly from = operations.Min(operation => operation.Date);
         DateOnly to = operations.Max(operation => operation.Date);
@@ -154,29 +264,103 @@ internal sealed class StatementImporter
 
         foreach (StatementOperation operation in operations)
         {
+            rows.Save(account, operation);
+
+            // Пользователь уже отметил, что это запись о погашении, которое есть среди операций.
+            if (records.Contains(operation.Key))
+            {
+                knownCount++;
+                continue;
+            }
+
+            bool isTrade = isBrokerage && AlfaBankStatement.IsTrade(operation.Title);
             OperationEntity? entity = known.GetValueOrDefault(operation.Key) ?? TakePending(pending, operation);
+
+            if (entity is null && linker.TryAdopt(account, operation))
+            {
+                knownCount++;
+                continue;
+            }
 
             if (entity is null)
             {
                 createdAt = createdAt.AddMilliseconds(-1);
-                _context.Operations.Add(CreateOperation(Guid.CreateVersion7(createdAt), account, operation, categories));
+                _context.Operations.Add(CreateOperation(Guid.CreateVersion7(createdAt), account, operation, isTrade, categories));
                 continue;
             }
 
             knownCount++;
-            entity.ImportKey = operation.Key;
-            entity.IsPending = operation.IsPending;
 
-            if (entity.CategoryId is null && entity.Kind == operation.Kind)
+            // У проведённой операции ключ новый, и прежней её строки в выписке уже нет.
+            if (entity.IsPending && entity.Kind != OperationKind.Transfer && entity.ImportKey != operation.Key)
             {
-                entity.CategoryId = categories.PickFromBank(operation);
+                rows.Remove(entity.ImportKey);
             }
+
+            UpdateOperation(entity, operation, isTrade, categories);
         }
 
         // Банк их отменил или провёл с другой суммой: тогда вместо них уже добавлены новые.
         _context.Operations.RemoveRange(pending);
+        foreach (OperationEntity operation in pending)
+        {
+            rows.Remove(operation.ImportKey);
+        }
 
         return new ImportResult(operations.Length - knownCount, knownCount, pending.Count);
+    }
+
+    // Возвращает число присоединённых записей среди добавленных этой загрузкой.
+    private async Task<int> JoinRepaymentsAsync(
+        IEnumerable<AccountEntity> accounts,
+        HashSet<Guid> addedIds,
+        CancellationToken cancellationToken)
+    {
+        RepaymentLinker linker = new(_context);
+        int count = 0;
+        foreach (AccountEntity account in accounts)
+        {
+            OperationEntity[] records = await linker.JoinKnownAsync(account, cancellationToken).ConfigureAwait(false);
+            count += records.Count(record => addedIds.Contains(record.Id));
+        }
+
+        await _context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        return count;
+    }
+
+    private static void UpdateOperation(OperationEntity entity, StatementOperation operation, bool isTrade, CategoryPicker categories)
+    {
+        // Перевод уже связан с обоими счетами, остальное в нём менять незачем.
+        if (entity.Kind == OperationKind.Transfer)
+        {
+            entity.IsPending = operation.IsPending;
+
+            return;
+        }
+
+        // Правку пользователя видно по времени изменения, поэтому проверка идёт до записи.
+        bool isUntouched = TransferLinker.IsUntouched(entity);
+        entity.ImportKey = operation.Key;
+        entity.IsPending = operation.IsPending;
+
+        if (entity.IsTrade || entity.Kind != operation.Kind || entity.CategoryId is not null || entity.ExternalAccountNumber is not null)
+        {
+            return;
+        }
+
+        if (isUntouched && entity.Mcc is null && operation.CounterpartyNumber is not null)
+        {
+            entity.ExternalAccountNumber = operation.CounterpartyNumber;
+        }
+        else if (isTrade)
+        {
+            entity.IsTrade = isUntouched;
+        }
+        else
+        {
+            entity.CategoryId = categories.PickFromBank(operation);
+        }
     }
 
     // При проведении банк меняет описание операции, а день, сумму и код точки обычно нет.
@@ -195,7 +379,12 @@ internal sealed class StatementImporter
         return match;
     }
 
-    private static OperationEntity CreateOperation(Guid id, AccountEntity account, StatementOperation operation, CategoryPicker categories)
+    private static OperationEntity CreateOperation(
+        Guid id,
+        AccountEntity account,
+        StatementOperation operation,
+        bool isTrade,
+        CategoryPicker categories)
     {
         return new OperationEntity()
         {
@@ -205,11 +394,13 @@ internal sealed class StatementImporter
             Date = operation.Date,
             Amount = operation.Amount,
             AccountId = account.Id,
-            CategoryId = categories.Pick(operation),
-            Mcc = operation.Mcc,
+            CategoryId = operation.CounterpartyNumber is null && !isTrade ? categories.Pick(operation) : null,
+            Mcc = isTrade ? null : operation.Mcc,
             Title = operation.Title,
+            ExternalAccountNumber = isTrade ? null : operation.CounterpartyNumber,
             ImportKey = operation.Key,
             IsPending = operation.IsPending,
+            IsTrade = isTrade,
         };
     }
 
@@ -234,7 +425,69 @@ internal sealed class StatementImporter
         // Раз по счёту снова загружают операции, им пользуются.
         account.IsClosed = false;
 
+        if (target.Settings is not null)
+        {
+            await _writer.ApplyKindAsync(account.Id, target.Settings, cancellationToken).ConfigureAwait(false);
+        }
+
         return account;
+    }
+
+    private IQueryable<AccountEntity> GetBankAccounts(Guid userId)
+    {
+        return _context.Accounts
+            .Where(account => account.UserId == userId && account.Bank == Bank.AlfaBank && account.BankAccountDigits != null)
+            .OrderBy(account => account.CreatedAtUtc);
+    }
+
+    // Счета, которые создаёт или меняет эта загрузка, есть только в контексте.
+    private async Task<HashSet<Guid>> FindBrokerageIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
+    {
+        await _context.BrokerageAccounts.Where(brokerage => ids.Contains(brokerage.Id)).LoadAsync(cancellationToken).ConfigureAwait(false);
+
+        return _context.BrokerageAccounts.Local.Select(brokerage => brokerage.Id).Intersect(ids).ToHashSet();
+    }
+
+    private async Task<HashSet<Guid>> FindCreditIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
+    {
+        await _context.CreditAccounts.Where(credit => ids.Contains(credit.Id)).LoadAsync(cancellationToken).ConfigureAwait(false);
+
+        return _context.CreditAccounts.Local.Select(credit => credit.Id).Intersect(ids).ToHashSet();
+    }
+
+    private OperationEntity[] GetTrackedOperations()
+    {
+        return _context.ChangeTracker
+            .Entries<OperationEntity>()
+            .Where(entry => entry.State != EntityState.Deleted)
+            .Select(entry => entry.Entity)
+            .ToArray();
+    }
+
+    /*
+     * Счёт, выбранный для номера в этой загрузке, известен точно. Если пользователь номер пропустил, счёта нет, даже когда цифры подходят.
+     * Номера из прошлых выписок узнаются по последним цифрам, и только если такой счёт один.
+     */
+    private static AccountEntity? FindAccount(
+        string number,
+        HashSet<string> statementNumbers,
+        Dictionary<string, AccountEntity> accounts,
+        AccountEntity[] bankAccounts)
+    {
+        if (accounts.TryGetValue(number, out AccountEntity? account) || statementNumbers.Contains(number))
+        {
+            return account;
+        }
+
+        AccountEntity[] matches = bankAccounts.Where(entity => entity.BankAccountDigits == GetDigits(number)).ToArray();
+
+        return matches.Length == 1 ? matches[0] : null;
+    }
+
+    // Номера счетов выписки и счетов, на которые с них переводили деньги или с которых их получали.
+    private static HashSet<string> GetNumbers(BankStatement statement)
+    {
+        return statement.Accounts.Keys.Concat(statement.Operations.Select(operation => operation.CounterpartyNumber).OfType<string>()).ToHashSet();
     }
 
     // Начальный остаток подбирается так, чтобы сегодняшний совпал с указанным.

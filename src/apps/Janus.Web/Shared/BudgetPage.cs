@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Dtoriki.Blazor.Localization;
 using Janus.Budget.Contracts;
+using Janus.Budget.Mud;
 using Janus.Budget.Mud.Components;
 using Janus.Web.Resources;
 using Janus.Web.Services;
@@ -88,7 +89,7 @@ public abstract class BudgetPage : LocalizedComponentBase<WebTexts>
     }
 
     /// <summary>
-    /// Открывает окно новой или существующей операции.
+    /// Открывает окно новой операции или всё, что известно о существующей. Правка открывается в том же окне.
     /// </summary>
     /// <param name="operation">Операция либо <see langword="null"/> для новой.</param>
     /// <param name="accounts">Все счета пользователя. Закрытые предлагаются, только если операция уже относится к ним.</param>
@@ -105,28 +106,29 @@ public abstract class BudgetPage : LocalizedComponentBase<WebTexts>
         DateOnly today,
         Guid? accountId = null)
     {
-        AccountDetails[] choices = accounts
-            .Where(account => !account.IsClosed || account.Id == operation?.AccountId || account.Id == operation?.TargetAccountId)
-            .ToArray();
-        DialogParameters<OperationDialog> parameters = new()
+        if (operation is null)
         {
-            { dialog => dialog.Accounts, choices },
-            { dialog => dialog.AccountId, accountId },
-            { dialog => dialog.Categories, categories },
-            { dialog => dialog.Mccs, mccs },
-            { dialog => dialog.Today, today },
-            { dialog => dialog.Operation, operation },
-            { dialog => dialog.OnFindCategory, FindCategoryAsync },
-            { dialog => dialog.OnCountSameTitle, (kind, title) => CountSameTitleAsync(kind, title, operation?.Id) },
-            { dialog => dialog.OnSave, request => ChangeAsync(() => Client.SaveOperationAsync(operation?.Id, request)) },
-        };
+            DialogParameters<OperationDialog> newParameters = new()
+            {
+                { dialog => dialog.Options, CreateFormOptions(null, accounts, categories, mccs, today, accountId, null) },
+            };
 
-        if (operation is not null)
-        {
-            parameters.Add(dialog => dialog.OnDelete, () => ChangeAsync(() => Client.DeleteOperationAsync(operation.Id)));
+            await Dialogs.ShowAsync<OperationDialog>(null, newParameters, WindowOptions);
+
+            return;
         }
 
-        await Dialogs.ShowAsync<OperationDialog>(null, parameters, WindowOptions);
+        DialogParameters<OperationCardDialog> parameters = new()
+        {
+            { dialog => dialog.Operation, operation },
+            { dialog => dialog.Accounts, accounts },
+            { dialog => dialog.Mccs, mccs },
+            { dialog => dialog.OnLoad, () => FindCardAsync(operation.Id) },
+            { dialog => dialog.OnEdit, (current, contractAccountId) => CreateFormOptions(current, accounts, categories, mccs, today, accountId, contractAccountId) },
+            { dialog => dialog.OnSave, request => ChangeAsync(() => Client.SaveOperationAsync(operation.Id, request)) },
+        };
+
+        await Dialogs.ShowAsync<OperationCardDialog>(null, parameters, WindowOptions);
     }
 
     /// <summary>
@@ -137,6 +139,53 @@ public abstract class BudgetPage : LocalizedComponentBase<WebTexts>
     protected static AccountDetails[] SelectVisible(IReadOnlyList<AccountDetails> accounts)
     {
         return accounts.Where(account => !account.IsClosed || account.Balance != 0).ToArray();
+    }
+
+    // Закрытые счета предлагаются, только если операция уже относится к ним.
+    private OperationFormOptions CreateFormOptions(
+        OperationDetails? operation,
+        IReadOnlyList<AccountDetails> accounts,
+        IReadOnlyList<CategoryDetails> categories,
+        IReadOnlyList<MccDetails> mccs,
+        DateOnly today,
+        Guid? accountId,
+        Guid? contractAccountId)
+    {
+        AccountDetails[] choices = accounts
+            .Where(account => !account.IsClosed || account.Id == operation?.AccountId || account.Id == operation?.TargetAccountId)
+            .ToArray();
+
+        // У перевода второй счёт уже известен, а у операции без названия похожих нет.
+        bool hasSameTransfers = operation is { Kind: not OperationKind.Transfer, ExternalAccountNumber: null, Title: not null };
+
+        return new OperationFormOptions()
+        {
+            Accounts = choices,
+            AccountId = accountId,
+            ContractAccountId = contractAccountId,
+            Categories = categories,
+            Mccs = mccs,
+            Today = today,
+            Operation = operation,
+            OnFindCategory = FindCategoryAsync,
+            OnCountSameTitle = (kind, title) => CountSameTitleAsync(kind, title, operation?.Id),
+            OnCountSameTransfers = hasSameTransfers ? () => CountSameTransfersAsync(operation!) : null,
+            OnSave = request => ChangeAsync(() => Client.SaveOperationAsync(operation?.Id, request)),
+            OnDelete = operation is null ? null : () => ChangeAsync(() => Client.DeleteOperationAsync(operation.Id)),
+        };
+    }
+
+    // Без этих данных окно покажет то, что известно из списка.
+    private async Task<OperationCard?> FindCardAsync(Guid id)
+    {
+        try
+        {
+            return await Client.GetOperationCardAsync(id, CancellationToken.None);
+        }
+        catch (Exception exception) when (exception is AccessTokenNotAvailableException or HttpRequestException or JsonException or OperationCanceledException)
+        {
+            return null;
+        }
     }
 
     // Подсказка необязательна: без неё пользователь выберет категорию сам.
@@ -152,12 +201,19 @@ public abstract class BudgetPage : LocalizedComponentBase<WebTexts>
         }
     }
 
+    private async Task<int> CountSameTransfersAsync(OperationDetails operation)
+    {
+        IReadOnlyList<SameTitleCount> counts = await CountSameTitleAsync(operation.Kind, operation.Title!, operation.Id, operation.AccountId);
+
+        return counts.Sum(count => count.Count);
+    }
+
     // Без этих чисел окно не предложит изменить остальные операции, но саму операцию сохранит.
-    private async Task<IReadOnlyList<SameTitleCount>> CountSameTitleAsync(OperationKind kind, string title, Guid? exceptId)
+    private async Task<IReadOnlyList<SameTitleCount>> CountSameTitleAsync(OperationKind kind, string title, Guid? exceptId, Guid? accountId = null)
     {
         try
         {
-            return await Client.GetSameTitleCountsAsync(kind, title, exceptId, CancellationToken.None).ToArrayAsync();
+            return await Client.GetSameTitleCountsAsync(kind, title, exceptId, CancellationToken.None, accountId).ToArrayAsync();
         }
         catch (Exception exception) when (exception is AccessTokenNotAvailableException or HttpRequestException or IOException or JsonException or OperationCanceledException)
         {

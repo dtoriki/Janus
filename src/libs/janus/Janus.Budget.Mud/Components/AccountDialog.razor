@@ -8,19 +8,19 @@
     <DialogContent>
         <form id="@_formId" class="budget-form" novalidate @onsubmit="SaveAsync">
             <MudTextField @bind-Value="_name" Label="@Localizer[BudgetMudTexts.FIELD_NAME]" Variant="Variant.Outlined" MaxLength="BudgetLimits.ACCOUNT_NAME_MAX_LENGTH" autocomplete="off" Error="@(GetError(string.IsNullOrWhiteSpace(_name), BudgetMudTexts.NAME_ERROR) is not null)" ErrorText="@GetError(string.IsNullOrWhiteSpace(_name), BudgetMudTexts.NAME_ERROR)" />
-            <MudSwitch T="bool" Value="IsCredit" ValueChanged="SelectCredit" Color="Color.Primary">@Localizer[BudgetMudTexts.CREDIT_SWITCH]</MudSwitch>
-            <MoneyField @bind-Value="_amount" Label="@Localizer[_kind.AmountLabel]" ErrorText="@GetError(_amount is null, BudgetMudTexts.BALANCE_ERROR)" />
-            @if (IsCredit)
+            <AccountKindSwitch Kinds="_kinds.All" Value="_kinds.Selected" ValueChanged="SelectKind" />
+            <MoneyField @bind-Value="_amount" Label="@Localizer[_kinds.Selected.AmountLabel]" ErrorText="@GetError(_amount is null, BudgetMudTexts.BALANCE_ERROR)" />
+            @if (_kinds.Selected.AmountHint is not null)
             {
-                <p class="budget-form__hint">@Localizer[BudgetMudTexts.CREDIT_DEBT_HINT]</p>
+                <p class="budget-form__hint">@Localizer[_kinds.Selected.AmountHint]</p>
             }
             @if (Balance is not null)
             {
                 <p class="budget-form__hint">@Localizer[BudgetMudTexts.ACCOUNT_OPENING_HINT, MoneyText.Format(GetOpeningBalance(Balance.Value))]</p>
             }
-            @if (IsCredit)
+            @if (_kinds.Selected == _kinds.Credit)
             {
-                <CreditFields Input="_credit" InputChanged="StateHasChanged" Balance="Balance" Today="Today" DebtSince="@((Account as CreditAccountDetails)?.DebtSince)" IsDebtOlderThanOperations="@(Account is CreditAccountDetails { Balance: < 0, DebtSince: null })" IsChecked="_isChecked" />
+                <CreditFields Input="_kinds.Credit" InputChanged="StateHasChanged" Balance="Balance" Today="Today" DebtSince="@((Account as CreditAccountDetails)?.DebtSince)" IsDebtOlderThanOperations="@(Account is CreditAccountDetails { Balance: < 0, DebtSince: null })" IsChecked="_isChecked" />
             }
             <div class="budget-form__pair">
                 <MudSelect T="Bank?" @bind-Value="_bank" Label="@Localizer[BudgetMudTexts.FIELD_BANK]" Variant="Variant.Outlined" ToStringFunc="GetBankName">

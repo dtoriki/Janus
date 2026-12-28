@@ -138,4 +138,13 @@
   <data name="ImportTitle" xml:space="preserve">
     <value>Импорт из Альфа-Банка</value>
   </data>
+  <data name="Holdings" xml:space="preserve">
+    <value>Бумаги</value>
+  </data>
+  <data name="Trades" xml:space="preserve">
+    <value>Сделки</value>
+  </data>
+  <data name="AddTrade" xml:space="preserve">
+    <value>Добавить сделку</value>
+  </data>
 </root>

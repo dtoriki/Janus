@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace Janus.Budget.Contracts;
 
 /// <summary>
-/// Счёт выписки и счёт пользователя, на который попадут его операции.
+/// Счёт из выписки и счёт пользователя, которому он соответствует. На него попадут операции этого счёта и переводы с его номером.
 /// </summary>
 public sealed record ImportAccountRequest
 {
@@ -29,4 +29,10 @@ public sealed record ImportAccountRequest
     /// <see langword="null"/> оставляет начальный остаток прежним, у нового счёта — нулевым.
     /// </summary>
     public decimal? Balance { get; init; }
+
+    /// <summary>
+    /// Возвращает или инициализирует вид счёта и данные этого вида. <see langword="null"/> оставляет вид прежним, новый счёт — обычным.
+    /// Название и остаток из этих данных не используются: их задают <see cref="Name"/> и <see cref="Balance"/>.
+    /// </summary>
+    public SaveAccountRequest? Settings { get; init; }
 }

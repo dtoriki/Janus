@@ -1,0 +1,56 @@
+@namespace Janus.Budget.Mud.Components
+@inherits LocalizedComponentBase<BudgetMudTexts>
+
+<MudDialog Class="budget-dialog">
+    <TitleContent>
+        <h2>@Localizer[Trade is null ? BudgetMudTexts.TRADE_NEW : BudgetMudTexts.TRADE_EDIT]</h2>
+    </TitleContent>
+    <DialogContent>
+        <form id="@_formId" class="budget-form" novalidate @onsubmit="SaveAsync">
+            <div class="budget-segments budget-segments--pair" role="group" aria-label="@Localizer[BudgetMudTexts.TRADE_KIND]">
+                @foreach ((TradeKind kind, string key) in _kinds)
+                {
+                    <button @key="kind" type="button" aria-pressed="@(kind == _kind ? "true" : "false")" @onclick="@(() => _kind = kind)">@Localizer[key]</button>
+                }
+            </div>
+            <MudAutocomplete T="SecurityDetails" @bind-Value="_security" SearchFunc="FindSecuritiesAsync" ToStringFunc="@(security => security?.Name)" ResetValueOnEmptyText="true" MaxItems="null" Label="@Localizer[BudgetMudTexts.FIELD_SECURITY]" Placeholder="@Localizer[BudgetMudTexts.SECURITY_PLACEHOLDER]" Variant="Variant.Outlined" autocomplete="off" Error="@(GetError(_security is null, BudgetMudTexts.SECURITY_ERROR) is not null)" ErrorText="@GetError(_security is null, BudgetMudTexts.SECURITY_ERROR)">
+                <ItemTemplate Context="security">
+                    <span class="budget-security">@security.Name<small>@security.Code@(security.Price is null ? null : $" · {MoneyText.FormatPrice(security.Price.Value)}")</small></span>
+                </ItemTemplate>
+                <NoItemsTemplate>
+                    <span class="budget-security">@Localizer[BudgetMudTexts.SECURITY_NOT_FOUND]</span>
+                </NoItemsTemplate>
+            </MudAutocomplete>
+            <div class="budget-form__pair">
+                <MudNumericField T="int?" Class="budget-money" @bind-Value="_quantity" Immediate="true" HideSpinButtons="true" Label="@Localizer[BudgetMudTexts.FIELD_QUANTITY]" Placeholder="@Localizer[BudgetMudTexts.QUANTITY_PLACEHOLDER]" Variant="Variant.Outlined" InputMode="InputMode.numeric" autocomplete="off" Error="@(GetError(IsQuantityInvalid, BudgetMudTexts.QUANTITY_ERROR) is not null)" ErrorText="@GetError(IsQuantityInvalid, BudgetMudTexts.QUANTITY_ERROR)" />
+                <MoneyField @bind-Value="_amount" Label="@Localizer[BudgetMudTexts.FIELD_TRADE_AMOUNT]" ErrorText="@GetError(_amount is null or <= 0, BudgetMudTexts.AMOUNT_ERROR)" />
+            </div>
+            @if (AmountNow is not null && AmountNow != _amount)
+            {
+                <button type="button" class="budget-link budget-form__close" @onclick="@(() => _amount = AmountNow)">@Localizer[BudgetMudTexts.TRADE_AMOUNT_NOW, MoneyText.Format(AmountNow.Value)]</button>
+            }
+            @if (_security?.Kind == SecurityKind.Bond)
+            {
+                <p class="budget-form__hint">@Localizer[BudgetMudTexts.TRADE_BOND_HINT]</p>
+            }
+            <div class="budget-form__pair">
+                <MoneyField @bind-Value="_fee" EmptyAmount="0" Label="@Localizer[BudgetMudTexts.FIELD_TRADE_FEE]" ErrorText="@GetError(_fee is null or < 0, BudgetMudTexts.TRADE_FEE_ERROR)" />
+                <MudDatePicker @bind-Date="_date" MaxDate="@Today.ToDateTime(TimeOnly.MinValue)" Label="@Localizer[BudgetMudTexts.FIELD_DATE]" Variant="Variant.Outlined" Culture="@CultureInfo.CurrentCulture" Editable="true" Error="@(GetError(_date is null, BudgetMudTexts.DATE_ERROR) is not null)" ErrorText="@GetError(_date is null, BudgetMudTexts.DATE_ERROR)" />
+            </div>
+            <MudSwitch T="bool" @bind-Value="_affectsMoney" Color="Color.Primary">@Localizer[BudgetMudTexts.TRADE_AFFECTS_MONEY]</MudSwitch>
+            <p class="budget-form__hint">@Localizer[BudgetMudTexts.TRADE_AFFECTS_MONEY_HINT]</p>
+            @if (_failure is not null)
+            {
+                <p class="budget-form__error" role="alert">@_failure</p>
+            }
+        </form>
+    </DialogContent>
+    <DialogActions>
+        @if (OnDelete is not null)
+        {
+            <button type="button" class="budget-link budget-link--start" @onclick="DeleteAsync">@Localizer[_isDeleteAsked ? BudgetMudTexts.DELETE_CONFIRM : BudgetMudTexts.DELETE]</button>
+        }
+        <button type="button" class="budget-link" @onclick="@(() => Dialog.Cancel())">@Localizer[BudgetMudTexts.CANCEL]</button>
+        <MudButton form="@_formId" ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary">@Localizer[BudgetMudTexts.SAVE]</MudButton>
+    </DialogActions>
+</MudDialog>

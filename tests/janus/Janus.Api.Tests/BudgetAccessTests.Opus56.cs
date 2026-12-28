@@ -56,7 +56,7 @@ public partial class BudgetAccessTests
     [InlineData("/api/accounts?on=2026-12-20", "[]")]
     [InlineData("/api/operations?from=2026-12-01&to=2026-12-31", "[]")]
     [InlineData("/api/categories", "[]")]
-    [InlineData("/api/reports/flow?from=2026-12-01&to=2026-12-31", """{"income":[],"expenses":[],"incomeByMcc":[],"expensesByMcc":[],"incomeByTitle":[],"expensesByTitle":[],"accountKinds":[],"closingBalance":0.0,"firstOperationOn":null}""")]
+    [InlineData("/api/reports/flow?from=2026-12-01&to=2026-12-31", """{"income":[],"expenses":[],"incomeByMcc":[],"expensesByMcc":[],"incomeByTitle":[],"expensesByTitle":[],"accountKinds":[],"closingBalance":0.0,"firstOperationOn":null,"openingBalance":0.0,"saleProfit":0,"saleLoss":0}""")]
     [InlineData("/api/reports/balance?from=2026-12-20&to=2026-12-20", """[{"date":"2026-12-20","balance":0.0}]""")]
     public async Task Get_ReturnsNothing_AboutOtherUser(string uri, string expected)
     {

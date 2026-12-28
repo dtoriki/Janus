@@ -11,6 +11,10 @@ internal sealed record StatementRow
 
     public string? Account { get; init; } = StatementFile.ACCOUNT;
 
+    public string? AccountName { get; init; } = StatementFile.ACCOUNT_NAME;
+
+    public string? CardName { get; init; } = "Карта";
+
     public string? Card { get; init; } = "220000******0000";
 
     public string? Description { get; init; } = @"GOROD\MAGAZIN";
@@ -26,6 +30,13 @@ internal sealed record StatementRow
     public string? Mcc { get; init; } = "5411.0";
 
     public string? Kind { get; init; } = "Списание";
+
+    // Пустой день проводки означает, что он совпадает с днём операции.
+    public string? PostedDate { get; init; }
+
+    public string? Comment { get; init; }
+
+    public string? Cashback { get; init; }
 }
 
 /*
@@ -41,7 +52,7 @@ internal static class StatementFile
     private static readonly string[] _header =
     [
         "Дата операции", "Дата проводки", "Название счета", "Номер счета", "Название карты", "Номер карты", "Описание операции",
-        "Сумма", "Валюта", "Статус", "Категория", "MCC код", "Тип", "Комментарий",
+        "Сумма", "Валюта", "Статус", "Категория", "MCC код", "Тип", "Комментарий", "Кэшбэк", "Тип кэшбэка",
     ];
 
     public static byte[] Create(params StatementRow[] rows)
@@ -69,8 +80,9 @@ internal static class StatementFile
     {
         return
         [
-            row.Date, row.Date, ACCOUNT_NAME, row.Account, row.Card is null ? null : "Карта", row.Card, row.Description,
-            row.Amount, row.Currency, row.Status, row.Category, row.Mcc, row.Kind, null,
+            row.Date, row.PostedDate ?? row.Date, row.AccountName, row.Account, row.Card is null ? null : row.CardName, row.Card, row.Description,
+            row.Amount, row.Currency, row.Status, row.Category, row.Mcc, row.Kind, row.Comment,
+            row.Cashback, row.Cashback is null ? null : "Рубли",
         ];
     }
 
@@ -82,7 +94,7 @@ internal static class StatementFile
             Cell cell = new() { CellReference = $"{(char)('A' + column)}{number}" };
             if (values[column] is { } value)
             {
-                bool isNumber = number > 1 && (_header[column] is "Сумма" or "MCC код");
+                bool isNumber = number > 1 && (_header[column] is "Сумма" or "MCC код" or "Кэшбэк");
                 if (!isNumber)
                 {
                     texts.AppendChild(new SharedStringItem(new Text(value)));

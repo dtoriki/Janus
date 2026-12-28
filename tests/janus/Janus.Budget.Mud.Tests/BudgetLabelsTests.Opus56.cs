@@ -9,6 +9,7 @@
  * 2. Прогноз до ближайшего дохода и без него.
  * 3. Операция без названия подписана категорией, видом перевода или отметкой, что категории нет.
  * 4. Линия рисунка подписана по признаку группировки.
+ * 5. Линия денег за сделки с бумагами подписана по направлению.
  */
 
 using System.Globalization;
@@ -45,6 +46,25 @@ public partial class BudgetLabelsTests
 
         // Assert
         Assert.Equal(expected, name.Replace('\u00a0', ' '));
+    }
+
+    /*
+     * Этот тест проверяет, что деньги за купленные и проданные бумаги подписаны по-разному.
+     */
+    [Theory(Timeout = TestTimeouts.UNIT)]
+    [InlineData("ru", true, "Продажа бумаг")]
+    [InlineData("ru", false, "Покупка бумаг")]
+    [InlineData("en", false, "Securities bought")]
+    public void GetAccountKind_NamesTrades(string language, bool isIncoming, string expected)
+    {
+        // Arrange
+        IStringLocalizer localizer = CreateLocalizer(language);
+
+        // Act
+        string name = BudgetLabels.GetAccountKind(localizer, AccountKinds.TRADES, isIncoming);
+
+        // Assert
+        Assert.Equal(expected, name);
     }
 
     /*

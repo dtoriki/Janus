@@ -1,0 +1,38 @@
+@namespace Janus.Budget.Mud.Components
+@inherits LocalizedComponentBase<BudgetMudTexts>
+
+@if (Values.Count < 2)
+{
+    <p class="budget-value budget-value__empty">@Localizer[BudgetMudTexts.VALUE_CHART_EMPTY]</p>
+}
+else
+{
+    <div class="budget-value" role="img" aria-label="@GetDescription()" @onpointerleave="@(() => _pointed = null)">
+        <div class="budget-value__plot">
+            @foreach (decimal tick in _scale.Ticks)
+            {
+                <div @key="tick" class="budget-value__tick" style="@GetTop(tick)" aria-hidden="true"><span>@MoneyText.FormatNumber(tick)</span></div>
+            }
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                <polyline points="@_line" vector-effect="non-scaling-stroke" />
+            </svg>
+            <i class="budget-value__dot" style="@GetPosition(_pointed ?? Values[^1])"></i>
+            @for (int index = 0; index < Values.Count; index++)
+            {
+                AccountValue value = Values[index];
+                <i @key="value.Date" class="budget-value__day" style="@GetZone(index)" @onpointerenter="@(() => _pointed = value)"></i>
+            }
+            @if (_pointed is not null)
+            {
+                <i class="budget-value__cursor" style="@GetLeft(_pointed)"></i>
+                <div class="@($"budget-timeline__tip{(GetShare(_pointed) > 50 ? " budget-timeline__tip--left" : null)}")" style="@GetLeft(_pointed)">
+                    <span>@BudgetLabels.GetDay(Localizer, _pointed.Date, Today)</span>
+                    <b>@MoneyText.Format(_pointed.Total)</b>
+                    <span>@Localizer[BudgetMudTexts.SECURITIES]: @MoneyText.Format(_pointed.Securities)</span>
+                    <span>@Localizer[BudgetMudTexts.FREE_MONEY]: @MoneyText.Format(_pointed.Money)</span>
+                </div>
+            }
+        </div>
+        <p class="budget-value__dates" aria-hidden="true"><span>@BudgetLabels.GetDate(Localizer, Values[0].Date, Today)</span><span>@BudgetLabels.GetDate(Localizer, Values[^1].Date, Today)</span></p>
+    </div>
+}
