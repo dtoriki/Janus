@@ -50,6 +50,8 @@ internal sealed class ApiFixture : IAsyncDisposable
     {
         SqliteConnection connection = new("DataSource=:memory:");
         await connection.OpenAsync(cancellationToken);
+        // Встроенная функция SQLite меняет регистр только у латиницы, а PostgreSQL — у всех букв.
+        connection.CreateFunction("lower", (string? text) => text?.ToLowerInvariant(), isDeterministic: true);
 
         RsaSecurityKey signingKey = new(RSA.Create(2048)) { KeyId = "test-key" };
         IHost host = await StartHostAsync(connection, signingKey, cancellationToken);

@@ -192,6 +192,27 @@
   <data name="ShowMore" xml:space="preserve">
     <value>Show more</value>
   </data>
+  <data name="SearchLabel" xml:space="preserve">
+    <value>Search transactions</value>
+  </data>
+  <data name="SearchPlaceholder" xml:space="preserve">
+    <value>Title, category or amount</value>
+  </data>
+  <data name="SearchHint" xml:space="preserve">
+    <value>Searches titles, categories, accounts, MCC and amounts of all time.</value>
+  </data>
+  <data name="SearchEmpty" xml:space="preserve">
+    <value>Nothing found. Try part of a word or another amount.</value>
+  </data>
+  <data name="SearchCount" xml:space="preserve">
+    <value>Found: {0}</value>
+  </data>
+  <data name="SearchIncome" xml:space="preserve">
+    <value>income {0}</value>
+  </data>
+  <data name="SearchExpenses" xml:space="preserve">
+    <value>expenses {0}</value>
+  </data>
   <data name="NewAccount" xml:space="preserve">
     <value>New account</value>
   </data>

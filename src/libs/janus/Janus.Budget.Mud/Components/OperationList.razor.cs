@@ -6,14 +6,16 @@ using Microsoft.AspNetCore.Components;
 namespace Janus.Budget.Mud.Components;
 
 /// <summary>
-/// Список операций. Сначала показаны шесть, остальные открываются частями.
+/// Список операций. Сначала показаны шесть, остальные открываются частями. Полный список показан сразу.
 /// </summary>
 public partial class OperationList : LocalizedComponentBase<BudgetMudTexts>
 {
     private const int FIRST_COUNT = 6;
     private const int PAGE_SIZE = 20;
 
-    private int _visibleCount = FIRST_COUNT;
+    private int _addedCount;
+
+    private int VisibleCount => IsFull ? Operations.Count : FIRST_COUNT + _addedCount;
 
     /// <summary>
     /// Возвращает или задаёт операции в порядке показа.
@@ -49,6 +51,12 @@ public partial class OperationList : LocalizedComponentBase<BudgetMudTexts>
     public string? EmptyText { get; set; }
 
     /// <summary>
+    /// Возвращает или задаёт признак полного списка: все операции показаны сразу, у операций с названием видна категория.
+    /// </summary>
+    [Parameter]
+    public bool IsFull { get; set; }
+
+    /// <summary>
     /// Возвращает или задаёт обработчик нажатия на операцию.
     /// </summary>
     [Parameter]
@@ -59,6 +67,12 @@ public partial class OperationList : LocalizedComponentBase<BudgetMudTexts>
     /// </summary>
     public OperationList()
     {
+    }
+
+    // Без названия операция и так подписана категорией.
+    private string? GetCategory(OperationDetails operation)
+    {
+        return IsFull && operation.Title is not null && operation.Category is not null ? $" · {operation.Category}" : null;
     }
 
     private string GetAccounts(OperationDetails operation)

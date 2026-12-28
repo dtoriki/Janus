@@ -65,6 +65,13 @@ public sealed class BudgetMudTexts
     internal const string FORECAST_SHORT_ON = "ForecastShortOn";
     internal const string FORECAST_EMPTY = "ForecastEmpty";
     internal const string SHOW_MORE = "ShowMore";
+    internal const string SEARCH_LABEL = "SearchLabel";
+    internal const string SEARCH_PLACEHOLDER = "SearchPlaceholder";
+    internal const string SEARCH_HINT = "SearchHint";
+    internal const string SEARCH_EMPTY = "SearchEmpty";
+    internal const string SEARCH_COUNT = "SearchCount";
+    internal const string SEARCH_INCOME = "SearchIncome";
+    internal const string SEARCH_EXPENSES = "SearchExpenses";
     internal const string NEW_ACCOUNT = "NewAccount";
     internal const string VIEW_GROUP = "ViewGroup";
     internal const string VIEW_FLOW = "ViewFlow";

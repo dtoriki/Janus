@@ -1,0 +1,37 @@
+@namespace Janus.Budget.Mud.Components
+@inherits LocalizedComponentBase<BudgetMudTexts>
+
+<div class="@($"budget-search{(IsBusy ? " budget-search--busy" : null)}")" aria-busy="@(IsBusy ? "true" : "false")">
+    <div class="budget-form">
+        <MudTextField T="string"
+                      Value="Text"
+                      ValueChanged="TextChanged"
+                      DebounceInterval="DEBOUNCE_MILLISECONDS"
+                      InputType="InputType.Search"
+                      Placeholder="@Localizer[BudgetMudTexts.SEARCH_PLACEHOLDER]"
+                      Variant="Variant.Outlined"
+                      Adornment="Adornment.Start"
+                      AdornmentIcon="@Icons.Material.Filled.Search"
+                      MaxLength="BudgetLimits.SEARCH_TEXT_MAX_LENGTH"
+                      AutoFocus="true"
+                      autocomplete="off"
+                      aria-label="@Localizer[BudgetMudTexts.SEARCH_LABEL]" />
+    </div>
+    @if (Failure is not null)
+    {
+        <p class="budget-form__error" role="alert">@Failure</p>
+    }
+    <p class="budget-form__hint" role="status">@Summary</p>
+    @if (Result is null)
+    {
+        @ChildContent
+    }
+    else if (Result.Count > 0)
+    {
+        <OperationList IsFull="true" Operations="Result.Operations" Accounts="Accounts" Mccs="Mccs" Today="Today" OnSelect="OnSelect" />
+        @if (Result.Operations.Count < Result.Count)
+        {
+            <button type="button" class="budget-link" disabled="@IsBusy" @onclick="OnMore">@Localizer[BudgetMudTexts.SHOW_MORE]</button>
+        }
+    }
+</div>

@@ -87,6 +87,12 @@
   <data name="Retry" xml:space="preserve">
     <value>Повторить</value>
   </data>
+  <data name="SearchTitle" xml:space="preserve">
+    <value>Поиск по операциям</value>
+  </data>
+  <data name="SearchClose" xml:space="preserve">
+    <value>Закрыть поиск</value>
+  </data>
   <data name="SignInFailed" xml:space="preserve">
     <value>Не удалось войти</value>
   </data>

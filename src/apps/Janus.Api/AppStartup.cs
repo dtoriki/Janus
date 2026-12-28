@@ -49,6 +49,7 @@ public sealed class AppStartup
 
         services.AddJanusBudgetData(_configuration);
         services.AddScoped<BudgetReader>();
+        services.AddScoped<OperationSearcher>();
         services.AddScoped<BudgetWriter>();
         services.AddScoped<StatementImporter>();
 

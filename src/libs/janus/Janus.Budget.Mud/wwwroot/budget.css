@@ -515,6 +515,23 @@
     margin-bottom: 6px;
 }
 
+/* Кнопка не выше заголовка, чтобы соседние списки начинались на одном уровне. */
+.budget-lists__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+}
+
+.budget-lists__head h2 {
+    margin-bottom: 0;
+}
+
+.budget-lists__head .budget-icon-button {
+    width: 44px;
+    height: 44px;
+}
+
 .budget-title {
     max-width: 1240px;
     margin: 0 auto;
@@ -584,6 +601,24 @@
     padding: 13px 0;
     border-top: 1px solid var(--janus-line);
     color: var(--janus-text-muted);
+}
+
+/* Поиск. Высота не меньше окна: иначе при коротком списке страница прокручивалась бы под полем. */
+
+.budget-search {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 100vh;
+    padding-top: 6px;
+}
+
+.budget-search .budget-link {
+    align-self: flex-start;
+}
+
+.budget-search--busy .budget-list {
+    opacity: .5;
 }
 
 /* Поля и окна */
