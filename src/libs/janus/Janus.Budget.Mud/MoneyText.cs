@@ -12,6 +12,7 @@ namespace Janus.Budget.Mud;
 public sealed class MoneyText
 {
     private const char MINUS = '\u2212';
+    private const string KEYPAD_POINT = ".";
     private const string CURRENCY = "\u00a0₽";
 
     private readonly JanusMask _mask;
@@ -97,7 +98,8 @@ public sealed class MoneyText
     }
 
     /// <summary>
-    /// Читает сумму, введённую пользователем. Пробелы не важны, копейки отделяет запятая или точка.
+    /// Читает сумму, введённую пользователем, по правилам языка страницы. Пробелы не важны.
+    /// Если язык отделяет тысячи пробелом, копейки отделяет запятая или точка.
     /// </summary>
     /// <param name="text">Введённый текст.</param>
     /// <param name="amount">Сумма либо 0, если текст прочитать не удалось.</param>
@@ -115,7 +117,7 @@ public sealed class MoneyText
             CultureInfo.InvariantCulture,
             out amount);
 
-        if (isParsed && Math.Abs(amount) <= BudgetLimits.AMOUNT_MAX && decimal.Round(amount, BudgetLimits.AMOUNT_SCALE) == amount)
+        if (isParsed && Math.Abs(amount) <= BudgetLimits.AMOUNT_MAX && amount.Scale <= BudgetLimits.AMOUNT_SCALE)
         {
             return true;
         }
@@ -125,21 +127,47 @@ public sealed class MoneyText
         return false;
     }
 
-    // Последний разделитель отделяет копейки. Если он повторяется или за ним ровно три цифры, это разделитель тысяч.
+    /*
+     * Приводит сумму к виду с точкой перед копейками. Знаки тысяч и копеек и размер групп задаёт культура.
+     * Для неверных групп тысяч возвращает пустой текст: угадывать, что имел в виду пользователь, нельзя.
+     */
     private static string Normalize(string? text)
     {
+        NumberFormatInfo format = CultureInfo.CurrentCulture.NumberFormat;
         string compact = string.Concat((text ?? string.Empty).Where(symbol => !char.IsWhiteSpace(symbol))).Replace(MINUS, '-');
-        int last = compact.LastIndexOfAny([',', '.']);
-        if (last < 0)
+
+        // Исключение из правил культуры: на цифровой клавиатуре бывает только точка. Если тысячи отделяет пробел, спутать её не с чем.
+        if (string.IsNullOrWhiteSpace(format.NumberGroupSeparator))
         {
-            return compact;
+            compact = compact.Replace(KEYPAD_POINT, format.NumberDecimalSeparator);
         }
 
-        string whole = compact[..last];
-        string fraction = compact[(last + 1)..];
-        bool isGrouping = fraction.Length == 3 && whole.Trim('-', '0').Length > 0 && !whole.Contains(compact[last] == ',' ? '.' : ',');
-        whole = whole.Replace(",", string.Empty).Replace(".", string.Empty);
+        int point = compact.IndexOf(format.NumberDecimalSeparator, StringComparison.Ordinal);
+        string whole = point < 0 ? compact : compact[..point];
+        string fraction = point < 0 ? string.Empty : $".{compact[(point + format.NumberDecimalSeparator.Length)..]}";
+        string[] groups = whole.TrimStart('-').Split(format.NumberGroupSeparator);
+        if (groups.Length > 1 && !AreGroupsValid(groups, format.NumberGroupSizes))
+        {
+            return string.Empty;
+        }
 
-        return isGrouping ? whole + fraction : $"{whole}.{fraction}";
+        return whole.Replace(format.NumberGroupSeparator, string.Empty) + fraction;
+    }
+
+    /*
+     * Размеры групп культура перечисляет справа налево, последний размер повторяется.
+     * Ноль впереди означает, что знаком тысяч отделили копейки: «0,500».
+     */
+    private static bool AreGroupsValid(string[] groups, int[] sizes)
+    {
+        if (sizes.Length == 0 || groups[0].StartsWith('0'))
+        {
+            return false;
+        }
+
+        int[] expected = groups.Select((_, index) => sizes[Math.Min(groups.Length - 1 - index, sizes.Length - 1)]).ToArray();
+        bool isFirstValid = groups[0].Length > 0 && (expected[0] == 0 || groups[0].Length <= expected[0]);
+
+        return isFirstValid && groups.Skip(1).Zip(expected.Skip(1)).All(pair => pair.First.Length == pair.Second);
     }
 }
