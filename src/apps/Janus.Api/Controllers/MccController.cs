@@ -32,10 +32,11 @@ public sealed class MccController : BudgetController
     /// <summary>
     /// Возвращает виды торговых точек.
     /// </summary>
+    /// <param name="cancellationToken">Токен отмены операции.</param>
     /// <returns>Записи справочника по возрастанию кода.</returns>
     [HttpGet]
-    public IAsyncEnumerable<MccDetails> GetAsync()
+    public IAsyncEnumerable<MccDetails> GetAsync(CancellationToken cancellationToken)
     {
-        return _reader.GetMccsAsync();
+        return _reader.GetMccsAsync(cancellationToken);
     }
 }

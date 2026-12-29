@@ -34,11 +34,12 @@ public sealed class CategoriesController : BudgetController
     /// <summary>
     /// Возвращает категории доходов и расходов.
     /// </summary>
+    /// <param name="cancellationToken">Токен отмены операции.</param>
     /// <returns>Категории по алфавиту.</returns>
     [HttpGet]
-    public IAsyncEnumerable<CategoryDetails> GetAsync()
+    public IAsyncEnumerable<CategoryDetails> GetAsync(CancellationToken cancellationToken)
     {
-        return _reader.GetCategoriesAsync(UserId);
+        return _reader.GetCategoriesAsync(UserId, cancellationToken);
     }
 
     /// <summary>

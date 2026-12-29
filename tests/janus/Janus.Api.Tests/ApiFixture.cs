@@ -40,9 +40,12 @@ internal sealed class ApiFixture : IAsyncDisposable
 
     public FakeQuoteStore Quotes { get; }
 
-    private ApiFixture(SqliteConnection connection, IHost host, RsaSecurityKey signingKey, FakeQuoteStore quotes)
+    public QueryGate Queries { get; }
+
+    private ApiFixture(SqliteConnection connection, IHost host, RsaSecurityKey signingKey, FakeQuoteStore quotes, QueryGate queries)
     {
         Quotes = quotes;
+        Queries = queries;
         _connection = connection;
         _host = host;
         _signingKey = signingKey;
@@ -59,8 +62,9 @@ internal sealed class ApiFixture : IAsyncDisposable
 
         RsaSecurityKey signingKey = new(RSA.Create(2048)) { KeyId = "test-key" };
         FakeQuoteStore quotes = new();
-        IHost host = await StartHostAsync(connection, signingKey, quotes, cancellationToken);
-        ApiFixture fixture = new(connection, host, signingKey, quotes);
+        QueryGate queries = new();
+        IHost host = await StartHostAsync(connection, signingKey, quotes, queries, cancellationToken);
+        ApiFixture fixture = new(connection, host, signingKey, quotes, queries);
 
         await fixture.ExecuteAsync(async provider =>
         {
@@ -176,6 +180,7 @@ internal sealed class ApiFixture : IAsyncDisposable
         SqliteConnection connection,
         RsaSecurityKey signingKey,
         FakeQuoteStore quotes,
+        QueryGate queries,
         CancellationToken cancellationToken)
     {
         Dictionary<string, string?> settings = new()
@@ -202,7 +207,7 @@ internal sealed class ApiFixture : IAsyncDisposable
                 {
                     services.RemoveAll<DbContextOptions<JanusBudgetContext>>();
                     services.RemoveAll<IDbContextOptionsConfiguration<JanusBudgetContext>>();
-                    services.AddDbContext<JanusBudgetContext>(options => options.UseSqlite(connection));
+                    services.AddDbContext<JanusBudgetContext>(options => options.UseSqlite(connection).AddInterceptors(new SingleReaderInterceptor(), queries));
                     services.RemoveAll<IQuoteStore>();
                     services.AddSingleton<IQuoteStore>(quotes);
                     services.Configure<OpenIddictValidationOptions>(options => options.Configuration = configuration);

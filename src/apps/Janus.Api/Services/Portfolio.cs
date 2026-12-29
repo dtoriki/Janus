@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Janus.Budget.Contracts;
 using Janus.Budget.Data;
 using Janus.Budget.Data.Entities;
@@ -38,7 +39,7 @@ internal sealed class Portfolio
         CancellationToken cancellationToken,
         Guid? accountId = null)
     {
-        TradeEntity[] trades = await GetTradesAsync(userId, on, accountId, cancellationToken).ConfigureAwait(false);
+        TradeEntity[] trades = await GetTrades(userId, on, accountId).ToArrayAsync(cancellationToken).ConfigureAwait(false);
 
         Dictionary<(Guid AccountId, Guid SecurityId), Position> positions = [];
         foreach (TradeEntity trade in Position.Order(trades))
@@ -67,57 +68,52 @@ internal sealed class Portfolio
      * Стоимость всех бумаг в конце каждого из указанных дней, которые идут по возрастанию. Бумага оценивается по последней цене
      * закрытия на этот день, а в дни после неё — по последней известной цене. Пока цены нет, бумага стоит столько, сколько за неё заплачено без комиссий.
      */
-    public async Task<decimal[]> GetValuesAsync(
+    public async IAsyncEnumerable<decimal> GetValuesAsync(
         Guid userId,
         IReadOnlyList<DateOnly> days,
-        CancellationToken cancellationToken,
+        [EnumeratorCancellation] CancellationToken cancellationToken,
         Guid? accountId = null)
     {
-        decimal[] values = new decimal[days.Count];
         if (days.Count == 0)
         {
-            return values;
+            yield break;
         }
 
-        TradeEntity[] trades = await GetTradesAsync(userId, days[^1], accountId, cancellationToken).ConfigureAwait(false);
-        if (trades.Length == 0)
-        {
-            return values;
-        }
-
-        Dictionary<Guid, SortedList<DateOnly, decimal>> prices = await GetPriceHistoryAsync(trades, days[0], days[^1], cancellationToken).ConfigureAwait(false);
+        TradeEntity[] trades = await GetTrades(userId, days[^1], accountId).ToArrayAsync(cancellationToken).ConfigureAwait(false);
+        Dictionary<Guid, SortedList<DateOnly, decimal>> prices = trades.Length == 0
+            ? []
+            : await GetPriceHistoryAsync(trades, days[0], days[^1], cancellationToken).ConfigureAwait(false);
         TradeEntity[] ordered = Position.Order(trades).ToArray();
         Dictionary<(Guid AccountId, Guid SecurityId), Position> positions = [];
         int applied = 0;
-        for (int index = 0; index < days.Count; index++)
+        foreach (DateOnly day in days)
         {
-            for (; applied < ordered.Length && ordered[applied].Date <= days[index]; applied++)
+            for (; applied < ordered.Length && ordered[applied].Date <= day; applied++)
             {
                 Apply(positions, ordered[applied]);
             }
 
-            values[index] = positions.Values.Sum(position => GetValue(position, prices[position.Security.Id], days[index]));
+            yield return positions.Values.Sum(position => GetValue(position, prices[position.Security.Id], day));
         }
-
-        return values;
     }
 
     // Возвращает результаты всех продаж по указанный день. Они зависят и от более ранних покупок, поэтому сделки читаются с первой.
-    public async Task<SaleResult[]> GetSalesAsync(Guid userId, DateOnly to, CancellationToken cancellationToken, Guid? accountId = null)
+    public async IAsyncEnumerable<SaleResult> GetSalesAsync(
+        Guid userId,
+        DateOnly to,
+        [EnumeratorCancellation] CancellationToken cancellationToken,
+        Guid? accountId = null)
     {
-        TradeEntity[] trades = await GetTradesAsync(userId, to, accountId, cancellationToken).ConfigureAwait(false);
+        TradeEntity[] trades = await GetTrades(userId, to, accountId).ToArrayAsync(cancellationToken).ConfigureAwait(false);
         Dictionary<(Guid AccountId, Guid SecurityId), Position> positions = [];
-        List<SaleResult> sales = [];
         foreach (TradeEntity trade in Position.Order(trades))
         {
             decimal profit = Apply(positions, trade);
             if (trade.Kind == TradeKind.Sell)
             {
-                sales.Add(new SaleResult(trade.Id, trade.AccountId, trade.Date, profit));
+                yield return new SaleResult(trade.Id, trade.AccountId, trade.Date, profit);
             }
         }
-
-        return sales.ToArray();
     }
 
     // Возвращает последние цены по идентификаторам бумаг. Бумаг, цена которых неизвестна, в словаре нет.
@@ -155,13 +151,12 @@ internal sealed class Portfolio
         return DateOnly.FromDateTime(price.PricedAt.ToOffset(_exchangeOffset).DateTime);
     }
 
-    private Task<TradeEntity[]> GetTradesAsync(Guid userId, DateOnly to, Guid? accountId, CancellationToken cancellationToken)
+    private IQueryable<TradeEntity> GetTrades(Guid userId, DateOnly to, Guid? accountId)
     {
         return _context.Trades
             .AsNoTracking()
             .Include(trade => trade.Security)
-            .Where(trade => trade.UserId == userId && trade.Date <= to && (accountId == null || trade.AccountId == accountId))
-            .ToArrayAsync(cancellationToken);
+            .Where(trade => trade.UserId == userId && trade.Date <= to && (accountId == null || trade.AccountId == accountId));
     }
 
     // Кроме цен за период нужна последняя цена до него: она действует, пока нет следующей.

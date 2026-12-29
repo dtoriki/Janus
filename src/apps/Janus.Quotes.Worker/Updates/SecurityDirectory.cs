@@ -29,16 +29,17 @@ internal sealed class SecurityDirectory
     // Возвращает число добавленных и изменённых записей.
     public async Task<int> UpdateAsync(CancellationToken cancellationToken)
     {
-        List<ExchangeSecurity> securities = [];
-        foreach (ExchangeBoard board in _options.Boards)
-        {
-            securities.AddRange(await _exchange.GetSecuritiesAsync(board, cancellationToken).ConfigureAwait(false));
-        }
-
+        // Массив нужен: справочник меняется, только если ответили все режимы торгов.
+        ExchangeSecurity[] securities = await _options.Boards
+            .ToAsyncEnumerable()
+            .SelectMany(board => _exchange.GetSecuritiesAsync(board, cancellationToken))
+            .DistinctBy(security => security.Code)
+            .ToArrayAsync(cancellationToken)
+            .ConfigureAwait(false);
         Dictionary<string, SecurityEntity> known = await _context.Securities
             .ToDictionaryAsync(security => security.Code, cancellationToken)
             .ConfigureAwait(false);
-        foreach (ExchangeSecurity security in securities.DistinctBy(security => security.Code))
+        foreach (ExchangeSecurity security in securities)
         {
             if (!known.TryGetValue(security.Code, out SecurityEntity? entity))
             {

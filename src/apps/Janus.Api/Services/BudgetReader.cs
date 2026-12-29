@@ -42,7 +42,7 @@ internal sealed class BudgetReader
     public async IAsyncEnumerable<AccountDetails> GetAccountsAsync(
         Guid userId,
         DateOnly on,
-        [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         // Данные видов читаются до счетов: соединение не выполняет второй запрос, пока не прочитан первый.
         List<Func<AccountDetails, AccountDetails>> extensions = [];
@@ -77,23 +77,31 @@ internal sealed class BudgetReader
         }
     }
 
-    public IAsyncEnumerable<CategoryDetails> GetCategoriesAsync(Guid userId)
+    public async IAsyncEnumerable<CategoryDetails> GetCategoriesAsync(Guid userId, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        return _context.Categories
+        IAsyncEnumerable<CategoryDetails> categories = _context.Categories
             .AsNoTracking()
             .Where(category => category.UserId == userId)
             .OrderBy(category => category.Name)
             .Select(category => new CategoryDetails(category.Id, category.Kind, category.Name))
             .AsAsyncEnumerable();
+        await foreach (CategoryDetails category in categories.WithCancellation(cancellationToken).ConfigureAwait(false))
+        {
+            yield return category;
+        }
     }
 
-    public IAsyncEnumerable<MccDetails> GetMccsAsync()
+    public async IAsyncEnumerable<MccDetails> GetMccsAsync([EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        return _context.Mccs
+        IAsyncEnumerable<MccDetails> mccs = _context.Mccs
             .AsNoTracking()
             .OrderBy(mcc => mcc.Code)
             .Select(mcc => new MccDetails(mcc.Code, mcc.Name, mcc.EnglishName))
             .AsAsyncEnumerable();
+        await foreach (MccDetails mcc in mccs.WithCancellation(cancellationToken).ConfigureAwait(false))
+        {
+            yield return mcc;
+        }
     }
 
     // Категория последней операции с этим кодом: так пользователь отметил такую точку в прошлый раз.
@@ -114,8 +122,8 @@ internal sealed class BudgetReader
         DateOnly to,
         int limit,
         bool oldestFirst,
-        Guid? accountId = null,
-        [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        Guid? accountId,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         // Данные видов читаются до операций: соединение не выполняет второй запрос, пока не прочитан первый.
         Func<OperationDetails, OperationDetails> extend = await LoadOperationsAsync(userId, cancellationToken).ConfigureAwait(false);
@@ -167,11 +175,16 @@ internal sealed class BudgetReader
     }
 
     // Названия сравниваются полностью, как и в отчёте по названиям. Для одного счёта считаются только проведённые операции: их можно сделать переводами.
-    public IAsyncEnumerable<SameTitleCount> GetSameTitleCountsAsync(Guid userId, OperationKind kind, string title, Guid? exceptId, Guid? accountId)
+    public async IAsyncEnumerable<SameTitleCount> GetSameTitleCountsAsync(
+        Guid userId,
+        OperationKind kind,
+        string title,
+        Guid? exceptId,
+        Guid? accountId,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         string trimmedTitle = title.Trim();
-
-        return GetOperations(userId)
+        IAsyncEnumerable<SameTitleCount> counts = GetOperations(userId)
             .Where(operation => operation.Kind == kind
                 && operation.Title == trimmedTitle
                 && operation.ExternalAccountNumber == null
@@ -181,13 +194,18 @@ internal sealed class BudgetReader
             .GroupBy(operation => (string?)operation.Category!.Name)
             .Select(group => new SameTitleCount(group.Key, group.Count()))
             .AsAsyncEnumerable();
+        await foreach (SameTitleCount count in counts.WithCancellation(cancellationToken).ConfigureAwait(false))
+        {
+            yield return count;
+        }
     }
 
     public async Task<FlowReport> GetFlowAsync(Guid userId, DateOnly from, DateOnly to, CancellationToken cancellationToken)
     {
-        OperationTotal[] totals = await GetTotalsAsync(
-            GetOperations(userId).Where(operation => operation.Date >= from && operation.Date <= to),
-            cancellationToken).ConfigureAwait(false);
+        // Массив нужен: из одних и тех же сумм складываются все группировки отчёта.
+        OperationTotal[] totals = await GetTotals(GetOperations(userId).Where(operation => operation.Date >= from && operation.Date <= to))
+            .ToArrayAsync(cancellationToken)
+            .ConfigureAwait(false);
 
         DateOnly? firstOperationOn = await GetOperations(userId)
             .MinAsync(operation => (DateOnly?)operation.Date, cancellationToken)
@@ -229,8 +247,8 @@ internal sealed class BudgetReader
         Guid userId,
         DateOnly from,
         DateOnly to,
-        Guid? accountId = null,
-        [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        Guid? accountId,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         decimal balance = accountId is null
             ? await GetMoneyAsync(userId, from, cancellationToken).ConfigureAwait(false)
@@ -273,7 +291,6 @@ internal sealed class BudgetReader
         DateOnly to,
         CancellationToken cancellationToken)
     {
-        BalanceChange[] kindChanges = await GetKindChangesAsync(userId, accountId, cancellationToken).ConfigureAwait(false);
         decimal? closingBalance = await GetAccountBalanceAsync(userId, accountId, to, cancellationToken).ConfigureAwait(false);
         if (closingBalance is null)
         {
@@ -283,7 +300,7 @@ internal sealed class BudgetReader
         IQueryable<OperationEntity> operations = GetOperations(userId, accountId)
             .Where(operation => operation.Date >= from && operation.Date <= to);
 
-        OperationTotal[] totals = await GetTotalsAsync(operations, cancellationToken).ConfigureAwait(false);
+        OperationTotal[] totals = await GetTotals(operations).ToArrayAsync(cancellationToken).ConfigureAwait(false);
 
         // Перевод на счёт, от которого известен только номер, записан расходом, а с него — доходом.
         IQueryable<OperationEntity> transfers = operations
@@ -302,11 +319,17 @@ internal sealed class BudgetReader
             .SumAsync(operation => operation.Kind == OperationKind.Income ? operation.Amount : -operation.Amount, cancellationToken)
             .ConfigureAwait(false);
 
+        decimal kindChange = await GetKindChangesAsync(userId, accountId, cancellationToken)
+            .Where(change => change.Date >= from && change.Date <= to)
+            .Select(change => change.Amount)
+            .SumAsync(cancellationToken)
+            .ConfigureAwait(false);
+
         decimal change = totals.Sum(total => total.Kind == OperationKind.Income ? total.Amount : -total.Amount)
             + transfersIn
             - transfersOut
             + trades
-            + kindChanges.Where(change => change.Date >= from && change.Date <= to).Sum(change => change.Amount);
+            + kindChange;
 
         (decimal profit, decimal loss) = await GetProfitsAsync(userId, from, to, accountId, cancellationToken).ConfigureAwait(false);
 
@@ -332,9 +355,12 @@ internal sealed class BudgetReader
         DateOnly? firstOperationOn = await GetOperations(userId, accountId)
             .MinAsync(operation => (DateOnly?)operation.Date, cancellationToken)
             .ConfigureAwait(false);
-        BalanceChange[] kindChanges = await GetKindChangesAsync(userId, accountId, cancellationToken).ConfigureAwait(false);
 
-        return kindChanges.Select(change => (DateOnly?)change.Date).Append(firstOperationOn).Min();
+        return await GetKindChangesAsync(userId, accountId, cancellationToken)
+            .Select(change => (DateOnly?)change.Date)
+            .Append(firstOperationOn)
+            .MinAsync(cancellationToken: cancellationToken)
+            .ConfigureAwait(false);
     }
 
     private static async Task<AccountKindFlow> SumFlowAsync(string kind, IQueryable<OperationEntity> operations, CancellationToken cancellationToken)
@@ -365,21 +391,19 @@ internal sealed class BudgetReader
             .SumAsync(change => change.Amount, cancellationToken)
             .ConfigureAwait(false);
 
-        BalanceChange[] kindChanges = await GetKindChangesAsync(userId, accountId, cancellationToken).ConfigureAwait(false);
+        decimal kindChange = await GetKindChangesAsync(userId, accountId, cancellationToken)
+            .Where(change => change.Date <= on)
+            .Select(change => change.Amount)
+            .SumAsync(cancellationToken)
+            .ConfigureAwait(false);
 
-        return opening + change + kindChanges.Where(kindChange => kindChange.Date <= on).Sum(kindChange => kindChange.Amount);
+        return opening + change + kindChange;
     }
 
     // Возвращает то, что меняет остаток счёта помимо операций.
-    private async Task<BalanceChange[]> GetKindChangesAsync(Guid userId, Guid accountId, CancellationToken cancellationToken)
+    private IAsyncEnumerable<BalanceChange> GetKindChangesAsync(Guid userId, Guid accountId, CancellationToken cancellationToken)
     {
-        List<BalanceChange> changes = [];
-        foreach (IAccountKind kind in _kinds)
-        {
-            changes.AddRange(await kind.GetChangesAsync(userId, accountId, cancellationToken).ConfigureAwait(false));
-        }
-
-        return changes.ToArray();
+        return _kinds.ToAsyncEnumerable().SelectMany(kind => kind.GetChangesAsync(userId, accountId, cancellationToken));
     }
 
     // Складывает отдельно прибыли и убытки: первые — доход, вторые — расход.
@@ -390,13 +414,17 @@ internal sealed class BudgetReader
         Guid? accountId,
         CancellationToken cancellationToken)
     {
-        List<decimal> profits = [];
-        foreach (IAccountKind kind in _kinds)
+        decimal profits = 0;
+        decimal losses = 0;
+        IAsyncEnumerable<decimal> results = _kinds.ToAsyncEnumerable()
+            .SelectMany(kind => kind.GetProfitsAsync(userId, from, to, accountId, cancellationToken));
+        await foreach (decimal result in results.WithCancellation(cancellationToken).ConfigureAwait(false))
         {
-            profits.AddRange(await kind.GetProfitsAsync(userId, from, to, accountId, cancellationToken).ConfigureAwait(false));
+            profits += Math.Max(0, result);
+            losses += Math.Max(0, -result);
         }
 
-        return (profits.Where(profit => profit > 0).Sum(), -profits.Where(profit => profit < 0).Sum());
+        return (profits, losses);
     }
 
     /*
@@ -431,14 +459,18 @@ internal sealed class BudgetReader
         return additions[0] + await GetMoneyAsync(userId, on, cancellationToken).ConfigureAwait(false);
     }
 
-    // Складывает то, чем виды счетов дополняют общий остаток в каждый из дней.
+    // Складывает то, чем виды счетов дополняют общий остаток в каждый из дней. Массив нужен: сумма дня готова, только когда прочитан последний вид.
     private async Task<decimal[]> GetAdditionsAsync(Guid userId, DateOnly[] days, CancellationToken cancellationToken)
     {
         decimal[] sums = new decimal[days.Length];
         foreach (IAccountKind kind in _kinds)
         {
-            decimal[] additions = await kind.GetAdditionsAsync(userId, days, cancellationToken).ConfigureAwait(false);
-            sums = sums.Zip(additions, (sum, addition) => sum + addition).ToArray();
+            int day = 0;
+            await foreach (decimal addition in kind.GetAdditionsAsync(userId, days, cancellationToken).ConfigureAwait(false))
+            {
+                sums[day] += addition;
+                day++;
+            }
         }
 
         return sums;
@@ -479,33 +511,26 @@ internal sealed class BudgetReader
         return GetOperations(userId).Where(operation => operation.AccountId == accountId || operation.TargetAccountId == accountId);
     }
 
-    // Возвращает изменения остатка одного счёта после первого дня и по последний, по одному на день.
-    private async IAsyncEnumerable<BalanceChange> GetAccountChangesAsync(
+    // Возвращает изменения остатка одного счёта после первого дня и по последний, по одному на день. Наборы читаются по очереди.
+    private IAsyncEnumerable<BalanceChange> GetAccountChangesAsync(
         Guid userId,
         Guid accountId,
         DateOnly after,
         DateOnly to,
-        [EnumeratorCancellation] CancellationToken cancellationToken)
+        CancellationToken cancellationToken)
     {
-        BalanceChange[] kindChanges = await GetKindChangesAsync(userId, accountId, cancellationToken).ConfigureAwait(false);
-        BalanceChange[] operationChanges = await BalanceChange
+        return BalanceChange
             .SumByDay(BalanceChange.Select(GetOperations(userId), accountId))
-            .ToArrayAsync(cancellationToken)
-            .ConfigureAwait(false);
-
-        IEnumerable<IGrouping<DateOnly, BalanceChange>> days = operationChanges
-            .Concat(kindChanges)
+            .AsAsyncEnumerable()
+            .Concat(GetKindChangesAsync(userId, accountId, cancellationToken))
             .Where(change => change.Date > after && change.Date <= to)
             .GroupBy(change => change.Date)
-            .OrderBy(day => day.Key);
-        foreach (IGrouping<DateOnly, BalanceChange> day in days)
-        {
-            yield return new BalanceChange() { Date = day.Key, Amount = day.Sum(change => change.Amount) };
-        }
+            .OrderBy(day => day.Key)
+            .Select(day => new BalanceChange() { Date = day.Key, Amount = day.Sum(change => change.Amount) });
     }
 
     // Доходы и расходы сложены сразу по всем признакам: из этих сумм складывается любая группировка.
-    private static Task<OperationTotal[]> GetTotalsAsync(IQueryable<OperationEntity> operations, CancellationToken cancellationToken)
+    private static IQueryable<OperationTotal> GetTotals(IQueryable<OperationEntity> operations)
     {
         return operations
             .Where(operation => operation.Kind != OperationKind.Transfer && operation.ExternalAccountNumber == null && !operation.IsTrade)
@@ -517,8 +542,7 @@ internal sealed class BudgetReader
                 Mcc = group.Key.Mcc,
                 Title = group.Key.Title,
                 Amount = group.Sum(operation => operation.Amount),
-            })
-            .ToArrayAsync(cancellationToken);
+            });
     }
 
     private static CategoryTotal[] SelectCategoryTotals(OperationTotal[] totals, OperationKind kind)

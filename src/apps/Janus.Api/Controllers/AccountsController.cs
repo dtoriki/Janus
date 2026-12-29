@@ -36,11 +36,12 @@ public sealed class AccountsController : BudgetController
     /// Возвращает счета с остатками на указанный день.
     /// </summary>
     /// <param name="on">День. Его задаёт клиент: «сегодня» зависит от часового пояса пользователя.</param>
+    /// <param name="cancellationToken">Токен отмены операции.</param>
     /// <returns>Счета в порядке создания.</returns>
     [HttpGet]
-    public IAsyncEnumerable<AccountDetails> GetAsync([FromQuery][BindRequired] DateOnly on)
+    public IAsyncEnumerable<AccountDetails> GetAsync([FromQuery][BindRequired] DateOnly on, CancellationToken cancellationToken)
     {
-        return _reader.GetAccountsAsync(UserId, on);
+        return _reader.GetAccountsAsync(UserId, on, cancellationToken);
     }
 
     /// <summary>

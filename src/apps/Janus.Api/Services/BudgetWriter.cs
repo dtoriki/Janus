@@ -211,8 +211,10 @@ internal sealed class BudgetWriter
         bool hasAssets = false;
         foreach (IAccountKind kind in _kinds)
         {
-            BalanceChange[] kindChanges = await kind.GetChangesAsync(userId, id, cancellationToken).ConfigureAwait(false);
-            balance += kindChanges.Sum(kindChange => kindChange.Amount);
+            balance += await kind.GetChangesAsync(userId, id, cancellationToken)
+                .Select(kindChange => kindChange.Amount)
+                .SumAsync(cancellationToken)
+                .ConfigureAwait(false);
             hasAssets |= await kind.HasAssetsAsync(id, cancellationToken).ConfigureAwait(false);
         }
 
@@ -461,7 +463,7 @@ internal sealed class BudgetWriter
         CancellationToken cancellationToken)
     {
         AccountEntity source = await _context.Accounts.SingleAsync(account => account.Id == request.AccountId, cancellationToken).ConfigureAwait(false);
-        OperationEntity[] others = await FindSameTitleAsync(operation, request, cancellationToken).ConfigureAwait(false);
+        OperationEntity[] others = await FindSameTitleAsync(operation, request).ToArrayAsync(cancellationToken).ConfigureAwait(false);
         OperationEntity[] rest = await new RepaymentLinker(_context)
             .JoinAsync(operation, others.Where(other => other.ImportKey is not null), card, source, cancellationToken)
             .ConfigureAwait(false);
@@ -481,18 +483,18 @@ internal sealed class BudgetWriter
     {
         Guid otherId = operation.Kind == OperationKind.Expense ? request.TargetAccountId!.Value : request.AccountId;
         AccountEntity other = await _context.Accounts.SingleAsync(account => account.Id == otherId, cancellationToken).ConfigureAwait(false);
-        OperationEntity[] others = await FindSameTitleAsync(operation, request, cancellationToken).ConfigureAwait(false);
+        OperationEntity[] others = await FindSameTitleAsync(operation, request).ToArrayAsync(cancellationToken).ConfigureAwait(false);
         OperationEntity[] transfers = await TransferLinker.ConvertAsync(_context, [operation, .. others], other, cancellationToken).ConfigureAwait(false);
 
         return transfers[0];
     }
 
     // Возвращает остальные операции, которые пользователь попросил сделать переводами вместе с этой.
-    private async Task<OperationEntity[]> FindSameTitleAsync(OperationEntity operation, SaveOperationRequest request, CancellationToken cancellationToken)
+    private IAsyncEnumerable<OperationEntity> FindSameTitleAsync(OperationEntity operation, SaveOperationRequest request)
     {
         return !request.ApplyTransferToSameTitle || operation.Title is null
-            ? []
-            : await _context.Operations
+            ? AsyncEnumerable.Empty<OperationEntity>()
+            : _context.Operations
                 .Where(entity => entity.UserId == operation.UserId
                     && entity.AccountId == operation.AccountId
                     && entity.Kind == operation.Kind
@@ -501,8 +503,7 @@ internal sealed class BudgetWriter
                     && !entity.IsTrade
                     && !entity.IsPending
                     && entity.Id != operation.Id)
-                .ToArrayAsync(cancellationToken)
-                .ConfigureAwait(false);
+                .AsAsyncEnumerable();
     }
 
     private CategoryEntity AddCategory(Guid userId, OperationKind kind, string name)

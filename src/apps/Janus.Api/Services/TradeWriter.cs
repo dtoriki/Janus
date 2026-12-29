@@ -56,7 +56,7 @@ internal sealed class TradeWriter
             return ApiTexts.SECURITY_NOT_FOUND;
         }
 
-        TradeEntity[] others = await GetOthersAsync(userId, request.AccountId, request.SecurityId, id, cancellationToken).ConfigureAwait(false);
+        TradeEntity[] others = await GetOthers(userId, request.AccountId, request.SecurityId, id).ToArrayAsync(cancellationToken).ConfigureAwait(false);
         TradeEntity changed = new();
         Apply(changed, request);
         TradeEntity? previous = id is null ? null : await FindAsync(userId, id.Value, cancellationToken).ConfigureAwait(false);
@@ -117,16 +117,15 @@ internal sealed class TradeWriter
     private async Task<bool> IsEnoughWithoutAsync(TradeEntity trade, CancellationToken cancellationToken)
     {
         return Position.IsEnough(
-            await GetOthersAsync(trade.UserId, trade.AccountId, trade.SecurityId, trade.Id, cancellationToken).ConfigureAwait(false));
+            await GetOthers(trade.UserId, trade.AccountId, trade.SecurityId, trade.Id).ToArrayAsync(cancellationToken).ConfigureAwait(false));
     }
 
     // Возвращает сделки с той же бумагой на том же счёте, кроме указанной.
-    private Task<TradeEntity[]> GetOthersAsync(Guid userId, Guid accountId, Guid securityId, Guid? exceptId, CancellationToken cancellationToken)
+    private IQueryable<TradeEntity> GetOthers(Guid userId, Guid accountId, Guid securityId, Guid? exceptId)
     {
         return _context.Trades
             .AsNoTracking()
-            .Where(trade => trade.UserId == userId && trade.AccountId == accountId && trade.SecurityId == securityId && trade.Id != exceptId)
-            .ToArrayAsync(cancellationToken);
+            .Where(trade => trade.UserId == userId && trade.AccountId == accountId && trade.SecurityId == securityId && trade.Id != exceptId);
     }
 
     private static bool IsSamePosition(TradeEntity trade, SaveTradeRequest request)

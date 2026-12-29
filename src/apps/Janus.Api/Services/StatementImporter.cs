@@ -502,7 +502,7 @@ internal sealed class StatementImporter
             return;
         }
 
-        Dictionary<Guid, decimal> current = await _reader.GetAccountsAsync(userId, today)
+        Dictionary<Guid, decimal> current = await _reader.GetAccountsAsync(userId, today, cancellationToken)
             .ToDictionaryAsync(account => account.Id, account => account.Balance, cancellationToken: cancellationToken)
             .ConfigureAwait(false);
 

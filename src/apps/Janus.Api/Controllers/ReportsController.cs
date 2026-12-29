@@ -56,12 +56,14 @@ public sealed class ReportsController : BudgetController
     /// </summary>
     /// <param name="from">Первый день периода.</param>
     /// <param name="to">Последний день периода.</param>
+    /// <param name="cancellationToken">Токен отмены операции.</param>
     /// <param name="accountId">Счёт, остаток которого нужен. По умолчанию считается общий остаток: обычные счета и стоимость брокерских, без кредитных.</param>
     /// <returns>Остатки по дням либо 400, если период задан неверно или длиннее <see cref="BudgetLimits.BALANCE_MAX_DAYS"/> дней.</returns>
     [HttpGet("balance")]
     public ActionResult<IAsyncEnumerable<DailyBalance>> GetBalanceAsync(
         [FromQuery][BindRequired] DateOnly from,
         [FromQuery][BindRequired] DateOnly to,
+        CancellationToken cancellationToken,
         [FromQuery] Guid? accountId = null)
     {
         if (from > to || to.DayNumber - from.DayNumber >= BudgetLimits.BALANCE_MAX_DAYS)
@@ -69,6 +71,6 @@ public sealed class ReportsController : BudgetController
             return Refuse(ApiTexts.PERIOD_INVALID);
         }
 
-        return Ok(_reader.GetDailyBalancesAsync(UserId, from, to, accountId));
+        return Ok(_reader.GetDailyBalancesAsync(UserId, from, to, accountId, cancellationToken));
     }
 }

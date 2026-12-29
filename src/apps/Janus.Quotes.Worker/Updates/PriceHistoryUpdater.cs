@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Options;
 
 namespace Janus.Quotes.Worker.Updates;
@@ -52,7 +53,7 @@ internal sealed class PriceHistoryUpdater : BackgroundService
     {
         try
         {
-            foreach (PriceHistoryGap gap in await FindGapsAsync(cancellationToken).ConfigureAwait(false))
+            await foreach (PriceHistoryGap gap in FindGapsAsync(cancellationToken).ConfigureAwait(false))
             {
                 await FillAsync(gap, cancellationToken).ConfigureAwait(false);
             }
@@ -63,15 +64,17 @@ internal sealed class PriceHistoryUpdater : BackgroundService
         }
     }
 
-    private async Task<PriceHistoryGap[]> FindGapsAsync(CancellationToken cancellationToken)
+    private async IAsyncEnumerable<PriceHistoryGap> FindGapsAsync([EnumeratorCancellation] CancellationToken cancellationToken)
     {
         await using AsyncServiceScope scope = _serviceScopeFactory.CreateAsyncScope();
-        PriceHistoryGap[] gaps = await scope.ServiceProvider.GetRequiredService<PriceHistory>().FindGapsAsync(cancellationToken).ConfigureAwait(false);
         DateTimeOffset now = _timeProvider.GetUtcNow();
-
-        return gaps
-            .Where(gap => gap.IsNew || !_checkedAt.TryGetValue(gap.SecurityId, out DateTimeOffset checkedAt) || now - checkedAt >= _options.HistoryInterval)
-            .ToArray();
+        IAsyncEnumerable<PriceHistoryGap> gaps = scope.ServiceProvider.GetRequiredService<PriceHistory>()
+            .FindGapsAsync(cancellationToken)
+            .Where(gap => gap.IsNew || !_checkedAt.TryGetValue(gap.SecurityId, out DateTimeOffset checkedAt) || now - checkedAt >= _options.HistoryInterval);
+        await foreach (PriceHistoryGap gap in gaps.WithCancellation(cancellationToken).ConfigureAwait(false))
+        {
+            yield return gap;
+        }
     }
 
     // У каждой бумаги свой контекст базы: ошибка одной не мешает сохранить остальные.

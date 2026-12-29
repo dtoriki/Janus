@@ -41,7 +41,8 @@ public partial class SourcesTests
         fixture.Answers.Add(("securities.json", $$$"""{"securities":{"columns":["SECID","SHORTNAME","SECNAME","ISIN","SECTYPE"],"data":[["CODE",null,"","RU01",{{{type}}}]]}}"""));
 
         // Act
-        ExchangeSecurity[] securities = await fixture.Exchange.GetSecuritiesAsync(isBond ? _bonds : _shares, TestContext.Current.CancellationToken);
+        ExchangeSecurity[] securities = await fixture.Exchange.GetSecuritiesAsync(isBond ? _bonds : _shares, TestContext.Current.CancellationToken)
+            .ToArrayAsync(TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(new ExchangeSecurity("CODE", Enum.Parse<SecurityKind>(expected), "CODE", "CODE", "RU01"), Assert.Single(securities));
@@ -68,7 +69,8 @@ public partial class SourcesTests
             """));
 
         // Act
-        ExchangePrice[] prices = await fixture.Exchange.GetPricesAsync(_shares, TestContext.Current.CancellationToken);
+        ExchangePrice[] prices = await fixture.Exchange.GetPricesAsync(_shares, TestContext.Current.CancellationToken)
+            .ToArrayAsync(TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(expected, string.Join(' ', prices.Select(price =>
@@ -92,7 +94,8 @@ public partial class SourcesTests
 
         // Act
         ClosePrice[] prices = await fixture.Exchange.GetHistoryAsync(
-            SecurityKind.Bond, "CODE", new DateOnly(2026, 12, 24), new DateOnly(2026, 12, 26), TestContext.Current.CancellationToken);
+            SecurityKind.Bond, "CODE", new DateOnly(2026, 12, 24), new DateOnly(2026, 12, 26), TestContext.Current.CancellationToken)
+            .ToArrayAsync(TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(
@@ -115,7 +118,8 @@ public partial class SourcesTests
         DateOnly day = new(2026, 12, 24);
 
         // Act
-        ClosePrice[] prices = await fixture.Exchange.GetHistoryAsync(SecurityKind.Bond, "CODE", day, day, TestContext.Current.CancellationToken);
+        ClosePrice[] prices = await fixture.Exchange.GetHistoryAsync(SecurityKind.Bond, "CODE", day, day, TestContext.Current.CancellationToken)
+            .ToArrayAsync(TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(expected, string.Join(", ", prices.Select(price =>
@@ -140,7 +144,8 @@ public partial class SourcesTests
             """));
 
         // Act
-        ExchangePrice[] prices = await fixture.Exchange.GetPricesAsync(_shares, TestContext.Current.CancellationToken);
+        ExchangePrice[] prices = await fixture.Exchange.GetPricesAsync(_shares, TestContext.Current.CancellationToken)
+            .ToArrayAsync(TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(expected, string.Join(", ", prices.Select(price => $"{price.Open} {price.High} {price.Low}")));
@@ -157,7 +162,8 @@ public partial class SourcesTests
         fixture.Answers.Add(("XML_daily.asp", """<?xml version="1.0" encoding="windows-1251"?><ValCurs><Valute ID="R1"><CharCode>JPY</CharCode><Nominal>100</Nominal><Name>Иен</Name><Value>51,5</Value></Valute></ValCurs>"""));
 
         // Act
-        CurrencyRate[] rates = await fixture.Rates.GetLatestAsync(TestContext.Current.CancellationToken);
+        CurrencyRate[] rates = await fixture.Rates.GetLatestAsync(TestContext.Current.CancellationToken)
+            .ToArrayAsync(TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(new CurrencyRate("R1", "JPY", 0.515m), Assert.Single(rates));

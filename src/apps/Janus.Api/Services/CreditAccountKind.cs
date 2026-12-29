@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Janus.Api.Resources;
 using Janus.Budget.Contracts;
 using Janus.Budget.Data;
@@ -63,11 +64,16 @@ internal sealed class CreditAccountKind : IAccountKind
     }
 
     // Деньги сверх долга принадлежат пользователю.
-    public async Task<decimal[]> GetAdditionsAsync(Guid userId, IReadOnlyList<DateOnly> days, CancellationToken cancellationToken)
+    public async IAsyncEnumerable<decimal> GetAdditionsAsync(
+        Guid userId,
+        IReadOnlyList<DateOnly> days,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         CreditLedger ledger = await CreditLedger.LoadAsync(_context, userId, days[^1], cancellationToken).ConfigureAwait(false);
-
-        return ledger.GetOwnMoney(days);
+        foreach (decimal money in ledger.GetOwnMoney(days))
+        {
+            yield return money;
+        }
     }
 
     /*

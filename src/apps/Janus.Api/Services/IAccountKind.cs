@@ -6,6 +6,7 @@ namespace Janus.Api.Services;
 /*
  * Вид счёта, у которого есть свои данные сверх общих. BudgetReader и BudgetWriter отдельных видов не знают:
  * новому виду нужны своя таблица, наследники AccountDetails и SaveAccountRequest и реализация этого интерфейса.
+ * Пока набор читается, других запросов к базе делать нельзя: соединение не выполняет второй запрос, пока не прочитан первый.
  */
 internal interface IAccountKind
 {
@@ -16,9 +17,9 @@ internal interface IAccountKind
     }
 
     // Складывает то, чем счета этого вида дополняют общий остаток сверх начальных остатков и операций, в конце каждого дня. Дни идут по возрастанию.
-    Task<decimal[]> GetAdditionsAsync(Guid userId, IReadOnlyList<DateOnly> days, CancellationToken cancellationToken)
+    IAsyncEnumerable<decimal> GetAdditionsAsync(Guid userId, IReadOnlyList<DateOnly> days, CancellationToken cancellationToken)
     {
-        return Task.FromResult(new decimal[days.Count]);
+        return AsyncEnumerable.Repeat(0m, days.Count);
     }
 
     // Читает данные вида на указанный день. Полученная функция дополняет ими счёт своего вида, а остальные возвращает прежними.
@@ -34,9 +35,9 @@ internal interface IAccountKind
     Task<AccountKindFlow> GetFlowAsync(Guid userId, DateOnly from, DateOnly to, CancellationToken cancellationToken);
 
     // Возвращает доходы и убытки за период, которых нет среди операций: прибыль от каждой продажи, у убыточной она меньше нуля.
-    Task<decimal[]> GetProfitsAsync(Guid userId, DateOnly from, DateOnly to, Guid? accountId, CancellationToken cancellationToken)
+    IAsyncEnumerable<decimal> GetProfitsAsync(Guid userId, DateOnly from, DateOnly to, Guid? accountId, CancellationToken cancellationToken)
     {
-        return Task.FromResult<decimal[]>([]);
+        return AsyncEnumerable.Empty<decimal>();
     }
 
     // Возвращает ключ текста с причиной отказа. Для запроса другого вида возвращает null.
@@ -49,9 +50,9 @@ internal interface IAccountKind
     }
 
     // Складывает по дням то, что меняет остаток счёта помимо операций. Дни, когда остаток не изменился, но на счёте что-то произошло, входят с нулём.
-    Task<BalanceChange[]> GetChangesAsync(Guid userId, Guid accountId, CancellationToken cancellationToken)
+    IAsyncEnumerable<BalanceChange> GetChangesAsync(Guid userId, Guid accountId, CancellationToken cancellationToken)
     {
-        return Task.FromResult<BalanceChange[]>([]);
+        return AsyncEnumerable.Empty<BalanceChange>();
     }
 
     // Проверяет, есть ли на счёте что-то ценное, кроме денег: такой счёт не закрывается.
