@@ -1,4 +1,3 @@
-using Dtoriki.Blazor.Localization;
 using Janus.Budget.Contracts;
 using Janus.Budget.Mud.Resources;
 using Microsoft.AspNetCore.Components;
@@ -11,7 +10,7 @@ namespace Janus.Budget.Mud.Components;
 /// <remarks>
 /// Переводы и сделки показаны, только если они были.
 /// </remarks>
-public partial class AccountSummary : LocalizedComponentBase<BudgetMudTexts>
+public partial class AccountSummary : BudgetComponentBase
 {
     private decimal Income => Report.Income.Sum(total => total.Amount) + Report.SaleProfit;
 
@@ -65,7 +64,7 @@ public partial class AccountSummary : LocalizedComponentBase<BudgetMudTexts>
 
     private IEnumerable<(string Key, string Sum)> GetSums()
     {
-        yield return (HasSecurities ? BudgetMudTexts.PERIOD_OPENING_FREE : BudgetMudTexts.PERIOD_OPENING, BudgetLabels.GetBalance(Localizer, Report.OpeningBalance, IsCredit));
+        yield return (HasSecurities ? BudgetMudTexts.PERIOD_OPENING_FREE : BudgetMudTexts.PERIOD_OPENING, BudgetLabels.GetBalance(Localizer, Mask, Report.OpeningBalance, IsCredit));
 
         yield return (BudgetMudTexts.MONEY_IN, MoneyText.FormatChange(Income));
 
@@ -89,6 +88,6 @@ public partial class AccountSummary : LocalizedComponentBase<BudgetMudTexts>
             yield return (BudgetMudTexts.TRADES_SUM, MoneyText.FormatChange(trades));
         }
 
-        yield return (HasSecurities ? BudgetMudTexts.PERIOD_CLOSING_FREE : BudgetMudTexts.PERIOD_CLOSING, BudgetLabels.GetBalance(Localizer, Report.ClosingBalance, IsCredit));
+        yield return (HasSecurities ? BudgetMudTexts.PERIOD_CLOSING_FREE : BudgetMudTexts.PERIOD_CLOSING, BudgetLabels.GetBalance(Localizer, Mask, Report.ClosingBalance, IsCredit));
     }
 }

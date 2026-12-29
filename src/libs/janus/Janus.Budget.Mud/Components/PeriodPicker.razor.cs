@@ -1,4 +1,3 @@
-using Dtoriki.Blazor.Localization;
 using Janus.Budget.Mud.Resources;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
@@ -8,7 +7,7 @@ namespace Janus.Budget.Mud.Components;
 /// <summary>
 /// Выбор периода: стрелки сдвигают период на его длину, нажатие на название открывает готовые и свой периоды.
 /// </summary>
-public partial class PeriodPicker : LocalizedComponentBase<BudgetMudTexts>
+public partial class PeriodPicker : BudgetComponentBase
 {
     private const string ESCAPE_KEY = "Escape";
 

@@ -20,6 +20,9 @@ public sealed class JanusMudTexts
     internal const string NEXT_MONTH = "NextMonth";
     internal const string PREVIOUS_YEAR = "PreviousYear";
     internal const string NEXT_YEAR = "NextYear";
+    internal const string MASK_HIDDEN = "MaskHidden";
+    internal const string MASK_HIDE = "MaskHide";
+    internal const string MASK_SHOW = "MaskShow";
 
     /// <summary>
     /// Инициализирует новый экземпляр класса <see cref="JanusMudTexts"/>.

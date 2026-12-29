@@ -1,5 +1,5 @@
 @namespace Janus.Budget.Mud.Components
-@inherits LocalizedComponentBase<BudgetMudTexts>
+@inherits BudgetComponentBase
 
 <form id="@FormId" class="budget-form" novalidate @onsubmit="SaveAsync">
     <div class="budget-segments @(HasCards ? "budget-segments--four" : null)" role="group" aria-label="@Localizer[BudgetMudTexts.OPERATION_KIND]">
@@ -13,11 +13,11 @@
         <MudSelect T="Guid" Value="_accountId" ValueChanged="SelectAccount" Label="@Localizer[IsTransfer ? BudgetMudTexts.FIELD_ACCOUNT_FROM : BudgetMudTexts.FIELD_ACCOUNT]" Variant="Variant.Outlined" ToStringFunc="GetAccountName">
             @foreach (AccountDetails account in Accounts)
             {
-                <MudSelectItem @key="account.Id" T="Guid" Value="account.Id">@account.Name</MudSelectItem>
+                <MudSelectItem @key="account.Id" T="Guid" Value="account.Id"><JanusMaskedText Text="@Mask.Show(account, nameof(account.Name))" /></MudSelectItem>
             }
             @if (IsTransfer && !_isRepayment && ExternalNumber is not null)
             {
-                <MudSelectItem T="Guid" Value="_externalAccount">@GetAccountName(_externalAccount)</MudSelectItem>
+                <MudSelectItem T="Guid" Value="_externalAccount"><JanusMaskedText Text="@GetAccountName(_externalAccount)" /></MudSelectItem>
             }
         </MudSelect>
         @if (_isRepayment)
@@ -25,7 +25,7 @@
             <MudSelect @key="@("card")" T="Guid?" @bind-Value="_targetAccountId" Label="@Localizer[BudgetMudTexts.FIELD_REPAID_ACCOUNT]" Variant="Variant.Outlined" ToStringFunc="@(id => id is null ? string.Empty : GetAccountName(id.Value))">
                 @foreach (AccountDetails card in RepaymentAccounts.SelectCards(Accounts).Where(card => card.Id != _accountId))
                 {
-                    <MudSelectItem @key="card.Id" T="Guid?" Value="card.Id">@card.Name</MudSelectItem>
+                    <MudSelectItem @key="card.Id" T="Guid?" Value="card.Id"><JanusMaskedText Text="@Mask.Show(card, nameof(card.Name))" /></MudSelectItem>
                 }
             </MudSelect>
         }
@@ -34,11 +34,11 @@
             <MudSelect @key="@("target")" T="Guid?" @bind-Value="_targetAccountId" Label="@Localizer[BudgetMudTexts.FIELD_ACCOUNT_TO]" Variant="Variant.Outlined" ToStringFunc="@(id => id is null ? string.Empty : GetAccountName(id.Value))">
                 @foreach (AccountDetails account in Accounts.Where(account => account.Id != _accountId))
                 {
-                    <MudSelectItem @key="account.Id" T="Guid?" Value="account.Id">@account.Name</MudSelectItem>
+                    <MudSelectItem @key="account.Id" T="Guid?" Value="account.Id"><JanusMaskedText Text="@Mask.Show(account, nameof(account.Name))" /></MudSelectItem>
                 }
                 @if (ExternalNumber is not null && _accountId != _externalAccount)
                 {
-                    <MudSelectItem T="Guid?" Value="_externalAccount">@GetAccountName(_externalAccount)</MudSelectItem>
+                    <MudSelectItem T="Guid?" Value="_externalAccount"><JanusMaskedText Text="@GetAccountName(_externalAccount)" /></MudSelectItem>
                 }
             </MudSelect>
         }
@@ -55,7 +55,7 @@
         {
             <MudAutocomplete T="string" Value="_mcc" ValueChanged="SelectMccAsync" SearchFunc="FindMccsAsync" ToStringFunc="@(code => MccNames.GetLabel(Mccs, code))" CoerceValue="true" Strict="false" MaxItems="null" Label="@Localizer[BudgetMudTexts.FIELD_MCC]" Placeholder="@Localizer[BudgetMudTexts.MCC_HINT]" Variant="Variant.Outlined" autocomplete="off" Error="@(GetError(IsMccInvalid, BudgetMudTexts.MCC_ERROR) is not null)" ErrorText="@GetError(IsMccInvalid, BudgetMudTexts.MCC_ERROR)" />
         }
-        <MudTextField Class="@(IsTransfer ? null : "budget-form__wide")" Value="_title" ValueChanged="SelectTitleAsync" T="string" Label="@Localizer[BudgetMudTexts.FIELD_TITLE]" Placeholder="@Localizer[BudgetMudTexts.FIELD_TITLE_HINT]" Variant="Variant.Outlined" MaxLength="BudgetLimits.OPERATION_TITLE_MAX_LENGTH" autocomplete="off" />
+        <JanusMaskedField Class="@(IsTransfer ? null : "budget-form__wide")" Value="@_title" ValueChanged="SelectTitleAsync" Label="@Localizer[BudgetMudTexts.FIELD_TITLE]" Placeholder="@Localizer[BudgetMudTexts.FIELD_TITLE_HINT]" MaxLength="BudgetLimits.OPERATION_TITLE_MAX_LENGTH" />
     </div>
     @if (IsTradeKept)
     {
@@ -63,18 +63,18 @@
     }
     @if (IsExternal)
     {
-        <p class="budget-form__hint">@Localizer[BudgetMudTexts.EXTERNAL_ACCOUNT_HINT, ExternalNumber!]</p>
+        <p class="budget-form__hint"><JanusMaskedText Text="@Localizer[BudgetMudTexts.EXTERNAL_ACCOUNT_HINT, Mask.Show(Operation!, nameof(Operation.ExternalAccountNumber))!]" /></p>
     }
     @if (ChangedCount > 0)
     {
-        <MudSwitch T="bool" @bind-Value="_isForSameTitle" Color="Color.Primary">@Localizer[BudgetMudTexts.SAME_TITLE_APPLY, _title!.Trim()]</MudSwitch>
+        <MudSwitch T="bool" @bind-Value="_isForSameTitle" Color="Color.Primary"><JanusMaskedText Text="@Localizer[BudgetMudTexts.SAME_TITLE_APPLY, Mask.Protect(_title!.Trim())]" /></MudSwitch>
         <p class="budget-form__hint">@Localizer[ReplacedCount > 0 ? BudgetMudTexts.SAME_TITLE_REPLACED : BudgetMudTexts.SAME_TITLE_CHANGED, ChangedCount, ReplacedCount]</p>
     }
     @if (IsBecomingTransfer)
     {
         @if (_sameTransferCount > 0)
         {
-            <MudSwitch T="bool" @bind-Value="_isTransferForSameTitle" Color="Color.Primary">@Localizer[_isRepayment ? BudgetMudTexts.SAME_TITLE_REPAYMENT : BudgetMudTexts.SAME_TITLE_TRANSFER, Operation!.Title!]</MudSwitch>
+            <MudSwitch T="bool" @bind-Value="_isTransferForSameTitle" Color="Color.Primary"><JanusMaskedText Text="@Localizer[_isRepayment ? BudgetMudTexts.SAME_TITLE_REPAYMENT : BudgetMudTexts.SAME_TITLE_TRANSFER, Mask.Show(Operation!, nameof(Operation.Title))!]" /></MudSwitch>
             <p class="budget-form__hint">@Localizer[BudgetMudTexts.SAME_TITLE_CHANGED, _sameTransferCount]</p>
         }
         <p class="budget-form__hint">@Localizer[IsRepaymentRecord ? BudgetMudTexts.REPAYMENT_RECORD_HINT : BudgetMudTexts.TRANSFER_PAIR_HINT]</p>

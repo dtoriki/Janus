@@ -3,7 +3,7 @@
 @inherits BudgetPage
 @attribute [Authorize]
 
-<PageTitle>@(_account?.Name ?? Localizer[WebTexts.ACCOUNTS]) · Janus</PageTitle>
+<PageTitle>@(_account is null ? Localizer[WebTexts.ACCOUNTS] : Mask.Show(_account, nameof(_account.Name))) · Janus</PageTitle>
 @if (_isMissing)
 {
     <WebMessage Title="@Localizer[WebTexts.ACCOUNT_NOT_FOUND]" />
@@ -35,10 +35,10 @@ else
                     {
                         <BankIcon Size="32" />
                     }
-                    @_account.Name
+                    <JanusMaskedText Text="@Mask.Show(_account, nameof(_account.Name))" />
                     @if (_account.BankAccountDigits is not null)
                     {
-                        <span>@($"•\u00a0{_account.BankAccountDigits}")</span>
+                        <span><JanusMaskedText Text="@($"•\u00a0{Mask.Show(_account, nameof(_account.BankAccountDigits))}")" /></span>
                     }
                     @if (_account.IsClosed)
                     {

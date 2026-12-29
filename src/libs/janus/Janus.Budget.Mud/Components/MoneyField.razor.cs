@@ -1,4 +1,5 @@
 using Janus.Budget.Mud.Resources;
+using Janus.Mud;
 using Microsoft.AspNetCore.Components;
 
 namespace Janus.Budget.Mud.Components;
@@ -62,16 +63,16 @@ public partial class MoneyField
         if (Value != _shownValue)
         {
             _shownValue = Value;
-            _text = Value is null ? null : MoneyText.FormatNumber(Value.Value);
+            _text = Value is null ? null : MoneyText.FormatInput(Value.Value);
         }
     }
 
-    // Подсказка — слова, а не число: число в пустом поле выглядит как введённая сумма.
+    // Подсказка — слова, а не число: число в пустом поле выглядит как введённая сумма. Маска её не скрывает: это не данные пользователя.
     private string GetPlaceholder()
     {
         return EmptyAmount is null
             ? Localizer[BudgetMudTexts.AMOUNT_PLACEHOLDER]
-            : Localizer[BudgetMudTexts.AMOUNT_PLACEHOLDER_EMPTY, MoneyText.Format(EmptyAmount.Value)];
+            : Localizer[BudgetMudTexts.AMOUNT_PLACEHOLDER_EMPTY, new MoneyText(JanusMask.Visible).Format(EmptyAmount.Value)];
     }
 
     private async Task OnTextChangedAsync(string? text)
@@ -86,7 +87,7 @@ public partial class MoneyField
     {
         if (_shownValue is not null)
         {
-            _text = MoneyText.FormatNumber(_shownValue.Value);
+            _text = MoneyText.FormatInput(_shownValue.Value);
         }
     }
 

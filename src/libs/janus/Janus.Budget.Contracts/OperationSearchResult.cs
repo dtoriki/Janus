@@ -8,7 +8,7 @@ namespace Janus.Budget.Contracts;
 /// <param name="Expenses">Сумма найденных расходов. Переводы не входят ни в доходы, ни в расходы.</param>
 /// <param name="Operations">Запрошенная часть найденных операций, от поздних к ранним.</param>
 public sealed record OperationSearchResult(
-    int Count,
+    [property: NotSensitive] int Count,
     decimal Income,
     decimal Expenses,
     IReadOnlyList<OperationDetails> Operations);

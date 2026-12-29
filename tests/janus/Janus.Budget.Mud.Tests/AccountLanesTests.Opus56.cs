@@ -34,7 +34,7 @@ public partial class AccountLanesTests
         FlowLane[] lanes = FlowLanes.CreateAll(report, grouping, isIncome);
 
         // Assert
-        Assert.Equal([new FlowLane(expected, 1m)], lanes);
+        Assert.Equal([new FlowLane(expected, 1m)], lanes.Select(lane => lane with { IsSensitive = false }));
     }
 
     /*

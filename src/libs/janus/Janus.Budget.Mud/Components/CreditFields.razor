@@ -1,5 +1,5 @@
 @namespace Janus.Budget.Mud.Components
-@inherits LocalizedComponentBase<BudgetMudTexts>
+@inherits BudgetComponentBase
 
 <div class="budget-form__pair">
     <MoneyField @bind-Value="Input.Limit" @bind-Value:after="NotifyAsync" Label="@Localizer[BudgetMudTexts.FIELD_CREDIT_LIMIT]" ErrorText="@(IsChecked && Input.IsLimitInvalid ? Localizer[BudgetMudTexts.CREDIT_LIMIT_ERROR].Value : null)" />
@@ -7,7 +7,7 @@
 </div>
 @if (Input.Limit > 0 && Balance is not null)
 {
-    <p class="budget-form__hint">@Localizer[BudgetMudTexts.CREDIT_AVAILABLE_HINT, MoneyText.Format(Input.Limit.Value + Balance.Value)]</p>
+    <p class="budget-form__hint"><JanusMaskedText Text="@Localizer[BudgetMudTexts.CREDIT_AVAILABLE_HINT, MoneyText.Format(Input.Limit.Value + Balance.Value)]" /></p>
 }
 @if (Balance < 0)
 {

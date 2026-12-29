@@ -1,0 +1,10 @@
+@namespace Janus.Mud.Components
+
+@if (_isLoaded)
+{
+    <CascadingValue Value="this" IsFixed="true">
+        <CascadingValue Value="Mask">
+            @ChildContent
+        </CascadingValue>
+    </CascadingValue>
+}

@@ -1,12 +1,12 @@
 @namespace Janus.Budget.Mud.Components
-@inherits LocalizedComponentBase<BudgetMudTexts>
+@inherits BudgetComponentBase
 
 <ul class="budget-list">
     @foreach (FlowLane lane in _lanes.Take(_visibleCount))
     {
         <li @key="lane" class="budget-row budget-share">
-            <span class="budget-row__name">@BudgetLabels.GetLane(Localizer, lane, Grouping, Mccs)</span>
-            <b>@MoneyText.Format(lane.Amount)</b>
+            <span class="budget-row__name"><JanusMaskedText Text="@BudgetLabels.GetLane(Localizer, Mask, lane, Grouping, Mccs)" /></span>
+            <b><JanusMaskedText Text="@MoneyText.Format(lane.Amount)" /></b>
             <i class="@($"budget-share__bar budget-share__bar--{(IsIncome ? "income" : "expense")}")" style="@GetWidth(lane)"></i>
         </li>
     }

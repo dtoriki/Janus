@@ -1,5 +1,5 @@
 @namespace Janus.Budget.Mud.Components
-@inherits LocalizedComponentBase<BudgetMudTexts>
+@inherits BudgetComponentBase
 
 <MudDialog Class="budget-dialog">
     <TitleContent>
@@ -16,7 +16,7 @@
             }
             @if (Balance is not null)
             {
-                <p class="budget-form__hint">@Localizer[BudgetMudTexts.ACCOUNT_OPENING_HINT, MoneyText.Format(GetOpeningBalance(Balance.Value))]</p>
+                <p class="budget-form__hint"><JanusMaskedText Text="@Localizer[BudgetMudTexts.ACCOUNT_OPENING_HINT, MoneyText.Format(GetOpeningBalance(Balance.Value))]" /></p>
             }
             @if (_kinds.Selected == _kinds.Credit)
             {
@@ -32,7 +32,7 @@
                 </MudSelect>
                 @if (_bank is not null)
                 {
-                    <MudTextField @bind-Value="_digits" Label="@Localizer[BudgetMudTexts.FIELD_BANK_DIGITS]" Placeholder="@Localizer[BudgetMudTexts.FIELD_TITLE_HINT]" Variant="Variant.Outlined" InputMode="InputMode.numeric" MaxLength="BudgetLimits.BANK_ACCOUNT_DIGITS_MAX_LENGTH" autocomplete="off" Error="@(GetError(IsDigitsInvalid, BudgetMudTexts.BANK_DIGITS_ERROR) is not null)" ErrorText="@GetError(IsDigitsInvalid, BudgetMudTexts.BANK_DIGITS_ERROR)" />
+                    <JanusMaskedField @bind-Value="_digits" Label="@Localizer[BudgetMudTexts.FIELD_BANK_DIGITS]" Placeholder="@Localizer[BudgetMudTexts.FIELD_TITLE_HINT]" InputMode="InputMode.numeric" MaxLength="BudgetLimits.BANK_ACCOUNT_DIGITS_MAX_LENGTH" ErrorText="@GetError(IsDigitsInvalid, BudgetMudTexts.BANK_DIGITS_ERROR)" />
                 }
             </div>
             @if (_bank is not null)

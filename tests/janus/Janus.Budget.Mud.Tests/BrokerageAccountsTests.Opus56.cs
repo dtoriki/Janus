@@ -20,6 +20,7 @@ using System.Text.RegularExpressions;
 using Janus.Budget.Contracts;
 using Janus.Budget.Mud.Components;
 using Janus.Budget.Mud.Resources;
+using Janus.Mud;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
@@ -164,9 +165,9 @@ public partial class BrokerageAccountsTests
         string text = string.Join(
             " | ",
             BudgetLabels.GetAccountGroup(account),
-            BudgetLabels.GetBalance(localizer, account),
-            BudgetLabels.GetGroupBalance(localizer, [account]),
-            BudgetLabels.GetBrokerage(localizer, account));
+            BudgetLabels.GetBalance(localizer, JanusMask.Visible, account),
+            BudgetLabels.GetGroupBalance(localizer, JanusMask.Visible, [account]),
+            BudgetLabels.GetBrokerage(localizer, JanusMask.Visible, account));
 
         // Assert
         Assert.Equal(expected, Normalize(text));
@@ -189,10 +190,28 @@ public partial class BrokerageAccountsTests
         HoldingDetails holding = new(security, 10, 1000m, ParseNumber(previousPrice), fees);
 
         // Act
-        string text = BudgetLabels.GetHolding(localizer, holding);
+        string text = BudgetLabels.GetHolding(localizer, JanusMask.Visible, holding);
 
         // Assert
         Assert.Equal(expected, Normalize(text));
+    }
+
+    /*
+     * Этот тест проверяет, что маска скрывает количество и прибыль, а биржевую цену и проценты оставляет.
+     */
+    [Fact(Timeout = TestTimeouts.UNIT)]
+    public void GetHolding_HidesQuantityAndProfit_WhenMasked()
+    {
+        // Arrange
+        IStringLocalizer localizer = CreateLocalizer("ru");
+        SecurityDetails security = new(Guid.NewGuid(), "CODE", "Пример", SecurityKind.Share, 110m);
+        HoldingDetails holding = new(security, 10, 1000m, 110m);
+
+        // Act
+        string text = BudgetLabels.GetHolding(localizer, JanusMask.Hidden, holding);
+
+        // Assert
+        Assert.Equal("•••• шт. по 110,00 ₽ · •••• (+10 %)", Normalize(text));
     }
 
     /*
@@ -210,7 +229,7 @@ public partial class BrokerageAccountsTests
         TradeDetails trade = new(Guid.NewGuid(), TradeKind.Buy, _today, security, 1500, 100m, fee, affectsMoney);
 
         // Act
-        string text = BudgetLabels.GetTrade(localizer, trade, _today);
+        string text = BudgetLabels.GetTrade(localizer, JanusMask.Visible, trade, _today);
 
         // Assert
         Assert.Equal(expected, Normalize(text));

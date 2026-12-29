@@ -11,8 +11,8 @@ namespace Janus.Budget.Contracts;
 /// <param name="PricedAt">Время сделки, по которой известна цена, либо <see langword="null"/>, если цены нет.</param>
 public sealed record SecurityDetails(
     Guid Id,
-    string Code,
-    string Name,
+    [property: NotSensitive] string Code,
+    [property: NotSensitive] string Name,
     SecurityKind Kind,
-    decimal? Price = null,
+    [property: NotSensitive] decimal? Price = null,
     DateTimeOffset? PricedAt = null);

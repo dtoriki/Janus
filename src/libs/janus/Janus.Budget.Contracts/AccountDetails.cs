@@ -17,11 +17,11 @@ namespace Janus.Budget.Contracts;
 [JsonDerivedType(typeof(BrokerageAccountDetails), AccountKinds.BROKERAGE)]
 public record AccountDetails(
     Guid Id,
-    string Name,
+    [property: NotSensitive] string Name,
     decimal OpeningBalance,
     decimal Balance,
     Bank? Bank = null,
-    string? BankAccountDigits = null,
+    [property: Sensitive] string? BankAccountDigits = null,
     bool IsClosed = false)
 {
     /// <summary>

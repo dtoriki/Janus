@@ -1,6 +1,7 @@
 using System.Globalization;
 using Janus.Budget.Contracts;
 using Janus.Budget.Mud.Resources;
+using Janus.Mud;
 using Microsoft.Extensions.Localization;
 
 namespace Janus.Budget.Mud;
@@ -19,7 +20,7 @@ internal static class BudgetLabels
         return category ?? localizer[BudgetMudTexts.NO_CATEGORY];
     }
 
-    public static string GetLane(IStringLocalizer localizer, FlowLane lane, FlowGrouping grouping, IReadOnlyList<MccDetails> mccs)
+    public static string GetLane(IStringLocalizer localizer, JanusMask mask, FlowLane lane, FlowGrouping grouping, IReadOnlyList<MccDetails> mccs)
     {
         if (lane.NameKey is not null)
         {
@@ -32,19 +33,20 @@ internal static class BudgetLabels
             (FlowGrouping.Mcc, false, null) => localizer[BudgetMudTexts.NO_MCC],
             (FlowGrouping.Mcc, false, string code) => MccNames.GetName(mccs, code),
             (FlowGrouping.Title, true, _) => localizer[BudgetMudTexts.TITLE_REST],
-            (FlowGrouping.Title, false, _) => lane.Key ?? localizer[BudgetMudTexts.NO_TITLE],
+            (FlowGrouping.Title, false, string title) => lane.IsSensitive ? mask.Protect(title) : title,
+            (FlowGrouping.Title, false, null) => localizer[BudgetMudTexts.NO_TITLE],
             (_, true, _) => localizer[BudgetMudTexts.CATEGORY_REST],
             _ => GetCategory(localizer, lane.Key),
         };
     }
 
-    public static string GetOperation(IStringLocalizer localizer, OperationDetails operation)
+    public static string GetOperation(IStringLocalizer localizer, JanusMask mask, OperationDetails operation)
     {
-        return operation.Title
+        return mask.Show(operation, nameof(operation.Title))
             ?? (operation.IsTransfer ? localizer[BudgetMudTexts.TRANSFER] : GetCategory(localizer, operation.Category));
     }
 
-    // Последние цифры номера счёта: по ним его узнают и в приложении банка.
+    // Последние цифры номера счёта: по ним его узнают и в приложении банка. Отметка маски короче номера и остаётся как есть.
     public static string GetNumber(string number)
     {
         return number.Length > NUMBER_DIGITS ? $"··{number[^NUMBER_DIGITS..]}" : number;
@@ -86,7 +88,7 @@ internal static class BudgetLabels
         };
     }
 
-    public static string GetChange(IStringLocalizer localizer, BudgetPeriodKind kind, decimal change)
+    public static string GetChange(IStringLocalizer localizer, JanusMask mask, BudgetPeriodKind kind, decimal change)
     {
         string key = kind switch
         {
@@ -99,7 +101,7 @@ internal static class BudgetLabels
             _ => BudgetMudTexts.CHANGE_CUSTOM,
         };
 
-        return localizer[key, MoneyText.FormatChange(change)];
+        return localizer[key, new MoneyText(mask).FormatChange(change)];
     }
 
     /*
@@ -108,6 +110,7 @@ internal static class BudgetLabels
      */
     public static string GetForecast(
         IStringLocalizer localizer,
+        JanusMask mask,
         IReadOnlyList<DailyBalance> balances,
         IReadOnlyList<OperationDetails> planned,
         DateOnly today)
@@ -128,16 +131,17 @@ internal static class BudgetLabels
 
         return (incomeOn is not null, lowest.Balance < 0) switch
         {
-            (true, true) => localizer[BudgetMudTexts.FORECAST_SHORT, incomeDay, MoneyText.Format(-lowest.Balance)],
-            (true, false) => localizer[BudgetMudTexts.FORECAST_ENOUGH, incomeDay, lowestDay, MoneyText.Format(lowest.Balance)],
-            (false, true) => localizer[BudgetMudTexts.FORECAST_SHORT_ON, GetDate(localizer, lowest.Date, today), MoneyText.Format(-lowest.Balance)],
-            _ => localizer[BudgetMudTexts.FORECAST_LOWEST, lowestDay, MoneyText.Format(lowest.Balance)],
+            (true, true) => localizer[BudgetMudTexts.FORECAST_SHORT, incomeDay, Format(mask, -lowest.Balance)],
+            (true, false) => localizer[BudgetMudTexts.FORECAST_ENOUGH, incomeDay, lowestDay, Format(mask, lowest.Balance)],
+            (false, true) => localizer[BudgetMudTexts.FORECAST_SHORT_ON, GetDate(localizer, lowest.Date, today), Format(mask, -lowest.Balance)],
+            _ => localizer[BudgetMudTexts.FORECAST_LOWEST, lowestDay, Format(mask, lowest.Balance)],
         };
     }
 
     // Прогноз кредитного счёта: главное — не выйти за лимит. Остатки передаются начиная с сегодняшнего дня.
     public static string GetCreditForecast(
         IStringLocalizer localizer,
+        JanusMask mask,
         IReadOnlyList<DailyBalance> balances,
         IReadOnlyList<OperationDetails> planned,
         decimal limit,
@@ -155,8 +159,8 @@ internal static class BudgetLabels
         }
 
         return -lowest.Balance > limit
-            ? localizer[BudgetMudTexts.FORECAST_LIMIT, GetDate(localizer, lowest.Date, today), MoneyText.Format(-lowest.Balance - limit)]
-            : localizer[BudgetMudTexts.FORECAST_CREDIT_DEBT, MoneyText.Format(-lowest.Balance)];
+            ? localizer[BudgetMudTexts.FORECAST_LIMIT, GetDate(localizer, lowest.Date, today), Format(mask, -lowest.Balance - limit)]
+            : localizer[BudgetMudTexts.FORECAST_CREDIT_DEBT, Format(mask, -lowest.Balance)];
     }
 
     // Заголовок группы, в которой счёт стоит в списке.
@@ -171,25 +175,25 @@ internal static class BudgetLabels
     }
 
     // Денег на счёте не бывает меньше нуля: отрицательный остаток кредитного счёта — это долг, и он выводится без минуса.
-    public static string GetBalance(IStringLocalizer localizer, decimal balance, bool isCredit)
+    public static string GetBalance(IStringLocalizer localizer, JanusMask mask, decimal balance, bool isCredit)
     {
-        return isCredit && balance < 0 ? localizer[BudgetMudTexts.CREDIT_DEBT_AMOUNT, MoneyText.Format(-balance)] : MoneyText.Format(balance);
+        return isCredit && balance < 0 ? localizer[BudgetMudTexts.CREDIT_DEBT_AMOUNT, Format(mask, -balance)] : Format(mask, balance);
     }
 
     // Сумма счёта в списке. У брокерского счёта это стоимость вместе с бумагами.
-    public static string GetBalance(IStringLocalizer localizer, AccountDetails account)
+    public static string GetBalance(IStringLocalizer localizer, JanusMask mask, AccountDetails account)
     {
-        return GetBalance(localizer, account.TotalValue, account is CreditAccountDetails);
+        return GetBalance(localizer, mask, account.TotalValue, account is CreditAccountDetails);
     }
 
     // Сумма группы счетов одного вида. Если в ней есть долг, показан только он.
-    public static string GetGroupBalance(IStringLocalizer localizer, IReadOnlyList<AccountDetails> accounts)
+    public static string GetGroupBalance(IStringLocalizer localizer, JanusMask mask, IReadOnlyList<AccountDetails> accounts)
     {
         decimal debt = AccountTotals.GetCreditDebt(accounts);
 
         return debt > 0
-            ? GetBalance(localizer, -debt, isCredit: true)
-            : MoneyText.Format(accounts.Sum(account => account.TotalValue));
+            ? GetBalance(localizer, mask, -debt, isCredit: true)
+            : Format(mask, accounts.Sum(account => account.TotalValue));
     }
 
     // Подпись линии «Потока», в которой деньги пришли со счетов особого вида или ушли на них.
@@ -206,9 +210,9 @@ internal static class BudgetLabels
     }
 
     // Подпись кредитного счёта в списке: до какого дня вернуть долг и какой у счёта лимит.
-    public static string GetCredit(IStringLocalizer localizer, CreditAccountDetails account, DateOnly today)
+    public static string GetCredit(IStringLocalizer localizer, JanusMask mask, CreditAccountDetails account, DateOnly today)
     {
-        string limit = MoneyText.Format(account.Limit);
+        string limit = Format(mask, account.Limit);
 
         if (account.Balance >= 0)
         {
@@ -226,17 +230,19 @@ internal static class BudgetLabels
     }
 
     // Подпись брокерского счёта в списке: изменение за день и деньги, которые не вложены в бумаги.
-    public static string GetBrokerage(IStringLocalizer localizer, BrokerageAccountDetails account)
+    public static string GetBrokerage(IStringLocalizer localizer, JanusMask mask, BrokerageAccountDetails account)
     {
-        string freeMoney = localizer[BudgetMudTexts.BROKERAGE_NOTE, MoneyText.Format(account.Balance)];
+        string freeMoney = localizer[BudgetMudTexts.BROKERAGE_NOTE, Format(mask, account.Balance)];
 
-        return account.DayChange == 0 ? freeMoney : $"{localizer[BudgetMudTexts.DAY_CHANGE_NOTE, MoneyText.FormatChange(account.DayChange)]} · {freeMoney}";
+        return account.DayChange == 0 ? freeMoney : $"{localizer[BudgetMudTexts.DAY_CHANGE_NOTE, new MoneyText(mask).FormatChange(account.DayChange)]} · {freeMoney}";
     }
 
     // Прибыль в рублях и в процентах от потраченного.
-    public static string GetProfit(decimal profit, decimal cost)
+    public static string GetProfit(JanusMask mask, decimal profit, decimal cost)
     {
-        return cost == 0 ? MoneyText.FormatChange(profit) : $"{MoneyText.FormatChange(profit)} ({MoneyText.FormatShareChange(profit / cost)})";
+        string sum = new MoneyText(mask).FormatChange(profit);
+
+        return cost == 0 ? sum : $"{sum} ({MoneyText.FormatShareChange(profit / cost)})";
     }
 
     public static string GetSecurityKind(SecurityKind kind)
@@ -250,9 +256,9 @@ internal static class BudgetLabels
     }
 
     // Подпись бумаги: количество с ценой, прибыль с комиссией и без неё и изменение за день. Без цены остаётся только количество.
-    public static string GetHolding(IStringLocalizer localizer, HoldingDetails holding)
+    public static string GetHolding(IStringLocalizer localizer, JanusMask mask, HoldingDetails holding)
     {
-        string quantity = holding.Quantity.ToString("N0", CultureInfo.CurrentCulture);
+        string quantity = GetQuantity(mask, holding, nameof(holding.Quantity), holding.Quantity);
 
         if (holding.Security.Price is null)
         {
@@ -262,20 +268,28 @@ internal static class BudgetLabels
         string position = localizer[BudgetMudTexts.QUANTITY_AND_PRICE, quantity, MoneyText.FormatPrice(holding.Security.Price.Value)];
         string? withoutFees = holding.Fees == 0
             ? null
-            : localizer[BudgetMudTexts.PROFIT_BEFORE_FEES_NOTE, GetProfit(holding.ProfitBeforeFees, holding.Cost - holding.Fees)].Value;
-        string? change = holding.DayChange == 0 ? null : localizer[BudgetMudTexts.DAY_CHANGE_NOTE, MoneyText.FormatChange(holding.DayChange)].Value;
+            : localizer[BudgetMudTexts.PROFIT_BEFORE_FEES_NOTE, GetProfit(mask, holding.ProfitBeforeFees, holding.Cost - holding.Fees)].Value;
+        string? change = holding.DayChange == 0 ? null : localizer[BudgetMudTexts.DAY_CHANGE_NOTE, new MoneyText(mask).FormatChange(holding.DayChange)].Value;
 
-        return string.Join(" · ", new string?[] { position, GetProfit(holding.Profit, holding.Cost), withoutFees, change }.Where(part => part is not null));
+        return string.Join(" · ", new string?[] { position, GetProfit(mask, holding.Profit, holding.Cost), withoutFees, change }.Where(part => part is not null));
     }
 
     // Подпись сделки: день, количество, комиссия и отметка о том, что деньги счёта не изменились.
-    public static string GetTrade(IStringLocalizer localizer, TradeDetails trade, DateOnly today)
+    public static string GetTrade(IStringLocalizer localizer, JanusMask mask, TradeDetails trade, DateOnly today)
     {
-        string? fee = trade.Fee == 0 ? null : localizer[BudgetMudTexts.TRADE_FEE, MoneyText.Format(trade.Fee)].Value;
+        string? fee = trade.Fee == 0 ? null : localizer[BudgetMudTexts.TRADE_FEE, Format(mask, trade.Fee)].Value;
         string? note = trade.AffectsMoney ? null : localizer[BudgetMudTexts.TRADE_WITHOUT_MONEY].Value;
-        string quantity = localizer[BudgetMudTexts.QUANTITY, trade.Quantity.ToString("N0", CultureInfo.CurrentCulture)];
+        string quantity = localizer[BudgetMudTexts.QUANTITY, GetQuantity(mask, trade, nameof(trade.Quantity), trade.Quantity)];
 
         return string.Join(" · ", new string?[] { GetDay(localizer, trade.Date, today), quantity, fee, note }.Where(part => part is not null));
+    }
+
+    // Число бумаг: вместе с ценой, известной всем, оно выдаёт сумму.
+    private static string GetQuantity(JanusMask mask, object item, string property, long quantity)
+    {
+        string text = quantity.ToString("N0", CultureInfo.CurrentCulture);
+
+        return SensitiveFields.IsSensitive(item, property) ? mask.Protect(text) : text;
     }
 
     // Время цен по часам пользователя. День назван, только если он не сегодняшний.
@@ -288,15 +302,15 @@ internal static class BudgetLabels
         return date == today ? clock : $"{GetDate(localizer, date, today)}, {clock}";
     }
 
-    public static string GetRepayment(IStringLocalizer localizer, CreditRepayment repayment, DateOnly today)
+    public static string GetRepayment(IStringLocalizer localizer, JanusMask mask, CreditRepayment repayment, DateOnly today)
     {
         string key = repayment.DueOn < today ? BudgetMudTexts.REPAYMENT_OVER : BudgetMudTexts.REPAYMENT_DUE;
 
-        return localizer[key, repayment.AccountName, GetDate(localizer, repayment.DueOn, today), MoneyText.Format(repayment.Amount)];
+        return localizer[key, mask.Show(repayment.Account, nameof(repayment.Account.Name))!, GetDate(localizer, repayment.DueOn, today), Format(mask, repayment.Amount)];
     }
 
     // Итоги относятся ко всем найденным операциям. Сумма, которой нет, не выводится.
-    public static string GetSearchSummary(IStringLocalizer localizer, OperationSearchResult? result)
+    public static string GetSearchSummary(IStringLocalizer localizer, JanusMask mask, OperationSearchResult? result)
     {
         if (result is null)
         {
@@ -309,10 +323,15 @@ internal static class BudgetLabels
         }
 
         string count = localizer[BudgetMudTexts.SEARCH_COUNT, result.Count.ToString("N0", CultureInfo.CurrentCulture)];
-        string? expenses = result.Expenses > 0 ? localizer[BudgetMudTexts.SEARCH_EXPENSES, MoneyText.Format(result.Expenses)].Value : null;
-        string? income = result.Income > 0 ? localizer[BudgetMudTexts.SEARCH_INCOME, MoneyText.Format(result.Income)].Value : null;
+        string? expenses = result.Expenses > 0 ? localizer[BudgetMudTexts.SEARCH_EXPENSES, Format(mask, result.Expenses)].Value : null;
+        string? income = result.Income > 0 ? localizer[BudgetMudTexts.SEARCH_INCOME, Format(mask, result.Income)].Value : null;
 
         return string.Join(" · ", new string?[] { count, expenses, income }.Where(part => part is not null));
+    }
+
+    private static string Format(JanusMask mask, decimal amount)
+    {
+        return new MoneyText(mask).Format(amount);
     }
 
     private static string GetMonth(DateOnly date)

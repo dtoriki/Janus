@@ -1,4 +1,3 @@
-using Dtoriki.Blazor.Localization;
 using Janus.Budget.Contracts;
 using Janus.Budget.Mud.Resources;
 using Microsoft.AspNetCore.Components;
@@ -11,7 +10,7 @@ namespace Janus.Budget.Mud.Components;
 /// <remarks>
 /// Если среди счетов есть такие, где деньги не свои, счета разделены на группы по видам. Долг по кредитным счетам показан отдельно и без минуса.
 /// </remarks>
-public partial class AccountList : LocalizedComponentBase<BudgetMudTexts>
+public partial class AccountList : BudgetComponentBase
 {
     // Закрытые счета без денег и долга на группы не делятся: суммы у них нулевые.
     private bool HasGroups => Accounts.Any(account =>

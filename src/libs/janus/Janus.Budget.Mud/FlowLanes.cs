@@ -4,8 +4,8 @@ using Janus.Budget.Mud.Resources;
 namespace Janus.Budget.Mud;
 
 // Линия рисунка или строка списка: одна группа операций либо сумма мелких групп, для которых места не хватило. Ключ — название категории, MCC или название операции.
-// У денег со счетов особого вида ключа нет, а вид указан. У линии, которая не зависит от группировки, вместо ключа указан текст её названия.
-internal sealed record FlowLane(string? Key, decimal Amount, bool IsRest = false, string? AccountKind = null, string? NameKey = null);
+// У денег со счетов особого вида ключа нет, а вид указан. У линии, которая не зависит от группировки, вместо ключа указан текст её названия. Чувствительный ключ скрывает маска.
+internal sealed record FlowLane(string? Key, decimal Amount, bool IsRest = false, string? AccountKind = null, string? NameKey = null, bool IsSensitive = false);
 
 /*
  * Группы, которые помещаются на рисунке. Мелкие складываются в одну линию, и она всегда последняя.
@@ -26,7 +26,7 @@ internal static class FlowLanes
 
     public static FlowLane[] Create(IReadOnlyList<TitleTotal> totals, int maxCount = MAX_COUNT, FlowLane[]? others = null)
     {
-        return Create(totals.Select(total => new FlowLane(total.Title, total.Amount)).Concat(others ?? []), maxCount);
+        return Create(totals.Select(CreateLane).Concat(others ?? []), maxCount);
     }
 
     // Прибыль от продажи бумаг — доход, а убыток — расход, но категории, MCC и названия у них нет.
@@ -50,7 +50,7 @@ internal static class FlowLanes
         IEnumerable<FlowLane> lanes = grouping switch
         {
             FlowGrouping.Mcc => (isIncome ? report.IncomeByMcc : report.ExpensesByMcc).Select(total => new FlowLane(total.Mcc, total.Amount)),
-            FlowGrouping.Title => (isIncome ? report.IncomeByTitle : report.ExpensesByTitle).Select(total => new FlowLane(total.Title, total.Amount)),
+            FlowGrouping.Title => (isIncome ? report.IncomeByTitle : report.ExpensesByTitle).Select(total => CreateLane(total)),
             _ => (isIncome ? report.Income : report.Expenses).Select(total => new FlowLane(total.Category, total.Amount)),
         };
 
@@ -58,6 +58,11 @@ internal static class FlowLanes
             .Concat(CreateSales(isIncome ? report.SaleProfit : report.SaleLoss, isIncome))
             .OrderByDescending(lane => lane.Amount)
             .ToArray();
+    }
+
+    private static FlowLane CreateLane(TitleTotal total)
+    {
+        return new FlowLane(total.Title, total.Amount, IsSensitive: SensitiveFields.IsSensitive(total, nameof(total.Title)));
     }
 
     private static FlowLane[] Create(IEnumerable<FlowLane> lanes, int maxCount)

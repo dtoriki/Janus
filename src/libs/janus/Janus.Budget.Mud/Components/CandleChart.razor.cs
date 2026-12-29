@@ -1,5 +1,4 @@
 using System.Globalization;
-using Dtoriki.Blazor.Localization;
 using Janus.Budget.Contracts;
 using Janus.Budget.Mud.Resources;
 using Microsoft.AspNetCore.Components;
@@ -9,7 +8,7 @@ namespace Janus.Budget.Mud.Components;
 /// <summary>
 /// Цены одной бумаги в виде свечей. Свеча — это день, а если дней много — неделя.
 /// </summary>
-public partial class CandleChart : LocalizedComponentBase<BudgetMudTexts>
+public partial class CandleChart : BudgetComponentBase
 {
     private const int MIN_DAYS = 90;
     private const int MAX_DAYS = 366;

@@ -66,6 +66,26 @@ body {
     outline-color: var(--janus-action-text);
 }
 
+.janus-mask-switch {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    color: var(--janus-text-muted);
+}
+
+.janus-mask-switch:focus-visible {
+    outline: 2px solid var(--janus-text);
+    outline-offset: -4px;
+}
+
+/* Под размытием стоит слово, а не значение. */
+.janus-masked {
+    display: inline-block;
+    padding: 0 .1em;
+    filter: blur(.15em);
+    user-select: none;
+}
+
 .janus-language-switch {
     display: flex;
     overflow: hidden;

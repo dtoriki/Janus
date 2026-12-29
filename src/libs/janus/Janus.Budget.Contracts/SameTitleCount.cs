@@ -5,4 +5,4 @@ namespace Janus.Budget.Contracts;
 /// </summary>
 /// <param name="Category">Название категории либо <see langword="null"/> для операций без категории.</param>
 /// <param name="Count">Число операций, всегда больше нуля.</param>
-public sealed record SameTitleCount(string? Category, int Count);
+public sealed record SameTitleCount([property: NotSensitive] string? Category, [property: NotSensitive] int Count);

@@ -7,4 +7,4 @@ namespace Janus.Budget.Contracts;
 /// <param name="In">Сколько денег пришло, в рублях. У кредитных счетов это покупки в кредит и переводы с них, у брокерских и у счетов, от которых известен только номер, — переводы с них.</param>
 /// <param name="Out">Сколько денег ушло, в рублях. У кредитных счетов это погашение, у брокерских и у счетов, от которых известен только номер, — переводы на них.</param>
 /// <param name="IsOwnMoney">Признак того, что счета этого вида входят в общий остаток и такое движение его не меняет.</param>
-public sealed record AccountKindFlow(string Kind, decimal In, decimal Out, bool IsOwnMoney = false);
+public sealed record AccountKindFlow([property: NotSensitive] string Kind, decimal In, decimal Out, bool IsOwnMoney = false);

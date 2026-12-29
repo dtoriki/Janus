@@ -1,11 +1,11 @@
 @namespace Janus.Budget.Mud.Components
-@inherits LocalizedComponentBase<BudgetMudTexts>
+@inherits BudgetComponentBase
 
 @if (HasGroups)
 {
     @foreach (IGrouping<string, AccountDetails> accounts in GetGroups())
     {
-        <h3 @key="accounts.Key" class="budget-group"><span>@Localizer[accounts.Key]</span><span>@BudgetLabels.GetGroupBalance(Localizer, accounts.ToArray())</span></h3>
+        <h3 @key="accounts.Key" class="budget-group"><span>@Localizer[accounts.Key]</span><span><JanusMaskedText Text="@BudgetLabels.GetGroupBalance(Localizer, Mask, accounts.ToArray())" /></span></h3>
         @RenderAccounts(accounts)
     }
 }
@@ -38,21 +38,21 @@ else
                             {
                                 <BankIcon />
                             }
-                            @account.Name
+                            <JanusMaskedText Text="@Mask.Show(account, nameof(account.Name))" />
                             @if (account.BankAccountDigits is not null)
                             {
-                                <span class="budget-row__digits" title="@Localizer[BudgetMudTexts.ACCOUNT_NUMBER, account.BankAccountDigits]">@($"•\u00a0{account.BankAccountDigits}")</span>
+                                <span class="budget-row__digits" title="@Localizer[BudgetMudTexts.ACCOUNT_NUMBER, Mask.Show(account, nameof(account.BankAccountDigits))!]"><JanusMaskedText Text="@($"•\u00a0{Mask.Show(account, nameof(account.BankAccountDigits))}")" /></span>
                             }
                         </span>
-                        <b>@BudgetLabels.GetBalance(Localizer, account)</b>
+                        <b><JanusMaskedText Text="@BudgetLabels.GetBalance(Localizer, Mask, account)" /></b>
                         @if (account is CreditAccountDetails credit)
                         {
-                            <small>@BudgetLabels.GetCredit(Localizer, credit, Today)</small>
+                            <small><JanusMaskedText Text="@BudgetLabels.GetCredit(Localizer, Mask, credit, Today)" /></small>
                             <CreditBar Limit="credit.Limit" Balance="credit.Balance" />
                         }
                         else if (account is BrokerageAccountDetails brokerage)
                         {
-                            <small>@BudgetLabels.GetBrokerage(Localizer, brokerage)</small>
+                            <small><JanusMaskedText Text="@BudgetLabels.GetBrokerage(Localizer, Mask, brokerage)" /></small>
                         }
                     </button>
                 </li>

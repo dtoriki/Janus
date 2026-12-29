@@ -57,4 +57,13 @@
   <data name="NextYear" xml:space="preserve">
     <value>Next year: {0}</value>
   </data>
+  <data name="MaskHidden" xml:space="preserve">
+    <value>hidden</value>
+  </data>
+  <data name="MaskHide" xml:space="preserve">
+    <value>Hide personal data</value>
+  </data>
+  <data name="MaskShow" xml:space="preserve">
+    <value>Show personal data</value>
+  </data>
 </root>

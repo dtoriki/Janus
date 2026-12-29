@@ -5,4 +5,4 @@ namespace Janus.Budget.Contracts;
 /// </summary>
 /// <param name="Mcc">Код из четырёх цифр либо <see langword="null"/> для операций без кода.</param>
 /// <param name="Amount">Сумма в рублях.</param>
-public sealed record MccTotal(string? Mcc, decimal Amount);
+public sealed record MccTotal([property: NotSensitive] string? Mcc, decimal Amount);

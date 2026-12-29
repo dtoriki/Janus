@@ -1,4 +1,3 @@
-using Dtoriki.Blazor.Localization;
 using Janus.Budget.Contracts;
 using Janus.Budget.Mud.Resources;
 using Microsoft.AspNetCore.Components;
@@ -8,7 +7,7 @@ namespace Janus.Budget.Mud.Components;
 /// <summary>
 /// Список категорий и кнопка новой категории.
 /// </summary>
-public partial class CategoryList : LocalizedComponentBase<BudgetMudTexts>
+public partial class CategoryList : BudgetComponentBase
 {
     /// <summary>
     /// Возвращает или задаёт категории в порядке показа.

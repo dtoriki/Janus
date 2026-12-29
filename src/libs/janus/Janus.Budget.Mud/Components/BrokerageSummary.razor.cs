@@ -1,4 +1,3 @@
-using Dtoriki.Blazor.Localization;
 using Janus.Budget.Contracts;
 using Janus.Budget.Mud.Resources;
 using Microsoft.AspNetCore.Components;
@@ -8,7 +7,7 @@ namespace Janus.Budget.Mud.Components;
 /// <summary>
 /// Стоимость брокерского счёта: свободные деньги, бумаги, прибыль с комиссией и без неё, изменение за день и время цен.
 /// </summary>
-public partial class BrokerageSummary : LocalizedComponentBase<BudgetMudTexts>
+public partial class BrokerageSummary : BudgetComponentBase
 {
     private decimal Profit => Account.SecuritiesValue - Account.SecuritiesCost;
 

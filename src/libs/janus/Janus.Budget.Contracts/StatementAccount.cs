@@ -11,10 +11,10 @@ namespace Janus.Budget.Contracts;
 /// <param name="AccountId">Счёт пользователя, узнанный по банку и последним цифрам номера, либо <see langword="null"/>.</param>
 /// <param name="Kind">Вид счёта из <see cref="AccountKinds"/>, узнанный по выписке, либо <see langword="null"/> для обычного.</param>
 public sealed record StatementAccount(
-    string Number,
-    string Name,
-    int Count,
+    [property: Sensitive] string Number,
+    [property: NotSensitive] string Name,
+    [property: NotSensitive] int Count,
     decimal Income,
     decimal Expenses,
     Guid? AccountId,
-    string? Kind = null);
+    [property: NotSensitive] string? Kind = null);

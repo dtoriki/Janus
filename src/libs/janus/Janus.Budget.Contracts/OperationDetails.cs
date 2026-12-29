@@ -13,7 +13,7 @@ namespace Janus.Budget.Contracts;
 /// <param name="TargetAccountId">Счёт, на который сделан перевод. У остальных операций — <see langword="null"/>.</param>
 /// <param name="Category">Название категории либо <see langword="null"/>, если её нет. У перевода её нет никогда.</param>
 /// <param name="Mcc">Код вида торговой точки либо <see langword="null"/>, если он не указан. У перевода его нет никогда.</param>
-/// <param name="Title">Название либо <see langword="null"/>, если оно не задано.</param>
+/// <param name="Title">Название либо <see langword="null"/>, если оно не задано. С MCC это название торговой точки, без него — чаще всего перевод, и в названии бывает имя человека.</param>
 /// <param name="ExternalAccountNumber">
 /// Номер счёта, с которого пришёл доход или на который ушёл расход, если такого счёта у пользователя нет. Такая операция — перевод,
 /// в доходы и расходы она не входит. У остальных операций — <see langword="null"/>.
@@ -28,10 +28,10 @@ public sealed record OperationDetails(
     decimal Amount,
     Guid AccountId,
     Guid? TargetAccountId,
-    string? Category,
-    string? Mcc,
-    string? Title,
-    string? ExternalAccountNumber = null,
+    [property: NotSensitive] string? Category,
+    [property: NotSensitive] string? Mcc,
+    [property: Sensitive(VisibleWith = nameof(OperationDetails.Mcc))] string? Title,
+    [property: Sensitive] string? ExternalAccountNumber = null,
     bool IsTrade = false,
     decimal Borrowed = 0,
     decimal Repaid = 0)

@@ -1,25 +1,41 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Janus.Budget.Contracts;
+using Janus.Mud;
 
 namespace Janus.Budget.Mud;
 
 /// <summary>
-/// Выводит и читает суммы в рублях по правилам языка страницы.
+/// Выводит и читает суммы в рублях по правилам языка страницы. Если значения скрыты, вместо суммы выводит <see cref="JanusMask.MASK"/>.
 /// </summary>
-public static class MoneyText
+/// <exception cref="ArgumentNullException"/>
+public sealed class MoneyText
 {
     private const char MINUS = '\u2212';
     private const string CURRENCY = "\u00a0₽";
+
+    private readonly JanusMask _mask;
+
+    /// <summary>
+    /// Инициализирует новый экземпляр класса <see cref="MoneyText"/>.
+    /// </summary>
+    /// <param name="mask">Маска чувствительных данных.</param>
+    /// <exception cref="ArgumentNullException">Выбрасывается, если <paramref name="mask"/> равен <see langword="null"/>.</exception>
+    public MoneyText(JanusMask mask)
+    {
+        ArgumentNullException.ThrowIfNull(mask);
+
+        _mask = mask;
+    }
 
     /// <summary>
     /// Выводит сумму со знаком рубля. Копейки показаны, только если они есть.
     /// </summary>
     /// <param name="amount">Сумма.</param>
     /// <returns>Текст вида <c>1 250 ₽</c>.</returns>
-    public static string Format(decimal amount)
+    public string Format(decimal amount)
     {
-        return (amount < 0 ? MINUS.ToString() : string.Empty) + FormatNumber(Math.Abs(amount)) + CURRENCY;
+        return _mask.Protect((amount < 0 ? MINUS.ToString() : string.Empty) + FormatInput(Math.Abs(amount)) + CURRENCY);
     }
 
     /// <summary>
@@ -27,13 +43,13 @@ public static class MoneyText
     /// </summary>
     /// <param name="amount">Изменение.</param>
     /// <returns>Текст вида <c>+1 250 ₽</c>.</returns>
-    public static string FormatChange(decimal amount)
+    public string FormatChange(decimal amount)
     {
-        return amount > 0 ? "+" + Format(amount) : Format(amount);
+        return amount > 0 ? _mask.Protect("+" + Format(amount)) : Format(amount);
     }
 
     /// <summary>
-    /// Выводит цену одной бумаги. У дешёвых бумаг показаны и доли копейки.
+    /// Выводит цену одной бумаги. У дешёвых бумаг показаны и доли копейки. Маску не учитывает: биржевая цена известна всем.
     /// </summary>
     /// <param name="price">Цена в рублях.</param>
     /// <returns>Цена с разделителями тысяч и знаком рубля.</returns>
@@ -43,7 +59,7 @@ public static class MoneyText
     }
 
     /// <summary>
-    /// Выводит изменение в процентах со знаком.
+    /// Выводит изменение в процентах со знаком. Маску не учитывает: доля не выдаёт сумму.
     /// </summary>
     /// <param name="share">Изменение в долях: 0,05 — это 5 процентов.</param>
     /// <returns>Проценты с одним знаком после запятой.</returns>
@@ -61,11 +77,21 @@ public static class MoneyText
     }
 
     /// <summary>
-    /// Выводит сумму без знака рубля, как её вводит пользователь.
+    /// Выводит сумму без знака рубля.
     /// </summary>
     /// <param name="amount">Сумма.</param>
-    /// <returns>Текст вида <c>1 250,5</c>.</returns>
-    public static string FormatNumber(decimal amount)
+    /// <returns>Текст вида <c>1 250,50</c>.</returns>
+    public string FormatNumber(decimal amount)
+    {
+        return _mask.Protect(FormatInput(amount));
+    }
+
+    /// <summary>
+    /// Выводит сумму для поля ввода, без знака рубля. Маску не учитывает: значение скрывает само поле.
+    /// </summary>
+    /// <param name="amount">Сумма.</param>
+    /// <returns>Текст вида <c>1 250,50</c>.</returns>
+    public static string FormatInput(decimal amount)
     {
         return amount.ToString(decimal.Truncate(amount) == amount ? "N0" : "N2", CultureInfo.CurrentCulture);
     }

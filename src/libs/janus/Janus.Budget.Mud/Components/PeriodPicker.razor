@@ -1,5 +1,5 @@
 @namespace Janus.Budget.Mud.Components
-@inherits LocalizedComponentBase<BudgetMudTexts>
+@inherits BudgetComponentBase
 
 <div class="budget-period" @onkeydown="OnKeyDown">
     <button type="button" class="budget-icon-button" aria-label="@Localizer[BudgetMudTexts.PERIOD_PREVIOUS]" disabled="@(!Period.CanMoveBack(Today, FirstDay))" @onclick="@(() => PeriodChanged.InvokeAsync(Period.Shift(-1)))">

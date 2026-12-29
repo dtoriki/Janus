@@ -546,7 +546,7 @@ internal sealed class BudgetReader
         return totals
             .Where(total => total.Kind == kind)
             .GroupBy(total => total.Title)
-            .Select(group => new TitleTotal(group.Key, group.Sum(total => total.Amount)))
+            .Select(group => new TitleTotal(group.Key, group.Sum(total => total.Amount), group.All(total => total.Mcc is not null)))
             .OrderByDescending(total => total.Amount)
             .ToArray();
     }

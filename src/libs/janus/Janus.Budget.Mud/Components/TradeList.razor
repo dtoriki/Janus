@@ -1,14 +1,14 @@
 @namespace Janus.Budget.Mud.Components
-@inherits LocalizedComponentBase<BudgetMudTexts>
+@inherits BudgetComponentBase
 
 <ul class="budget-list">
     @foreach (TradeDetails trade in Trades.Take(VisibleCount))
     {
         <li @key="trade.Id">
             <button type="button" class="budget-row" @onclick="@(() => OnSelect.InvokeAsync(trade))">
-                <span class="budget-row__name">@Localizer[trade.Kind == TradeKind.Buy ? BudgetMudTexts.TRADE_BUY : BudgetMudTexts.TRADE_SELL]: @trade.Security.Name</span>
-                <b>@MoneyText.Format(trade.Amount)</b>
-                <small>@BudgetLabels.GetTrade(Localizer, trade, Today)@(trade.Profit is null ? null : $" · {Localizer[trade.Profit < 0 ? BudgetMudTexts.TRADE_LOSS : BudgetMudTexts.PROFIT]} {MoneyText.FormatChange(trade.Profit.Value)}")</small>
+                <span class="budget-row__name">@Localizer[trade.Kind == TradeKind.Buy ? BudgetMudTexts.TRADE_BUY : BudgetMudTexts.TRADE_SELL]: <JanusMaskedText Text="@Mask.Show(trade.Security, nameof(trade.Security.Name))" /></span>
+                <b><JanusMaskedText Text="@MoneyText.Format(trade.Amount)" /></b>
+                <small><JanusMaskedText Text="@(BudgetLabels.GetTrade(Localizer, Mask, trade, Today) + GetProfit(trade))" /></small>
             </button>
         </li>
     }

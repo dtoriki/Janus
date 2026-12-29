@@ -1,4 +1,3 @@
-using Dtoriki.Blazor.Localization;
 using Janus.Budget.Contracts;
 using Janus.Budget.Mud.Resources;
 using Microsoft.AspNetCore.Components;
@@ -8,7 +7,7 @@ namespace Janus.Budget.Mud.Components;
 /// <summary>
 /// Экран нового счёта с рисунком: круг оживает, когда счёт создан.
 /// </summary>
-public partial class NewAccountForm : LocalizedComponentBase<BudgetMudTexts>
+public partial class NewAccountForm : BudgetComponentBase
 {
     private sealed record FirstAccountDrawing(bool IsCreated);
 

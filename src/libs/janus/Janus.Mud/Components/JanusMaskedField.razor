@@ -1,0 +1,18 @@
+@namespace Janus.Mud.Components
+
+<div class="@Class" @onfocusin="@(() => _isFocused = true)" @onfocusout="@(() => _isFocused = false)">
+    <MudTextField T="string"
+                  Value="@ShownValue"
+                  ValueChanged="OnValueChangedAsync"
+                  OnBlur="@(() => OnBlur.InvokeAsync())"
+                  Label="@Label"
+                  Placeholder="@Placeholder"
+                  Variant="Variant.Outlined"
+                  Immediate="@Immediate"
+                  AutoFocus="@AutoFocus"
+                  InputMode="@InputMode"
+                  MaxLength="@MaxLength"
+                  autocomplete="off"
+                  Error="@(ErrorText is not null)"
+                  ErrorText="@ErrorText" />
+</div>

@@ -6,4 +6,4 @@ namespace Janus.Budget.Contracts;
 /// <param name="Id">Идентификатор категории.</param>
 /// <param name="Kind">Вид операций, для которых она предназначена: доход или расход.</param>
 /// <param name="Name">Название.</param>
-public sealed record CategoryDetails(Guid Id, OperationKind Kind, string Name);
+public sealed record CategoryDetails(Guid Id, OperationKind Kind, [property: NotSensitive] string Name);

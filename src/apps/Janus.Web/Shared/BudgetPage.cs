@@ -3,6 +3,7 @@ using Dtoriki.Blazor.Localization;
 using Janus.Budget.Contracts;
 using Janus.Budget.Mud;
 using Janus.Budget.Mud.Components;
+using Janus.Mud;
 using Janus.Web.Resources;
 using Janus.Web.Services;
 using Microsoft.AspNetCore.Components;
@@ -29,6 +30,17 @@ public abstract class BudgetPage : LocalizedComponentBase<WebTexts>
     /// </summary>
     [Inject]
     protected IDialogService Dialogs { get; set; } = default!;
+
+    /// <summary>
+    /// Возвращает или задаёт маску чувствительных данных.
+    /// </summary>
+    [CascadingParameter]
+    protected JanusMask Mask { get; set; } = JanusMask.Visible;
+
+    /// <summary>
+    /// Возвращает вывод сумм, который учитывает маску.
+    /// </summary>
+    protected MoneyText MoneyText => new(Mask);
 
     /// <summary>
     /// Инициализирует новый экземпляр класса <see cref="BudgetPage"/>.

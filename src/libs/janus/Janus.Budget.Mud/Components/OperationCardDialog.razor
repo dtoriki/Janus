@@ -1,11 +1,11 @@
 @namespace Janus.Budget.Mud.Components
-@inherits LocalizedComponentBase<BudgetMudTexts>
+@inherits BudgetComponentBase
 
 <MudDialog Class="budget-dialog budget-dialog--wide">
     <TitleContent>
         <div class="budget-card__head">
-            <h2>@BudgetLabels.GetOperation(Localizer, Current)</h2>
-            <b>@Amount</b>
+            <h2><JanusMaskedText Text="@BudgetLabels.GetOperation(Localizer, Mask, Current)" /></h2>
+            <b><JanusMaskedText Text="@Amount" /></b>
             <p>@KindName, @OperationFacts.GetDate(Localizer, Current.Date)</p>
         </div>
     </TitleContent>
@@ -20,15 +20,15 @@
                 @if (_card?.Candidates.Count > 0)
                 {
                     <section>
-                        <h3>@Localizer[BudgetMudTexts.CANDIDATES, MoneyText.Format(Current.Amount)]</h3>
+                        <h3><JanusMaskedText Text="@Localizer[BudgetMudTexts.CANDIDATES, MoneyText.Format(Current.Amount)]" /></h3>
                         <ul>
                             @foreach (RepaymentCandidate candidate in _card.Candidates)
                             {
                                 <li @key="candidate.AccountId">
-                                    <span>@GetAccountName(candidate.AccountId)
+                                    <span><JanusMaskedText Text="@GetAccountName(candidate.AccountId)" />
                                         @if (candidate.ContractNumber is not null)
                                         {
-                                            <small>@Localizer[BudgetMudTexts.CONTRACT, candidate.ContractNumber]</small>
+                                            <small><JanusMaskedText Text="@Localizer[BudgetMudTexts.CONTRACT, Mask.Show(candidate, nameof(candidate.ContractNumber))!]" /></small>
                                         }
                                     </span>
                                     @if (_form is null)
@@ -40,7 +40,7 @@
                         </ul>
                     </section>
                 }
-                @RenderFacts(OperationFacts.GetOwn(Localizer, Current, Mccs))
+                @RenderFacts(OperationFacts.GetOwn(Localizer, Mask, Current, Mccs))
                 @if (_form is not null)
                 {
                     @RenderRecords()
@@ -87,7 +87,7 @@
                 StatementRecord record = _card.Records[index];
                 <section @key="index">
                     <h3>@(_card.Records.Count == 1 ? Localizer[BudgetMudTexts.RECORD] : Localizer[BudgetMudTexts.RECORD_NUMBER, index + 1, _card.Records.Count])</h3>
-                    @RenderFacts(OperationFacts.GetRecord(Localizer, record, Current, GetAccountName(record.AccountId), Mccs))
+                    @RenderFacts(OperationFacts.GetRecord(Localizer, Mask, record, Current, GetAccountName(record.AccountId), Mccs))
                 </section>
             }
             @if (_card.Records.Any(record => !record.IsComplete))
@@ -106,10 +106,10 @@
         return
             @<div class="budget-card__side @(side.IsUnknown ? "budget-card__side--unknown" : null)">
                 <small>@side.Label</small>
-                <b>@side.Name</b>
+                <b><JanusMaskedText Text="@side.Name" /></b>
                 @if (side.Note is not null)
                 {
-                    <span>@side.Note</span>
+                    <span><JanusMaskedText Text="@side.Note" /></span>
                 }
             </div>;
     }
@@ -122,7 +122,7 @@
                 {
                     <div @key="label">
                         <dt>@label</dt>
-                        <dd>@value</dd>
+                        <dd><JanusMaskedText Text="@value" /></dd>
                     </div>
                 }
             </dl>;

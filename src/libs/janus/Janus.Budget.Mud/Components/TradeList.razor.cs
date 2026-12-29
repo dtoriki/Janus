@@ -1,4 +1,3 @@
-using Dtoriki.Blazor.Localization;
 using Janus.Budget.Contracts;
 using Janus.Budget.Mud.Resources;
 using Microsoft.AspNetCore.Components;
@@ -8,7 +7,7 @@ namespace Janus.Budget.Mud.Components;
 /// <summary>
 /// Сделки брокерского счёта. Длинный список открывается по частям.
 /// </summary>
-public partial class TradeList : LocalizedComponentBase<BudgetMudTexts>
+public partial class TradeList : BudgetComponentBase
 {
     private const int FIRST_COUNT = 6;
     private const int PAGE_SIZE = 20;
@@ -42,5 +41,12 @@ public partial class TradeList : LocalizedComponentBase<BudgetMudTexts>
     /// </summary>
     public TradeList()
     {
+    }
+
+    private string? GetProfit(TradeDetails trade)
+    {
+        return trade.Profit is null
+            ? null
+            : $" · {Localizer[trade.Profit < 0 ? BudgetMudTexts.TRADE_LOSS : BudgetMudTexts.PROFIT]} {MoneyText.FormatChange(trade.Profit.Value)}";
     }
 }

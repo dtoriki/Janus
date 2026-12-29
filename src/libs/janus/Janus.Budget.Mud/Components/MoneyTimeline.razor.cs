@@ -1,5 +1,4 @@
 using System.Globalization;
-using Dtoriki.Blazor.Localization;
 using Janus.Budget.Contracts;
 using Janus.Budget.Mud.Resources;
 using Microsoft.AspNetCore.Components;
@@ -10,7 +9,7 @@ namespace Janus.Budget.Mud.Components;
 /// Вид «Время»: остаток по дням до и после сегодняшнего дня и прогноз по плановым платежам.
 /// </summary>
 /// <exception cref="InvalidOperationException"/>
-public partial class MoneyTimeline : LocalizedComponentBase<BudgetMudTexts>
+public partial class MoneyTimeline : BudgetComponentBase
 {
     // Записи с массивами равны, только если равны ссылки, поэтому данные создаются один раз на набор остатков.
     private sealed record TimelineDrawing(decimal[] Offsets, int[] Changes, decimal[] Ticks, decimal Zero, int Today);
@@ -120,8 +119,8 @@ public partial class MoneyTimeline : LocalizedComponentBase<BudgetMudTexts>
         DailyBalance[] balances = Balances.Where(balance => balance.Date >= Today).ToArray();
 
         return _credit is null
-            ? BudgetLabels.GetForecast(Localizer, balances, Planned, Today)
-            : BudgetLabels.GetCreditForecast(Localizer, balances, Planned, _credit.Limit, Today);
+            ? BudgetLabels.GetForecast(Localizer, Mask, balances, Planned, Today)
+            : BudgetLabels.GetCreditForecast(Localizer, Mask, balances, Planned, _credit.Limit, Today);
     }
 
     private decimal GetBalance(DateOnly date)
@@ -132,7 +131,7 @@ public partial class MoneyTimeline : LocalizedComponentBase<BudgetMudTexts>
     // Название зависит от исходного вида операции: у перевода без названия оно своё.
     private string GetName(OperationDetails operation)
     {
-        return BudgetLabels.GetOperation(Localizer, Operations.First(source => source.Id == operation.Id));
+        return BudgetLabels.GetOperation(Localizer, Mask, Operations.First(source => source.Id == operation.Id));
     }
 
     private string GetLeft(DateOnly date)

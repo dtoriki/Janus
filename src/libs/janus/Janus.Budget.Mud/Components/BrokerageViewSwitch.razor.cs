@@ -1,4 +1,3 @@
-using Dtoriki.Blazor.Localization;
 using Janus.Budget.Mud.Resources;
 using Microsoft.AspNetCore.Components;
 
@@ -7,7 +6,7 @@ namespace Janus.Budget.Mud.Components;
 /// <summary>
 /// Переключатель графика брокерского счёта: стоимость или свечи.
 /// </summary>
-public partial class BrokerageViewSwitch : LocalizedComponentBase<BudgetMudTexts>
+public partial class BrokerageViewSwitch : BudgetComponentBase
 {
     private static readonly (BrokerageView View, string Key)[] _views =
     [

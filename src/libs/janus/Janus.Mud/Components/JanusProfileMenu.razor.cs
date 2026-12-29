@@ -16,11 +16,19 @@ public partial class JanusProfileMenu : LocalizedComponentBase<JanusMudTexts>
 {
     private const string ESCAPE_KEY = "Escape";
 
+    private const string NO_INITIAL = "•";
+
     private bool _isOpen;
 
-    private string Initial => string.IsNullOrWhiteSpace(Name)
-        ? string.Empty
+    private string Initial => Mask.IsHidden || string.IsNullOrWhiteSpace(Name)
+        ? NO_INITIAL
         : StringInfo.GetNextTextElement(Name.Trim()).ToUpper(CultureInfo.CurrentCulture);
+
+    /// <summary>
+    /// Возвращает или задаёт действующую маску. Она скрывает имя и почту.
+    /// </summary>
+    [CascadingParameter]
+    private JanusMask Mask { get; set; } = JanusMask.Visible;
 
     /// <summary>
     /// Возвращает или задаёт имя пользователя. Его первая буква стоит на кнопке меню.
@@ -45,6 +53,11 @@ public partial class JanusProfileMenu : LocalizedComponentBase<JanusMudTexts>
     /// </summary>
     public JanusProfileMenu()
     {
+    }
+
+    private string? Protect(string? value)
+    {
+        return string.IsNullOrEmpty(value) ? value : Mask.Protect(value);
     }
 
     private void Toggle()

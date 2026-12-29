@@ -1,4 +1,3 @@
-using Dtoriki.Blazor.Localization;
 using Janus.Budget.Contracts;
 using Janus.Budget.Mud.Resources;
 using Microsoft.AspNetCore.Components;
@@ -11,7 +10,7 @@ namespace Janus.Budget.Mud.Components;
 /// <remarks>
 /// Причину отказа форма показывает под полями, введённое при этом сохраняется.
 /// </remarks>
-public partial class OperationForm : LocalizedComponentBase<BudgetMudTexts>
+public partial class OperationForm : BudgetComponentBase
 {
     // Погашение — тоже перевод, но на кредитный счёт.
     private static readonly (OperationKind Kind, bool IsRepayment, string Key)[] _kinds =
@@ -406,9 +405,9 @@ public partial class OperationForm : LocalizedComponentBase<BudgetMudTexts>
     {
         if (id == _externalAccount && ExternalNumber is not null)
         {
-            return Localizer[BudgetMudTexts.EXTERNAL_ACCOUNT, BudgetLabels.GetNumber(ExternalNumber)];
+            return Localizer[BudgetMudTexts.EXTERNAL_ACCOUNT, BudgetLabels.GetNumber(Mask.Show(Operation!, nameof(Operation.ExternalAccountNumber))!)];
         }
 
-        return Accounts.FirstOrDefault(account => account.Id == id)?.Name ?? string.Empty;
+        return Accounts.FirstOrDefault(account => account.Id == id) is { } found ? Mask.Show(found, nameof(found.Name))! : string.Empty;
     }
 }

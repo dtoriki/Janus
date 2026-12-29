@@ -1,4 +1,3 @@
-using Dtoriki.Blazor.Localization;
 using Janus.Budget.Contracts;
 using Janus.Budget.Mud.Resources;
 using Microsoft.AspNetCore.Components;
@@ -11,7 +10,7 @@ namespace Janus.Budget.Mud.Components;
 /// <remarks>
 /// Последний день необязателен: без него он вычисляется по операциям. Подсказка под полем показывает вычисленный день.
 /// </remarks>
-public partial class CreditFields : LocalizedComponentBase<BudgetMudTexts>
+public partial class CreditFields : BudgetComponentBase
 {
     private string? DaysError => IsChecked && Input.IsGraceDaysInvalid
         ? Localizer[BudgetMudTexts.GRACE_DAYS_ERROR, BudgetLimits.GRACE_MAX_DAYS].Value
