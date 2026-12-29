@@ -76,8 +76,12 @@ internal sealed class QuoteUpdater : BackgroundService
             isComplete &= await TryAsync(
                 async () =>
                 {
-                    ExchangePrice[] prices = await exchange.GetPricesAsync(board, cancellationToken).ConfigureAwait(false);
-                    Quote[] quotes = prices.Where(price => codes.Add(price.Code)).Select(CreateQuote).OfType<Quote>().ToArray();
+                    Quote[] quotes = await exchange.GetPricesAsync(board, cancellationToken)
+                        .Where(price => codes.Add(price.Code))
+                        .Select(CreateQuote)
+                        .OfType<Quote>()
+                        .ToArrayAsync(cancellationToken)
+                        .ConfigureAwait(false);
                     await _store.SaveAsync(quotes, cancellationToken).ConfigureAwait(false);
                 },
                 $"Цены режима {board.Code} не обновлены.",
@@ -98,8 +102,10 @@ internal sealed class QuoteUpdater : BackgroundService
             return;
         }
 
-        CurrencyRate[] rates = await services.GetRequiredService<RatesClient>().GetLatestAsync(cancellationToken).ConfigureAwait(false);
-        _rates = rates.ToDictionary(rate => rate.Currency, rate => rate.Rate);
+        _rates = await services.GetRequiredService<RatesClient>()
+            .GetLatestAsync(cancellationToken)
+            .ToDictionaryAsync(rate => rate.Currency, rate => rate.Rate, cancellationToken: cancellationToken)
+            .ConfigureAwait(false);
         _nextRatesAt = now + _options.DirectoryInterval;
     }
 

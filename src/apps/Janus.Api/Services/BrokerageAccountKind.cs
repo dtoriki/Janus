@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Janus.Api.Resources;
 using Janus.Budget.Contracts;
 using Janus.Budget.Data;
@@ -25,21 +26,29 @@ internal sealed class BrokerageAccountKind : IAccountKind
     }
 
     // Операции уже посчитаны, остаются деньги сделок и сами бумаги.
-    public async Task<decimal[]> GetAdditionsAsync(Guid userId, IReadOnlyList<DateOnly> days, CancellationToken cancellationToken)
+    public async IAsyncEnumerable<decimal> GetAdditionsAsync(
+        Guid userId,
+        IReadOnlyList<DateOnly> days,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
     {
+        // Массив нужен: стоимость бумаг читается следующими запросами, а деньги к ней прибавляются по дням.
         BalanceChange[] changes = await SumMoneyByDay(_context.Trades.Where(trade => trade.UserId == userId))
             .ToArrayAsync(cancellationToken)
             .ConfigureAwait(false);
-        if (changes.Length == 0)
+        decimal money = 0;
+        int day = 0;
+        int applied = 0;
+        await foreach (decimal value in _portfolio.GetValuesAsync(userId, days, cancellationToken).ConfigureAwait(false))
         {
-            return new decimal[days.Count];
+            for (; applied < changes.Length && changes[applied].Date <= days[day]; applied++)
+            {
+                money += changes[applied].Amount;
+            }
+
+            day++;
+
+            yield return value + money;
         }
-
-        decimal[] values = await _portfolio.GetValuesAsync(userId, days, cancellationToken).ConfigureAwait(false);
-
-        return days
-            .Select((day, index) => values[index] + changes.Where(change => change.Date <= day).Sum(change => change.Amount))
-            .ToArray();
     }
 
     public async Task<Func<AccountDetails, AccountDetails>> LoadAsync(Guid userId, DateOnly on, CancellationToken cancellationToken)
@@ -67,7 +76,7 @@ internal sealed class BrokerageAccountKind : IAccountKind
             .ConfigureAwait(false);
         Dictionary<Guid, HoldingDetails[]> holdings = await _portfolio.GetHoldingsAsync(userId, on, cancellationToken).ConfigureAwait(false);
 
-        SaleResult[] sales = await _portfolio.GetSalesAsync(userId, on, cancellationToken).ConfigureAwait(false);
+        SaleResult[] sales = await _portfolio.GetSalesAsync(userId, on, cancellationToken).ToArrayAsync(cancellationToken).ConfigureAwait(false);
         BrokerageTotals totals = await BrokerageTotals.LoadAsync(_context, userId, on, sales, cancellationToken).ConfigureAwait(false);
 
         return account => ids.Contains(account.Id)
@@ -76,11 +85,11 @@ internal sealed class BrokerageAccountKind : IAccountKind
     }
 
     // Продажа — доход или убыток в свой день. Рост цены бумаг, которые ещё не проданы, доходом не считается.
-    public async Task<decimal[]> GetProfitsAsync(Guid userId, DateOnly from, DateOnly to, Guid? accountId, CancellationToken cancellationToken)
+    public IAsyncEnumerable<decimal> GetProfitsAsync(Guid userId, DateOnly from, DateOnly to, Guid? accountId, CancellationToken cancellationToken)
     {
-        SaleResult[] sales = await _portfolio.GetSalesAsync(userId, to, cancellationToken, accountId).ConfigureAwait(false);
-
-        return sales.Where(sale => sale.Date >= from).Select(sale => sale.Profit).ToArray();
+        return _portfolio.GetSalesAsync(userId, to, cancellationToken, accountId)
+            .Where(sale => sale.Date >= from)
+            .Select(sale => sale.Profit);
     }
 
     // Это только переводы: доходы и расходы самого брокерского счёта входят в общие.
@@ -115,9 +124,9 @@ internal sealed class BrokerageAccountKind : IAccountKind
         return hasTrades ? ApiTexts.ACCOUNT_HAS_TRADES : null;
     }
 
-    public Task<BalanceChange[]> GetChangesAsync(Guid userId, Guid accountId, CancellationToken cancellationToken)
+    public IAsyncEnumerable<BalanceChange> GetChangesAsync(Guid userId, Guid accountId, CancellationToken cancellationToken)
     {
-        return SumMoneyByDay(_context.Trades.Where(trade => trade.UserId == userId && trade.AccountId == accountId)).ToArrayAsync(cancellationToken);
+        return SumMoneyByDay(_context.Trades.Where(trade => trade.UserId == userId && trade.AccountId == accountId)).AsAsyncEnumerable();
     }
 
     public Task<bool> HasAssetsAsync(Guid accountId, CancellationToken cancellationToken)

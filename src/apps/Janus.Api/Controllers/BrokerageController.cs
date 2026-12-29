@@ -38,23 +38,24 @@ public sealed class BrokerageController : BudgetController
     /// <param name="cancellationToken">Токен отмены операции.</param>
     /// <returns>Бумаги по видам, в каждом виде сначала самые дорогие. Если такого счёта у пользователя нет, список пуст.</returns>
     [HttpGet("holdings")]
-    public async Task<IEnumerable<HoldingDetails>> GetHoldingsAsync(
+    public IAsyncEnumerable<HoldingDetails> GetHoldingsAsync(
         Guid id,
         [FromQuery][BindRequired] DateOnly on,
         CancellationToken cancellationToken)
     {
-        return await _reader.GetHoldingsAsync(UserId, id, on, cancellationToken).ConfigureAwait(false);
+        return _reader.GetHoldingsAsync(UserId, id, on, cancellationToken);
     }
 
     /// <summary>
     /// Возвращает все сделки по счёту.
     /// </summary>
     /// <param name="id">Идентификатор счёта.</param>
+    /// <param name="cancellationToken">Токен отмены операции.</param>
     /// <returns>Сделки от поздних к ранним. Если такого счёта у пользователя нет, список пуст.</returns>
     [HttpGet("trades")]
-    public IAsyncEnumerable<TradeDetails> GetTradesAsync(Guid id)
+    public IAsyncEnumerable<TradeDetails> GetTradesAsync(Guid id, CancellationToken cancellationToken)
     {
-        return _reader.GetTradesAsync(UserId, id);
+        return _reader.GetTradesAsync(UserId, id, cancellationToken);
     }
 
     /// <summary>
@@ -64,18 +65,20 @@ public sealed class BrokerageController : BudgetController
     /// <param name="id">Идентификатор счёта.</param>
     /// <param name="from">Первый день периода. Дни до первой операции или сделки в ответ не входят.</param>
     /// <param name="to">Последний день периода.</param>
+    /// <param name="cancellationToken">Токен отмены операции.</param>
     /// <returns>Стоимость по дням либо 400, если период задан неверно.</returns>
     [HttpGet("values")]
     public ActionResult<IAsyncEnumerable<AccountValue>> GetValuesAsync(
         Guid id,
         [FromQuery][BindRequired] DateOnly from,
-        [FromQuery][BindRequired] DateOnly to)
+        [FromQuery][BindRequired] DateOnly to,
+        CancellationToken cancellationToken)
     {
         if (from > to)
         {
             return Refuse(ApiTexts.PERIOD_INVALID);
         }
 
-        return Ok(_reader.GetValuesAsync(UserId, id, from, to));
+        return Ok(_reader.GetValuesAsync(UserId, id, from, to, cancellationToken));
     }
 }

@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Janus.Api.Statements;
 using Janus.Budget.Contracts;
 using Janus.Budget.Data;
@@ -37,7 +38,7 @@ internal sealed class RepaymentLinker
         CancellationToken cancellationToken)
     {
         OperationEntity[] records = [chosen, .. others];
-        List<Repayment> repayments = await FindRepaymentsAsync(records, card, cancellationToken).ConfigureAwait(false);
+        List<Repayment> repayments = await FindRepaymentsAsync(records, card, cancellationToken).ToListAsync(cancellationToken).ConfigureAwait(false);
         (List<(OperationEntity Record, Repayment Repayment)> joined, List<OperationEntity> rest) = Match(records, repayments);
 
         await ConvertIncomesAsync(joined.Where(pair => !pair.Repayment.IsTransfer).ToArray(), chosen, source, cancellationToken).ConfigureAwait(false);
@@ -88,16 +89,17 @@ internal sealed class RepaymentLinker
             return [];
         }
 
-        List<Repayment> repayments = await FindRepaymentsAsync(records, card, cancellationToken).ConfigureAwait(false);
-        (List<(OperationEntity Record, Repayment Repayment)> joined, _) = Match(records, repayments.Where(repayment => repayment.IsTransfer).ToList());
+        List<Repayment> repayments = await FindRepaymentsAsync(records, card, cancellationToken)
+            .Where(repayment => repayment.IsTransfer)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        (List<(OperationEntity Record, Repayment Repayment)> joined, _) = Match(records, repayments);
 
         List<(OperationEntity Record, Repayment Repayment)> exact = joined
             .Where(pair => pair.Repayment.Rest == 0 || chosenKeys.Contains(pair.Record.ImportKey!))
             .ToList();
-        exact.AddRange(await FindSentAsync(
-            records.Except(exact.Select(pair => pair.Record)).Where(record => !chosenKeys.Contains(record.ImportKey!)).ToArray(),
-            card,
-            cancellationToken).ConfigureAwait(false));
+        OperationEntity[] others = records.Except(exact.Select(pair => pair.Record)).Where(record => !chosenKeys.Contains(record.ImportKey!)).ToArray();
+        exact.AddRange(await FindSentAsync(others, card, cancellationToken).ToArrayAsync(cancellationToken).ConfigureAwait(false));
         foreach ((OperationEntity record, Repayment repayment) in exact)
         {
             Join(record, repayment.Operation, card);
@@ -187,7 +189,8 @@ internal sealed class RepaymentLinker
         CancellationToken cancellationToken)
     {
         List<OperationEntity> payments = await TransferLinker
-            .FindCandidatesAsync(_context, source, OperationKind.Expense, cancellationToken)
+            .FindCandidates(_context, source, OperationKind.Expense)
+            .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
         List<Repayment> incomes = [];
 
@@ -227,10 +230,10 @@ internal sealed class RepaymentLinker
      * Находит погашения другого кредитного счёта деньгами с card. О таком переводе банк делает запись и на счёте card,
      * в тот же день и на ту же сумму.
      */
-    private async Task<(OperationEntity Record, Repayment Repayment)[]> FindSentAsync(
+    private async IAsyncEnumerable<(OperationEntity Record, Repayment Repayment)> FindSentAsync(
         OperationEntity[] records,
         AccountEntity card,
-        CancellationToken cancellationToken)
+        [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         DateOnly[] days = records.Select(record => record.Date).Distinct().ToArray();
         IQueryable<OperationEntity> transfers = _context.Operations
@@ -238,8 +241,7 @@ internal sealed class RepaymentLinker
                 && operation.Kind == OperationKind.Transfer
                 && days.Contains(operation.Date)
                 && _context.CreditAccounts.Any(credit => credit.Id == operation.TargetAccountId));
-        List<Repayment> repayments = await FindRestsAsync(transfers, card, cancellationToken).ConfigureAwait(false);
-        List<(OperationEntity Record, Repayment Repayment)> found = [];
+        List<Repayment> repayments = await FindRestsAsync(transfers, card, cancellationToken).ToListAsync(cancellationToken).ConfigureAwait(false);
 
         foreach (OperationEntity record in records)
         {
@@ -247,15 +249,14 @@ internal sealed class RepaymentLinker
             if (repayment is not null)
             {
                 repayment.Rest = 0;
-                found.Add((record, repayment));
+
+                yield return (record, repayment);
             }
         }
-
-        return found.ToArray();
     }
 
     // Возвращает переводы на счёт и его поступления из выписки, вторая сторона которых неизвестна.
-    private Task<List<Repayment>> FindRepaymentsAsync(
+    private IAsyncEnumerable<Repayment> FindRepaymentsAsync(
         IReadOnlyCollection<OperationEntity> records,
         AccountEntity card,
         CancellationToken cancellationToken)
@@ -278,7 +279,10 @@ internal sealed class RepaymentLinker
     }
 
     // У перевода между кредитными счетами записи есть на обоих, поэтому записи другого счёта в сумму не входят.
-    private async Task<List<Repayment>> FindRestsAsync(IQueryable<OperationEntity> operations, AccountEntity card, CancellationToken cancellationToken)
+    private async IAsyncEnumerable<Repayment> FindRestsAsync(
+        IQueryable<OperationEntity> operations,
+        AccountEntity card,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         RepaymentRecordEntity[] known = await _context.RepaymentRecords
             .AsNoTracking()
@@ -287,13 +291,11 @@ internal sealed class RepaymentLinker
             .ToArrayAsync(cancellationToken)
             .ConfigureAwait(false);
         ILookup<Guid, decimal> amounts = known.ToLookup(record => record.OperationId, record => record.Amount);
-
-        return await operations
-            .OrderBy(operation => operation.Id)
-            .AsAsyncEnumerable()
-            .Select(operation => new Repayment(operation, operation.Amount - amounts[operation.Id].Sum()))
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
+        IAsyncEnumerable<OperationEntity> ordered = operations.OrderBy(operation => operation.Id).AsAsyncEnumerable();
+        await foreach (OperationEntity operation in ordered.WithCancellation(cancellationToken).ConfigureAwait(false))
+        {
+            yield return new Repayment(operation, operation.Amount - amounts[operation.Id].Sum());
+        }
     }
 
     // Из подходящих погашений выбирается ближайшее по дню, а в один день — то, которое уже стало переводом.

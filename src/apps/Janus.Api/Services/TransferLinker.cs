@@ -138,7 +138,7 @@ internal sealed class TransferLinker
         CancellationToken cancellationToken)
     {
         OperationKind kind = legs[0].Kind == OperationKind.Expense ? OperationKind.Income : OperationKind.Expense;
-        List<OperationEntity> candidates = await FindCandidatesAsync(context, other, kind, cancellationToken).ConfigureAwait(false);
+        List<OperationEntity> candidates = await FindCandidates(context, other, kind).ToListAsync(cancellationToken).ConfigureAwait(false);
 
         // Merge переносит записи о погашении к оставшейся операции, поэтому они должны быть в контексте.
         await context.RepaymentRecords.Where(record => record.UserId == other.UserId).LoadAsync(cancellationToken).ConfigureAwait(false);
@@ -164,11 +164,7 @@ internal sealed class TransferLinker
     }
 
     // Возвращает операции из выписки счёта, которые могут оказаться второй стороной перевода.
-    public static Task<List<OperationEntity>> FindCandidatesAsync(
-        JanusBudgetContext context,
-        AccountEntity account,
-        OperationKind kind,
-        CancellationToken cancellationToken)
+    public static IQueryable<OperationEntity> FindCandidates(JanusBudgetContext context, AccountEntity account, OperationKind kind)
     {
         return context.Operations
             .Where(operation => operation.AccountId == account.Id
@@ -176,8 +172,7 @@ internal sealed class TransferLinker
                 && operation.ImportKey != null
                 && operation.Mcc == null
                 && !operation.IsPending
-                && !operation.IsTrade)
-            .ToListAsync(cancellationToken);
+                && !operation.IsTrade);
     }
 
     // Возвращает false, если операция не перевод или её номер не принадлежит пользователю. Без номера второй счёт остаётся null.

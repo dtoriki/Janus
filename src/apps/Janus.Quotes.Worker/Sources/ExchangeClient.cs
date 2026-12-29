@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Janus.Budget.Contracts;
 
@@ -28,26 +29,30 @@ internal sealed class ExchangeClient
         _httpClient = httpClient;
     }
 
-    public async Task<ExchangeSecurity[]> GetSecuritiesAsync(ExchangeBoard board, CancellationToken cancellationToken)
+    public async IAsyncEnumerable<ExchangeSecurity> GetSecuritiesAsync(
+        ExchangeBoard board,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         using JsonDocument document = await GetAsync(
             $"engines/stock/markets/{board.Market}/boards/{board.Code}/securities.json?iss.meta=off&iss.only=securities"
                 + "&securities.columns=SECID,SHORTNAME,SECNAME,ISIN,SECTYPE",
             cancellationToken).ConfigureAwait(false);
         ExchangeTable table = new(document.RootElement.GetProperty(SECURITIES));
-
-        return Enumerable.Range(0, table.Count)
-            .Select(row => new ExchangeSecurity(
+        for (int row = 0; row < table.Count; row++)
+        {
+            yield return new ExchangeSecurity(
                 table.GetText(row, "SECID")!,
                 GetKind(board, table.GetText(row, "SECTYPE")),
                 table.GetText(row, "SHORTNAME") ?? table.GetText(row, "SECID")!,
                 table.GetText(row, "SECNAME") ?? table.GetText(row, "SHORTNAME") ?? table.GetText(row, "SECID")!,
-                table.GetText(row, "ISIN")))
-            .ToArray();
+                table.GetText(row, "ISIN"));
+        }
     }
 
     // Бумаг, по которым не было ни одной сделки, в ответе нет.
-    public async Task<ExchangePrice[]> GetPricesAsync(ExchangeBoard board, CancellationToken cancellationToken)
+    public async IAsyncEnumerable<ExchangePrice> GetPricesAsync(
+        ExchangeBoard board,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         using JsonDocument document = await GetAsync(
             $"engines/stock/markets/{board.Market}/boards/{board.Code}/securities.json?iss.meta=off&iss.only=securities,marketdata"
@@ -57,8 +62,6 @@ internal sealed class ExchangeClient
         ExchangeTable securities = new(document.RootElement.GetProperty(SECURITIES));
         ExchangeTable market = new(document.RootElement.GetProperty(MARKET_DATA));
         Dictionary<string, int> marketRows = Enumerable.Range(0, market.Count).ToDictionary(row => market.GetText(row, "SECID")!);
-
-        List<ExchangePrice> prices = [];
         for (int row = 0; row < securities.Count; row++)
         {
             string code = securities.GetText(row, "SECID")!;
@@ -70,7 +73,7 @@ internal sealed class ExchangeClient
 
             if ((last ?? previous) is { } price && price > 0 && pricedAt is not null)
             {
-                prices.Add(new ExchangePrice(
+                yield return new ExchangePrice(
                     code,
                     GetKind(board, securities.GetText(row, "SECTYPE")),
                     price,
@@ -81,22 +84,24 @@ internal sealed class ExchangeClient
                     pricedAt.Value,
                     last is null ? null : market.GetNumber(marketRow, "OPEN"),
                     last is null ? null : market.GetNumber(marketRow, "HIGH"),
-                    last is null ? null : market.GetNumber(marketRow, "LOW")));
+                    last is null ? null : market.GetNumber(marketRow, "LOW"));
             }
         }
-
-        return prices.ToArray();
     }
 
     // Биржа отдаёт историю всех режимов торгов страницами и сообщает, сколько строк всего.
-    public async Task<ClosePrice[]> GetHistoryAsync(SecurityKind kind, string code, DateOnly from, DateOnly till, CancellationToken cancellationToken)
+    public async IAsyncEnumerable<ClosePrice> GetHistoryAsync(
+        SecurityKind kind,
+        string code,
+        DateOnly from,
+        DateOnly till,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         string market = kind == SecurityKind.Bond ? BONDS_MARKET : "shares";
         string address = $"history/engines/stock/markets/{market}/securities/{Uri.EscapeDataString(code)}.json?iss.meta=off"
             + $"&from={from:yyyy-MM-dd}&till={till:yyyy-MM-dd}"
             + "&history.columns=BOARDID,TRADEDATE,OPEN,HIGH,LOW,CLOSE,LEGALCLOSEPRICE,ACCINT,FACEVALUE,FACEUNIT";
 
-        List<ClosePrice> prices = [];
         int start = 0;
         int count;
         do
@@ -113,7 +118,8 @@ internal sealed class ExchangeClient
                 {
                     // Без сделок цен дня нет, а расчётная цена закрытия бывает и за их пределами.
                     decimal open = page.GetNumber(row, "OPEN") ?? price;
-                    prices.Add(new ClosePrice(
+
+                    yield return new ClosePrice(
                         date,
                         page.GetText(row, "BOARDID") ?? string.Empty,
                         price,
@@ -122,13 +128,11 @@ internal sealed class ExchangeClient
                         Math.Min(page.GetNumber(row, "LOW") ?? price, Math.Min(open, price)),
                         page.GetNumber(row, "ACCINT") ?? 0,
                         page.GetNumber(row, "FACEVALUE") ?? 0,
-                        page.GetText(row, "FACEUNIT") ?? ROUBLE));
+                        page.GetText(row, "FACEUNIT") ?? ROUBLE);
                 }
             }
         }
         while (count > 0);
-
-        return prices.ToArray();
     }
 
     private async Task<JsonDocument> GetAsync(string address, CancellationToken cancellationToken)

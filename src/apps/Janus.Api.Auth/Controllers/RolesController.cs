@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Janus.Api.Auth.Authorization;
 using Janus.Identity.Data;
 using Microsoft.AspNetCore.Authorization;
@@ -34,14 +35,16 @@ public sealed class RolesController : ControllerBase
     /// </summary>
     /// <param name="cancellationToken">Токен отмены операции.</param>
     /// <returns>Имена ролей.</returns>
-    /// <exception cref="OperationCanceledException">Выбрасывается, если запрос прерван клиентом.</exception>
     [HttpGet]
-    public async Task<ActionResult<string[]>> GetAsync(CancellationToken cancellationToken)
+    public async IAsyncEnumerable<string> GetAsync([EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        return await _context.Roles
+        IAsyncEnumerable<string> names = _context.Roles
             .Select(role => role.Name!)
             .Order()
-            .ToArrayAsync(cancellationToken)
-            .ConfigureAwait(false);
+            .AsAsyncEnumerable();
+        await foreach (string name in names.WithCancellation(cancellationToken).ConfigureAwait(false))
+        {
+            yield return name;
+        }
     }
 }

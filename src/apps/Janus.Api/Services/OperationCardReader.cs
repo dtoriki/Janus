@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Janus.Budget.Contracts;
 using Janus.Budget.Data;
 using Janus.Budget.Data.Entities;
@@ -39,7 +40,7 @@ internal sealed class OperationCardReader
             return null;
         }
 
-        StatementRecord[] records = await GetRecordsAsync(operation, cancellationToken).ConfigureAwait(false);
+        StatementRecord[] records = await GetRecordsAsync(operation, cancellationToken).ToArrayAsync(cancellationToken).ConfigureAwait(false);
         Guid? recordAccountId = records.Select(record => (Guid?)record.AccountId).FirstOrDefault();
         Bank? bank = await _context.Accounts
             .Where(account => account.Id == recordAccountId)
@@ -69,7 +70,7 @@ internal sealed class OperationCardReader
             bank,
             operation.IsPending,
             await _contracts.FindAsync(operation, cancellationToken).ConfigureAwait(false),
-            await GetCandidatesAsync(operation, cancellationToken).ConfigureAwait(false));
+            await GetCandidatesAsync(operation).ToArrayAsync(cancellationToken).ConfigureAwait(false));
     }
 
     private async Task<BalanceStep> GetBalanceAsync(OperationEntity operation, Guid accountId, CancellationToken cancellationToken)
@@ -94,7 +95,9 @@ internal sealed class OperationCardReader
     }
 
     // Сначала списание, затем поступление, затем записи о погашении.
-    private async Task<StatementRecord[]> GetRecordsAsync(OperationEntity operation, CancellationToken cancellationToken)
+    private async IAsyncEnumerable<StatementRecord> GetRecordsAsync(
+        OperationEntity operation,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         RepaymentRecordEntity[] repayments = await _context.RepaymentRecords
             .AsNoTracking()
@@ -107,29 +110,31 @@ internal sealed class OperationCardReader
             .Where(row => row.UserId == operation.UserId && keys.Contains(row.ImportKey))
             .ToDictionaryAsync(row => row.ImportKey, cancellationToken)
             .ConfigureAwait(false);
-        List<StatementRecord> records = [];
 
         if (operation.ImportKey is not null)
         {
             OperationKind kind = operation.Kind == OperationKind.Transfer ? OperationKind.Expense : operation.Kind;
-            records.Add(CreateRecord(operation.ImportKey, new StatementRecord(operation.AccountId, kind, operation.Date, operation.Amount)));
+
+            yield return CreateRecord(operation.ImportKey, new StatementRecord(operation.AccountId, kind, operation.Date, operation.Amount));
         }
 
         if (operation.TargetImportKey is not null)
         {
-            records.Add(CreateRecord(
+            yield return CreateRecord(
                 operation.TargetImportKey,
-                new StatementRecord(operation.TargetAccountId ?? operation.AccountId, OperationKind.Income, operation.Date, operation.Amount)));
+                new StatementRecord(operation.TargetAccountId ?? operation.AccountId, OperationKind.Income, operation.Date, operation.Amount));
         }
 
         // Запись о погашении относится к кредитному счёту, на который сделан перевод.
-        records.AddRange(repayments
+        IEnumerable<StatementRecord> repaymentRecords = repayments
             .Select(repayment => CreateRecord(
                 repayment.ImportKey,
                 new StatementRecord(operation.TargetAccountId ?? operation.AccountId, OperationKind.Expense, operation.Date, repayment.Amount)))
-            .OrderBy(record => record.Date));
-
-        return records.ToArray();
+            .OrderBy(record => record.Date);
+        foreach (StatementRecord record in repaymentRecords)
+        {
+            yield return record;
+        }
 
         StatementRecord CreateRecord(string key, StatementRecord known)
         {
@@ -141,7 +146,7 @@ internal sealed class OperationCardReader
      * Ищет кредитные счета, на которые в тот же день пришла такая же сумма. Покупку, перевод по номеру счёта
      * и расход с категорией пользователь или банк уже объяснили.
      */
-    private async Task<RepaymentCandidate[]> GetCandidatesAsync(OperationEntity operation, CancellationToken cancellationToken)
+    private IAsyncEnumerable<RepaymentCandidate> GetCandidatesAsync(OperationEntity operation)
     {
         bool isUnclear = operation is
         {
@@ -155,10 +160,10 @@ internal sealed class OperationCardReader
         };
         if (!isUnclear)
         {
-            return [];
+            return AsyncEnumerable.Empty<RepaymentCandidate>();
         }
 
-        var incomes = await _context.Operations
+        return _context.Operations
             .Where(income => income.UserId == operation.UserId
                 && income.Kind == OperationKind.Income
                 && income.Date == operation.Date
@@ -177,13 +182,9 @@ internal sealed class OperationCardReader
                     .Select(row => row.ContractNumber)
                     .FirstOrDefault(),
             })
-            .ToArrayAsync(cancellationToken)
-            .ConfigureAwait(false);
-
-        return incomes
+            .AsAsyncEnumerable()
             .DistinctBy(income => income.AccountId)
-            .Select(income => new RepaymentCandidate(income.AccountId, income.ContractNumber))
-            .ToArray();
+            .Select(income => new RepaymentCandidate(income.AccountId, income.ContractNumber));
     }
 
     private static StatementRecord CreateFromRow(StatementRowEntity row)

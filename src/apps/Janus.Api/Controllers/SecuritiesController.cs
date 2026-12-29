@@ -39,12 +39,12 @@ public sealed class SecuritiesController : BudgetController
     /// <param name="limit">Наибольшее число бумаг в ответе.</param>
     /// <returns>Найденные бумаги с последними известными ценами: сначала совпавшая по коду, затем акции, фонды и облигации.</returns>
     [HttpGet]
-    public async Task<IEnumerable<SecurityDetails>> SearchAsync(
+    public IAsyncEnumerable<SecurityDetails> SearchAsync(
         [FromQuery][Required][StringLength(BudgetLimits.SEARCH_TEXT_MAX_LENGTH)] string text,
         CancellationToken cancellationToken,
         [FromQuery][Range(1, BudgetLimits.SECURITIES_PAGE_MAX_SIZE)] int limit = BudgetLimits.SECURITIES_PAGE_MAX_SIZE)
     {
-        return await _reader.SearchSecuritiesAsync(text, limit, cancellationToken).ConfigureAwait(false);
+        return _reader.SearchSecuritiesAsync(text, limit, cancellationToken);
     }
 
     /// <summary>
@@ -56,7 +56,7 @@ public sealed class SecuritiesController : BudgetController
     /// <param name="cancellationToken">Токен отмены операции.</param>
     /// <returns>Цены от ранних к поздним либо 400, если период задан неверно. Для неизвестной бумаги список пуст.</returns>
     [HttpGet("{id:guid}/candles")]
-    public async Task<ActionResult<IEnumerable<SecurityCandle>>> GetCandlesAsync(
+    public ActionResult<IAsyncEnumerable<SecurityCandle>> GetCandlesAsync(
         Guid id,
         [FromQuery][BindRequired] DateOnly from,
         [FromQuery][BindRequired] DateOnly to,
@@ -67,6 +67,6 @@ public sealed class SecuritiesController : BudgetController
             return Refuse(ApiTexts.PERIOD_INVALID);
         }
 
-        return await _reader.GetCandlesAsync(id, from, to, cancellationToken).ConfigureAwait(false);
+        return Ok(_reader.GetCandlesAsync(id, from, to, cancellationToken));
     }
 }

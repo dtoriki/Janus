@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Janus.Budget.Contracts;
 using Janus.Budget.Data;
 using Janus.Budget.Data.Entities;
@@ -44,7 +45,7 @@ internal sealed class PriceHistory
     }
 
     // Возвращает бумаги, у которых загружены не все нужные дни.
-    public async Task<PriceHistoryGap[]> FindGapsAsync(CancellationToken cancellationToken)
+    public async IAsyncEnumerable<PriceHistoryGap> FindGapsAsync([EnumeratorCancellation] CancellationToken cancellationToken)
     {
         DateOnly yesterday = MoscowTime.GetToday(_timeProvider).AddDays(-1);
 
@@ -66,8 +67,7 @@ internal sealed class PriceHistory
             .Where(security => ids.Contains(security.Id))
             .ToDictionaryAsync(security => security.Id, cancellationToken)
             .ConfigureAwait(false);
-
-        return needs
+        IEnumerable<PriceHistoryGap> gaps = needs
             .GroupBy(need => need.SecurityId)
             .Select(group => new
             {
@@ -80,8 +80,11 @@ internal sealed class PriceHistory
                 need.From,
                 need.Till,
                 IsNew: securities[need.SecurityId].HistoryFrom is not { } from || from > need.From))
-            .Where(gap => gap.From <= gap.Till && (gap.IsNew || !(securities[gap.SecurityId].HistoryTill >= gap.Till)))
-            .ToArray();
+            .Where(gap => gap.From <= gap.Till && (gap.IsNew || !(securities[gap.SecurityId].HistoryTill >= gap.Till)));
+        foreach (PriceHistoryGap gap in gaps)
+        {
+            yield return gap;
+        }
     }
 
     public async Task FillAsync(PriceHistoryGap gap, CancellationToken cancellationToken)
@@ -108,13 +111,13 @@ internal sealed class PriceHistory
     // Возвращает последний день, за который есть цена.
     private async Task<DateOnly?> LoadAsync(SecurityEntity security, DateOnly from, DateOnly till, CancellationToken cancellationToken)
     {
-        ClosePrice[] history = await _exchange.GetHistoryAsync(security.Kind, security.Code, from, till, cancellationToken).ConfigureAwait(false);
-        ClosePrice[] closes = history
+        ClosePrice[] closes = await _exchange.GetHistoryAsync(security.Kind, security.Code, from, till, cancellationToken)
             .Where(close => _options.HistoryBoards.Contains(close.Board))
             .GroupBy(close => close.Date)
             .Select(day => day.MinBy(close => Array.IndexOf(_options.HistoryBoards, close.Board))!)
             .OrderBy(close => close.Date)
-            .ToArray();
+            .ToArrayAsync(cancellationToken)
+            .ConfigureAwait(false);
 
         Dictionary<string, SortedList<DateOnly, decimal>> rates = await GetRatesAsync(security.Kind, closes, cancellationToken).ConfigureAwait(false);
         foreach (ClosePrice close in closes)
@@ -155,7 +158,7 @@ internal sealed class PriceHistory
             return [];
         }
 
-        CurrencyRate[] latest = await _rates.GetLatestAsync(cancellationToken).ConfigureAwait(false);
+        CurrencyRate[] latest = await _rates.GetLatestAsync(cancellationToken).ToArrayAsync(cancellationToken).ConfigureAwait(false);
         Dictionary<string, SortedList<DateOnly, decimal>> rates = [];
         foreach (string currency in currencies)
         {

@@ -170,6 +170,23 @@ public partial class AuthApiTests
     }
 
     /*
+     * Этот тест проверяет, что администратор получает имена ролей.
+     */
+    [Fact(Timeout = TestTimeouts.DATABASE)]
+    public async Task GetRoles_ReturnsNames()
+    {
+        // Arrange
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        await using AuthApiFixture api = await AuthApiFixture.StartAsync(cancellationToken);
+
+        // Act
+        using HttpResponseMessage response = await api.SendAsAdministratorAsync(HttpMethod.Get, "/api/roles", cancellationToken);
+
+        // Assert
+        Assert.Equal("[\"Administrator\"]", await response.Content.ReadAsStringAsync(cancellationToken));
+    }
+
+    /*
      * Этот тест проверяет, что назначенная роль сохраняется, а снятая удаляется.
      */
     [Theory(Timeout = TestTimeouts.DATABASE)]

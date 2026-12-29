@@ -42,6 +42,7 @@ public sealed class OperationsController : BudgetController
     /// </summary>
     /// <param name="from">Первый день периода.</param>
     /// <param name="to">Последний день периода.</param>
+    /// <param name="cancellationToken">Токен отмены операции.</param>
     /// <param name="limit">Наибольшее число операций в ответе.</param>
     /// <param name="oldestFirst">Признак порядка от ранних операций к поздним. По умолчанию сначала идут поздние.</param>
     /// <param name="accountId">Счёт, операции которого нужны. По умолчанию возвращаются операции всех счетов.</param>
@@ -50,11 +51,12 @@ public sealed class OperationsController : BudgetController
     public IAsyncEnumerable<OperationDetails> GetAsync(
         [FromQuery][BindRequired] DateOnly from,
         [FromQuery][BindRequired] DateOnly to,
+        CancellationToken cancellationToken,
         [FromQuery][Range(1, BudgetLimits.OPERATIONS_PAGE_MAX_SIZE)] int limit = BudgetLimits.OPERATIONS_PAGE_MAX_SIZE,
         [FromQuery] bool oldestFirst = false,
         [FromQuery] Guid? accountId = null)
     {
-        return _reader.GetOperationsAsync(UserId, from, to, limit, oldestFirst, accountId);
+        return _reader.GetOperationsAsync(UserId, from, to, limit, oldestFirst, accountId, cancellationToken);
     }
 
     /// <summary>
@@ -81,6 +83,7 @@ public sealed class OperationsController : BudgetController
     /// </summary>
     /// <param name="kind">Вид операций.</param>
     /// <param name="title">Название операций.</param>
+    /// <param name="cancellationToken">Токен отмены операции.</param>
     /// <param name="exceptId">Операция, которую считать не нужно.</param>
     /// <param name="accountId">Счёт, проведённые операции которого нужно посчитать, либо <see langword="null"/> для всех операций.</param>
     /// <returns>Число операций по категориям.</returns>
@@ -88,10 +91,11 @@ public sealed class OperationsController : BudgetController
     public IAsyncEnumerable<SameTitleCount> GetSameTitleCountsAsync(
         [FromQuery][BindRequired] OperationKind kind,
         [FromQuery][BindRequired] string title,
+        CancellationToken cancellationToken,
         [FromQuery] Guid? exceptId = null,
         [FromQuery] Guid? accountId = null)
     {
-        return _reader.GetSameTitleCountsAsync(UserId, kind, title, exceptId, accountId);
+        return _reader.GetSameTitleCountsAsync(UserId, kind, title, exceptId, accountId, cancellationToken);
     }
 
     /// <summary>

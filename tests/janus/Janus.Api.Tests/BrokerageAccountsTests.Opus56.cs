@@ -689,6 +689,31 @@ public partial class BrokerageAccountsTests
     }
 
     /*
+     * Этот тест проверяет место последней цены среди сохранённых: дни идут по возрастанию, и ни один не повторяется.
+     */
+    [Theory(Timeout = TestTimeouts.DATABASE)]
+    [InlineData("", "12-20:72")]
+    [InlineData("12-17:60", "12-17:60 12-20:72")]
+    [InlineData("12-17:60 12-21:65", "12-17:60 12-20:72 12-21:65")]
+    [InlineData("12-20:64 12-21:65", "12-20:72 12-21:65")]
+    [InlineData("12-21:65 12-22:66", "12-20:72 12-21:65 12-22:66")]
+    public async Task GetCandles_PlacesLastPriceByDay(string closes, string expected)
+    {
+        // Arrange
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        await using ApiFixture api = await StartAsync(cancellationToken);
+        await AddClosesAsync(api, _bondId, closes, cancellationToken);
+        await api.Quotes.SaveAsync([new Quote("BOND", 72m, 5m, 64m, _pricedAt, 66m, 75m, 63m)], cancellationToken);
+
+        // Act
+        SecurityCandle[] candles = await api.GetAsync<SecurityCandle[]>(
+            $"/api/securities/{_bondId}/candles?from=2026-12-01&to=2026-12-31", cancellationToken);
+
+        // Assert
+        Assert.Equal(expected, string.Join(' ', candles.Select(candle => Format($"{candle.Date:MM-dd}:{candle.Close:0.##}"))));
+    }
+
+    /*
      * Этот тест проверяет, что у неизвестной бумаги цен нет, а перевёрнутый период отклоняется.
      */
     [Theory(Timeout = TestTimeouts.DATABASE)]

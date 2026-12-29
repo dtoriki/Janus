@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Xml;
 using System.Xml.Linq;
 
@@ -19,14 +20,13 @@ internal sealed class RatesClient
     }
 
     // Возвращает последние установленные курсы.
-    public async Task<CurrencyRate[]> GetLatestAsync(CancellationToken cancellationToken)
+    public async IAsyncEnumerable<CurrencyRate> GetLatestAsync([EnumeratorCancellation] CancellationToken cancellationToken)
     {
         XDocument document = await GetAsync("XML_daily.asp", cancellationToken).ConfigureAwait(false);
-
-        return document
-            .Descendants("Valute")
-            .Select(rate => new CurrencyRate(rate.Attribute("ID")!.Value, rate.Element("CharCode")!.Value, GetUnitRate(rate)))
-            .ToArray();
+        foreach (XElement rate in document.Descendants("Valute"))
+        {
+            yield return new CurrencyRate(rate.Attribute("ID")!.Value, rate.Element("CharCode")!.Value, GetUnitRate(rate));
+        }
     }
 
     // Возвращает курсы одной валюты по дням. На выходные и праздники курсы не устанавливаются, и таких дней в ответе нет.

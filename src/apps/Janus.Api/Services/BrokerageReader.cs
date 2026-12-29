@@ -26,20 +26,27 @@ internal sealed class BrokerageReader
         _portfolio = portfolio;
     }
 
-    public async Task<HoldingDetails[]> GetHoldingsAsync(Guid userId, Guid accountId, DateOnly on, CancellationToken cancellationToken)
+    public async IAsyncEnumerable<HoldingDetails> GetHoldingsAsync(
+        Guid userId,
+        Guid accountId,
+        DateOnly on,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         Dictionary<Guid, HoldingDetails[]> holdings = await _portfolio.GetHoldingsAsync(userId, on, cancellationToken, accountId).ConfigureAwait(false);
-
-        return holdings.GetValueOrDefault(accountId) ?? [];
+        foreach (HoldingDetails holding in holdings.GetValueOrDefault(accountId) ?? [])
+        {
+            yield return holding;
+        }
     }
 
     public async IAsyncEnumerable<TradeDetails> GetTradesAsync(
         Guid userId,
         Guid accountId,
-        [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        SaleResult[] sales = await _portfolio.GetSalesAsync(userId, DateOnly.MaxValue, cancellationToken, accountId).ConfigureAwait(false);
-        Dictionary<Guid, decimal> profits = sales.ToDictionary(sale => sale.TradeId, sale => sale.Profit);
+        Dictionary<Guid, decimal> profits = await _portfolio.GetSalesAsync(userId, DateOnly.MaxValue, cancellationToken, accountId)
+            .ToDictionaryAsync(sale => sale.TradeId, sale => sale.Profit, cancellationToken: cancellationToken)
+            .ConfigureAwait(false);
 
         IAsyncEnumerable<TradeDetails> trades = GetTrades(userId, accountId)
             .OrderByDescending(trade => trade.Date)
@@ -63,12 +70,15 @@ internal sealed class BrokerageReader
     }
 
     // Бумага подходит, если каждое слово найдено в её коде, ISIN или названиях. Сначала идут совпавшие по коду, затем акции и фонды.
-    public async Task<SecurityDetails[]> SearchSecuritiesAsync(string text, int limit, CancellationToken cancellationToken)
+    public async IAsyncEnumerable<SecurityDetails> SearchSecuritiesAsync(
+        string text,
+        int limit,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         string[] words = text.ToLowerInvariant().Replace('ё', 'е').Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         if (words.Length == 0)
         {
-            return [];
+            yield break;
         }
 
         IQueryable<SecurityEntity> found = _context.Securities.AsNoTracking();
@@ -80,6 +90,7 @@ internal sealed class BrokerageReader
                 || security.FullName.ToLower().Replace("ё", "е").Contains(word));
         }
 
+        // Массив нужен: цены запрашиваются сразу для всех найденных бумаг.
         string first = words[0];
         SecurityEntity[] securities = await found
             .OrderByDescending(security => security.Code.ToLower() == first)
@@ -91,16 +102,12 @@ internal sealed class BrokerageReader
             .ToArrayAsync(cancellationToken)
             .ConfigureAwait(false);
         Dictionary<Guid, SecurityPrice> prices = await _portfolio.GetPricesAsync(securities, cancellationToken).ConfigureAwait(false);
+        foreach (SecurityEntity security in securities)
+        {
+            SecurityPrice? price = prices.GetValueOrDefault(security.Id);
 
-        return securities
-            .Select(security => new SecurityDetails(
-                security.Id,
-                security.Code,
-                security.Name,
-                security.Kind,
-                prices.GetValueOrDefault(security.Id)?.Price,
-                prices.GetValueOrDefault(security.Id)?.PricedAt))
-            .ToArray();
+            yield return new SecurityDetails(security.Id, security.Code, security.Name, security.Kind, price?.Price, price?.PricedAt);
+        }
     }
 
     /*
@@ -108,7 +115,11 @@ internal sealed class BrokerageReader
      * До первой сделки дня известна только цена закрытия предыдущего, поэтому его сохранённые цены остаются.
      * Купонный доход в цены не входит: после выплаты купона он обнуляется, и это выглядело бы падением цены.
      */
-    public async Task<SecurityCandle[]> GetCandlesAsync(Guid securityId, DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    public async IAsyncEnumerable<SecurityCandle> GetCandlesAsync(
+        Guid securityId,
+        DateOnly from,
+        DateOnly to,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         SecurityEntity? security = await _context.Securities
             .AsNoTracking()
@@ -116,34 +127,46 @@ internal sealed class BrokerageReader
             .ConfigureAwait(false);
         if (security is null)
         {
-            return [];
+            yield break;
         }
 
-        SecurityCandle[] candles = await _context.SecurityPrices
+        // Последняя цена читается до сохранённых: соединение не выполняет второй запрос, пока не прочитан первый.
+        Dictionary<Guid, SecurityPrice> prices = await _portfolio.GetPricesAsync([security], cancellationToken).ConfigureAwait(false);
+        SecurityPrice? last = prices.GetValueOrDefault(securityId);
+        SecurityCandle? latest = last is null ? null : CreateCandle(Portfolio.GetTradingDay(last), last);
+        if (latest?.Date < from || latest?.Date > to)
+        {
+            latest = null;
+        }
+
+        IAsyncEnumerable<SecurityCandle> candles = _context.SecurityPrices
             .AsNoTracking()
             .Where(price => price.SecurityId == securityId && price.Date >= from && price.Date <= to)
             .OrderBy(price => price.Date)
             .Select(price => new SecurityCandle(price.Date, price.Open, price.High, price.Low, price.Price))
-            .ToArrayAsync(cancellationToken)
-            .ConfigureAwait(false);
-        Dictionary<Guid, SecurityPrice> prices = await _portfolio.GetPricesAsync([security], cancellationToken).ConfigureAwait(false);
-        if (!prices.TryGetValue(securityId, out SecurityPrice? last))
+            .AsAsyncEnumerable();
+        await foreach (SecurityCandle candle in candles.WithCancellation(cancellationToken).ConfigureAwait(false))
         {
-            return candles;
+            bool isReached = candle.Date >= latest?.Date;
+            bool isReplaced = candle.Date == latest?.Date && last?.Open is not null;
+            bool isKept = candle.Date == latest?.Date && last?.Open is null;
+            if (isReached && !isKept)
+            {
+                yield return latest!;
+            }
+
+            if (!isReplaced)
+            {
+                yield return candle;
+            }
+
+            latest = isReached ? null : latest;
         }
 
-        DateOnly day = Portfolio.GetTradingDay(last);
-
-        if (day < from || day > to || (last.Open is null && candles.Any(candle => candle.Date == day)))
+        if (latest is not null)
         {
-            return candles;
+            yield return latest;
         }
-
-        return candles
-            .Where(candle => candle.Date != day)
-            .Append(CreateCandle(day, last))
-            .OrderBy(candle => candle.Date)
-            .ToArray();
     }
 
     /*
@@ -154,7 +177,7 @@ internal sealed class BrokerageReader
         Guid accountId,
         DateOnly from,
         DateOnly to,
-        [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         DateOnly? firstDay = await _budget.GetFirstDayAsync(userId, accountId, cancellationToken).ConfigureAwait(false);
         if (firstDay is null || firstDay > to)
@@ -170,7 +193,11 @@ internal sealed class BrokerageReader
             .Where(day => (to.DayNumber - day) % step == 0)
             .Select(DateOnly.FromDayNumber)
             .ToArray();
-        decimal[] values = await _portfolio.GetValuesAsync(userId, days, cancellationToken, accountId).ConfigureAwait(false);
+
+        // Массив нужен: остатки читаются из базы своими запросами, а стоимость бумаг к этому времени уже должна быть прочитана.
+        decimal[] values = await _portfolio.GetValuesAsync(userId, days, cancellationToken, accountId)
+            .ToArrayAsync(cancellationToken)
+            .ConfigureAwait(false);
 
         int index = 0;
         IAsyncEnumerable<DailyBalance> balances = _budget.GetDailyBalancesAsync(userId, start, to, accountId, cancellationToken);
