@@ -4,6 +4,7 @@ using Dtoriki.Blazor.Localization.DependencyInjection;
 using Janus.Mud.DependencyInjection;
 using Janus.Web.Options;
 using Janus.Web.Services;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
@@ -61,6 +62,10 @@ internal sealed class Program
             authentication.ProviderOptions.DefaultScopes.Add(API_SCOPE);
             authentication.AuthenticationPaths.LogOutSucceededPath = string.Empty;
         });
+
+        // Поставщик токена, который регистрирует AddOidcAuthentication, — та же служба, что и поставщик состояния входа.
+        services.AddScoped<IAccessTokenProvider>(provider =>
+            new SharedAccessTokenProvider((IAccessTokenProvider)provider.GetRequiredService<AuthenticationStateProvider>()));
 
         services
             .AddHttpClient<BudgetClient>(client => client.BaseAddress = new Uri(options.ApiAddress))
