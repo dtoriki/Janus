@@ -1,6 +1,7 @@
 using Janus.Api.Resources;
 using Janus.Api.Services;
 using Janus.Budget.Contracts;
+using Janus.ServiceDefaults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
 
@@ -39,7 +40,7 @@ public sealed class CategoriesController : BudgetController
     [HttpGet]
     public IAsyncEnumerable<CategoryDetails> GetAsync(CancellationToken cancellationToken)
     {
-        return _reader.GetCategoriesAsync(UserId, cancellationToken);
+        return _reader.GetCategoriesAsync(UserId, cancellationToken).BufferAsync(cancellationToken);
     }
 
     /// <summary>

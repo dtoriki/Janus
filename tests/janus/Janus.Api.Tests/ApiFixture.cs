@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -44,8 +45,18 @@ internal sealed class ApiFixture : IAsyncDisposable
 
     public RivalRequest Rival { get; }
 
-    private ApiFixture(SqliteConnection connection, IHost host, RsaSecurityKey signingKey, FakeQuoteStore quotes, QueryGate queries, RivalRequest rival)
+    public SendWatcher Sending { get; }
+
+    private ApiFixture(
+        SqliteConnection connection,
+        IHost host,
+        RsaSecurityKey signingKey,
+        FakeQuoteStore quotes,
+        QueryGate queries,
+        RivalRequest rival,
+        SendWatcher sending)
     {
+        Sending = sending;
         Quotes = quotes;
         Queries = queries;
         Rival = rival;
@@ -67,8 +78,10 @@ internal sealed class ApiFixture : IAsyncDisposable
         FakeQuoteStore quotes = new();
         QueryGate queries = new();
         RivalRequest rival = new();
-        IHost host = await StartHostAsync(connection, signingKey, quotes, queries, rival, cancellationToken);
-        ApiFixture fixture = new(connection, host, signingKey, quotes, queries, rival);
+        SingleReaderInterceptor readers = new();
+        SendWatcher sending = new(readers);
+        IHost host = await StartHostAsync(connection, signingKey, quotes, [readers, queries, rival], sending, cancellationToken);
+        ApiFixture fixture = new(connection, host, signingKey, quotes, queries, rival, sending);
 
         await fixture.ExecuteAsync(async provider =>
         {
@@ -184,8 +197,8 @@ internal sealed class ApiFixture : IAsyncDisposable
         SqliteConnection connection,
         RsaSecurityKey signingKey,
         FakeQuoteStore quotes,
-        QueryGate queries,
-        RivalRequest rival,
+        IInterceptor[] interceptors,
+        SendWatcher sending,
         CancellationToken cancellationToken)
     {
         Dictionary<string, string?> settings = new()
@@ -212,9 +225,10 @@ internal sealed class ApiFixture : IAsyncDisposable
                 {
                     services.RemoveAll<DbContextOptions<JanusBudgetContext>>();
                     services.RemoveAll<IDbContextOptionsConfiguration<JanusBudgetContext>>();
-                    services.AddDbContext<JanusBudgetContext>(options => options.UseSqlite(connection).AddInterceptors(new SingleReaderInterceptor(), queries, rival));
+                    services.AddDbContext<JanusBudgetContext>(options => options.UseSqlite(connection).AddInterceptors(interceptors));
                     services.RemoveAll<IQuoteStore>();
                     services.AddSingleton<IQuoteStore>(quotes);
+                    services.AddSingleton<IStartupFilter>(sending);
                     services.Configure<OpenIddictValidationOptions>(options => options.Configuration = configuration);
                 }))
             .Build();

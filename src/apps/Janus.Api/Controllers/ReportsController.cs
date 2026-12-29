@@ -1,6 +1,7 @@
 using Janus.Api.Resources;
 using Janus.Api.Services;
 using Janus.Budget.Contracts;
+using Janus.ServiceDefaults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.Localization;
@@ -71,6 +72,6 @@ public sealed class ReportsController : BudgetController
             return Refuse(ApiTexts.PERIOD_INVALID);
         }
 
-        return Ok(_reader.GetDailyBalancesAsync(UserId, from, to, accountId, cancellationToken));
+        return Ok(_reader.GetDailyBalancesAsync(UserId, from, to, accountId, cancellationToken).BufferAsync(cancellationToken));
     }
 }

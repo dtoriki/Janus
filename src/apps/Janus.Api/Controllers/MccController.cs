@@ -1,6 +1,7 @@
 using Janus.Api.Resources;
 using Janus.Api.Services;
 using Janus.Budget.Contracts;
+using Janus.ServiceDefaults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
 
@@ -37,6 +38,6 @@ public sealed class MccController : BudgetController
     [HttpGet]
     public IAsyncEnumerable<MccDetails> GetAsync(CancellationToken cancellationToken)
     {
-        return _reader.GetMccsAsync(cancellationToken);
+        return _reader.GetMccsAsync(cancellationToken).BufferAsync(cancellationToken);
     }
 }
