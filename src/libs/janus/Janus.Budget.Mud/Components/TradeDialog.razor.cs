@@ -46,6 +46,9 @@ public partial class TradeDialog : BudgetComponentBase
         ? null
         : decimal.Round(_security.Price.Value * Quantity!.Value, BudgetLimits.AMOUNT_SCALE);
 
+    // Сделку без денег сохранить можно: пополнение счёта могут внести позже неё.
+    private decimal Shortage => TradeFunds.GetShortage(FreeMoney, Trade, _kind, _amount ?? 0, _fee ?? 0, _affectsMoney);
+
     [CascadingParameter]
     private IMudDialogInstance Dialog { get; set; } = default!;
 
@@ -73,6 +76,13 @@ public partial class TradeDialog : BudgetComponentBase
     /// </summary>
     [Parameter]
     public IReadOnlyList<SecurityDetails> OwnSecurities { get; set; } = [];
+
+    /// <summary>
+    /// Возвращает или задаёт свободные деньги счёта. Если на сделку их не хватает, окно предупреждает об этом.
+    /// </summary>
+    [Parameter]
+    [EditorRequired]
+    public decimal FreeMoney { get; set; }
 
     /// <summary>
     /// Возвращает или задаёт сегодняшний день пользователя.

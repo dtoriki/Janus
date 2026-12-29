@@ -39,6 +39,10 @@
             </div>
             <MudSwitch T="bool" @bind-Value="_affectsMoney" Color="Color.Primary">@Localizer[BudgetMudTexts.TRADE_AFFECTS_MONEY]</MudSwitch>
             <p class="budget-form__hint">@Localizer[BudgetMudTexts.TRADE_AFFECTS_MONEY_HINT]</p>
+            @if (Shortage > 0)
+            {
+                <p class="budget-form__error" role="status"><JanusMaskedText Text="@Localizer[BudgetMudTexts.TRADE_SHORTAGE, MoneyText.Format(Shortage)]" /></p>
+            }
             @if (_failure is not null)
             {
                 <p class="budget-form__error" role="alert">@_failure</p>

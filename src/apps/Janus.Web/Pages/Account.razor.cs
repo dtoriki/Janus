@@ -330,6 +330,7 @@ public partial class Account : BudgetPage, IDisposable
             { dialog => dialog.Trade, trade },
             { dialog => dialog.Security, security },
             { dialog => dialog.OwnSecurities, _holdings.Select(holding => holding.Security).ToArray() },
+            { dialog => dialog.FreeMoney, _account!.Balance },
             { dialog => dialog.Today, _today },
             { dialog => dialog.OnSearch, FindSecuritiesAsync },
             { dialog => dialog.OnSave, request => ChangeAsync(() => Client.SaveTradeAsync(trade?.Id, request)) },

@@ -780,6 +780,9 @@
   <data name="TradeAffectsMoneyHint" xml:space="preserve">
     <value>Turn off if you owned the securities before you started tracking the account in Janus.</value>
   </data>
+  <data name="TradeShortage" xml:space="preserve">
+    <value>The account is short of {0}. You can save the trade and add the deposit later.</value>
+  </data>
   <data name="PeriodOpeningFree" xml:space="preserve">
     <value>Cash at the start</value>
   </data>
