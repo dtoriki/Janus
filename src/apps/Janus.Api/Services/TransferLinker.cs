@@ -14,9 +14,6 @@ namespace Janus.Api.Services;
  */
 internal sealed class TransferLinker
 {
-    // Время создания и изменения новой записи ставится не одновременно.
-    private static readonly TimeSpan _savingTime = TimeSpan.FromSeconds(5);
-
     private readonly JanusBudgetContext _context;
     private readonly Func<string, AccountEntity?> _findAccount;
     private readonly Func<OperationEntity, AccountEntity?> _findCard;
@@ -62,8 +59,11 @@ internal sealed class TransferLinker
             .ToList();
     }
 
-    // Узнаёт в операции перевод, который уже записан с другого счёта или введён вручную.
-    public bool TryAdopt(AccountEntity account, StatementOperation operation)
+    /*
+     * Узнаёт в операции перевод, который уже записан с другого счёта или введён вручную. Если остаток счёта указан в этой загрузке,
+     * начальный вычисляется заново, и прежняя поправка в нём не нужна.
+     */
+    public bool TryAdopt(AccountEntity account, StatementOperation operation, bool isBalanceGiven)
     {
         if (operation.IsPending || operation.Mcc is not null)
         {
@@ -87,13 +87,20 @@ internal sealed class TransferLinker
             return false;
         }
 
+        decimal? change = isExpense ? transfer.OpeningChange : transfer.TargetOpeningChange;
+        if (isBalanceGiven && change is not null)
+        {
+            account.OpeningBalance -= change.Value;
+            change = null;
+        }
+
         if (isExpense)
         {
-            transfer.ImportKey = operation.Key;
+            (transfer.ImportKey, transfer.OpeningChange) = (operation.Key, change);
         }
         else
         {
-            transfer.TargetImportKey = operation.Key;
+            (transfer.TargetImportKey, transfer.TargetOpeningChange) = (operation.Key, change);
         }
 
         return true;
@@ -179,6 +186,23 @@ internal sealed class TransferLinker
                 && operation.Mcc == null
                 && !operation.IsPending
                 && !operation.IsTrade);
+    }
+
+    public static void SetTransfer(OperationEntity operation, Guid accountId, Guid targetAccountId)
+    {
+        operation.Kind = OperationKind.Transfer;
+        operation.AccountId = accountId;
+        operation.TargetAccountId = targetAccountId;
+        operation.CategoryId = null;
+        operation.Mcc = null;
+        operation.ExternalAccountNumber = null;
+        operation.IsTrade = false;
+    }
+
+    // Категорию даёт пользователь или его прошлый выбор, поэтому операция с ней уже не считается прежней.
+    public static bool IsUntouched(OperationEntity operation)
+    {
+        return operation.CategoryId is null && !operation.IsEdited;
     }
 
     // Возвращает false, если операция не перевод или её номер не принадлежит пользователю. Без номера второй счёт остаётся null.
@@ -291,6 +315,7 @@ internal sealed class TransferLinker
 
         SetTransfer(expense, expense.AccountId, income.AccountId);
         expense.TargetImportKey = incomeKey;
+        expense.TargetOpeningChange = income.OpeningChange;
 
         return expense;
     }
@@ -298,38 +323,28 @@ internal sealed class TransferLinker
     private static void LinkOneSide(OperationEntity leg, AccountEntity other)
     {
         bool isExpense = leg.Kind == OperationKind.Expense;
-        bool isImported = leg.ImportKey is not null;
-        if (!isExpense)
-        {
-            (leg.ImportKey, leg.TargetImportKey) = (null, leg.ImportKey);
-        }
+        decimal? change = null;
 
         /*
          * Остаток, с которым счёт создали, уже учитывает переводы до этого дня. У счёта, который создаётся сейчас,
          * времени создания ещё нет, а его остаток вычисляется после загрузки. Операции, введённые вручную, меняют остаток всегда.
          */
-        if (isImported && leg.Date <= DateOnly.FromDateTime(other.CreatedAtUtc))
+        if (leg.ImportKey is not null && other.CreatedAtUtc != default)
         {
-            other.OpeningBalance += isExpense ? -leg.Amount : leg.Amount;
+            change = OperationSides.GetOpeningChange(other, leg.Date, isExpense ? -leg.Amount : leg.Amount);
+            other.OpeningBalance += change.Value;
+        }
+
+        if (isExpense)
+        {
+            leg.TargetOpeningChange = change;
+        }
+        else
+        {
+            (leg.ImportKey, leg.TargetImportKey) = (null, leg.ImportKey);
+            (leg.OpeningChange, leg.TargetOpeningChange) = (change, leg.OpeningChange);
         }
 
         SetTransfer(leg, isExpense ? leg.AccountId : other.Id, isExpense ? other.Id : leg.AccountId);
-    }
-
-    private static void SetTransfer(OperationEntity operation, Guid accountId, Guid targetAccountId)
-    {
-        operation.Kind = OperationKind.Transfer;
-        operation.AccountId = accountId;
-        operation.TargetAccountId = targetAccountId;
-        operation.CategoryId = null;
-        operation.Mcc = null;
-        operation.ExternalAccountNumber = null;
-        operation.IsTrade = false;
-    }
-
-    // Категорию даёт пользователь или его прошлый выбор, поэтому операция с ней уже не считается прежней.
-    public static bool IsUntouched(OperationEntity operation)
-    {
-        return operation.CategoryId is null && operation.LastUpdatedAtUtc - operation.CreatedAtUtc < _savingTime;
     }
 }

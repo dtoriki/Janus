@@ -142,6 +142,12 @@ internal static partial class AlfaBankStatement
         return title is not null && Trade().IsMatch(title);
     }
 
+    // Возвращает true, если банк ещё не провёл операцию с таким статусом.
+    internal static bool IsPending(string? status)
+    {
+        return status == STATUS_PENDING;
+    }
+
     // Списание с кредитного счёта, которое только сообщает о погашении основного долга. Проценты и комиссии банк называет иначе.
     internal static bool IsRepaymentRecord(string? description)
     {
@@ -187,7 +193,7 @@ internal static partial class AlfaBankStatement
     {
         string number = operation.AccountNumber;
         string name = row.GetValueOrDefault(ACCOUNT_NAME, string.Empty);
-        BankInterest? interest = operation.Kind == OperationKind.Income ? FindInterest(row[DESCRIPTION]) : null;
+        BankInterest? interest = operation.Kind == OperationKind.Income ? FindInterest(row.GetValueOrDefault(DESCRIPTION)) : null;
         string? kind = FindKind(number, name, row.GetValueOrDefault(CARD_NAME, string.Empty)) ?? (interest is null ? null : AccountKinds.SAVINGS);
         SaveSavingsAccountRequest? settings = kind == AccountKinds.SAVINGS && interest?.Basis is { } basis
             ? new SaveSavingsAccountRequest() { Basis = basis }
@@ -264,7 +270,7 @@ internal static partial class AlfaBankStatement
             mcc,
             GetTitle(description, card is not null),
             category is null || _emptyCategories.Contains(category) ? null : category,
-            row.GetValueOrDefault(STATUS) == STATUS_PENDING,
+            IsPending(row.GetValueOrDefault(STATUS)),
             FindCounterparty(description, account, mcc))
         {
             Row = CreateRow(row, description),
