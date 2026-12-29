@@ -20,6 +20,7 @@ public partial class StatementImportForm : BudgetComponentBase
     private bool _useBankCategories;
     private bool _isChecked;
     private bool _isBusy;
+    private int _selectedIndex;
 
     // Новое поле вместо прежнего: иначе повторный выбор того же файла браузер не заметит.
     private int _inputKey;
@@ -113,7 +114,18 @@ public partial class StatementImportForm : BudgetComponentBase
     {
         _isChecked = true;
 
-        if (_isBusy || _choices.Any(choice => choice.IsInvalid))
+        if (_isBusy)
+        {
+            return;
+        }
+
+        // Ошибки соседних карточек не видны, поэтому открывается первая карточка с ошибкой.
+        if (!_choices[_selectedIndex].IsInvalid && _choices.Any(choice => choice.IsInvalid))
+        {
+            _selectedIndex = Array.FindIndex(_choices, choice => choice.IsInvalid);
+        }
+
+        if (_choices.Any(choice => choice.IsInvalid))
         {
             return;
         }
@@ -146,9 +158,20 @@ public partial class StatementImportForm : BudgetComponentBase
         _fileName = null;
         _preview = null;
         _choices = [];
+        _selectedIndex = 0;
         _result = null;
         _failure = null;
         _isChecked = false;
+    }
+
+    private bool IsInvalid(ImportAccountChoice choice)
+    {
+        return _isChecked && choice.IsInvalid;
+    }
+
+    private string? GetSourceName(ImportAccountChoice choice)
+    {
+        return choice.IsCounterparty ? Localizer[BudgetMudTexts.IMPORT_COUNTERPARTY] : Mask.Show(choice.Source, nameof(choice.Source.Name));
     }
 
     private string GetTargetName(Guid id, bool isCounterparty)

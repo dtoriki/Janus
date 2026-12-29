@@ -14,9 +14,9 @@ internal sealed class OperationCardReader
 {
     private readonly JanusBudgetContext _context;
     private readonly BudgetReader _reader;
-    private readonly RepaymentContracts _contracts;
+    private readonly ContractAccounts _contracts;
 
-    public OperationCardReader(JanusBudgetContext context, BudgetReader reader, RepaymentContracts contracts)
+    public OperationCardReader(JanusBudgetContext context, BudgetReader reader, ContractAccounts contracts)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(reader);
@@ -69,7 +69,7 @@ internal sealed class OperationCardReader
             records,
             bank,
             operation.IsPending,
-            await _contracts.FindAsync(operation, cancellationToken).ConfigureAwait(false),
+            await _contracts.FindCardAsync(operation, cancellationToken).ConfigureAwait(false),
             await GetCandidatesAsync(operation).ToArrayAsync(cancellationToken).ConfigureAwait(false));
     }
 

@@ -6,7 +6,7 @@ using MudBlazor;
 namespace Janus.Budget.Mud.Components;
 
 /// <summary>
-/// Окно счёта: название, сегодняшний остаток или долг, данные вида счёта, банк, закрытие и удаление.
+/// Окно счёта: название, сегодняшний остаток или долг, данные вида счёта, банк, договоры, закрытие и удаление.
 /// </summary>
 /// <remarks>
 /// Окно закрывается, только если данные сохранены. Причину отказа оно показывает под полями.
@@ -22,6 +22,7 @@ public partial class AccountDialog : BudgetComponentBase
     private AccountKindInputs _kinds = new();
     private Bank? _bank;
     private string? _digits;
+    private string? _contracts;
     private string? _failure;
     private bool _isChecked;
 
@@ -31,6 +32,8 @@ public partial class AccountDialog : BudgetComponentBase
     private bool _isCloseAsked;
 
     private bool IsDigitsInvalid => _bank is not null && !string.IsNullOrWhiteSpace(_digits) && !_digits.Trim().All(char.IsAsciiDigit);
+
+    private bool IsContractsInvalid => !ContractNumbersText.IsValid(_contracts);
 
     private decimal? Balance => _kinds.Selected.ConvertAmount(_amount);
 
@@ -87,13 +90,14 @@ public partial class AccountDialog : BudgetComponentBase
         _amount = _kinds.Selected.ConvertAmount(Account.Balance);
         _bank = Account.Bank;
         _digits = Account.BankAccountDigits;
+        _contracts = ContractNumbersText.Format(Account.ContractNumbers);
     }
 
     private async Task SaveAsync()
     {
         _isChecked = true;
 
-        if (_isBusy || string.IsNullOrWhiteSpace(_name) || Balance is null || IsDigitsInvalid || _kinds.Selected.IsInvalid)
+        if (_isBusy || string.IsNullOrWhiteSpace(_name) || Balance is null || IsDigitsInvalid || IsContractsInvalid || _kinds.Selected.IsInvalid)
         {
             return;
         }
@@ -104,6 +108,7 @@ public partial class AccountDialog : BudgetComponentBase
             OpeningBalance = GetOpeningBalance(Balance.Value),
             Bank = _bank,
             BankAccountDigits = _bank is null || string.IsNullOrWhiteSpace(_digits) ? null : _digits.Trim(),
+            ContractNumbers = ContractNumbersText.Parse(_contracts),
         };
 
         await CompleteAsync(() => OnSave(request));

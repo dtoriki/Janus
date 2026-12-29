@@ -237,6 +237,43 @@ internal static class BudgetLabels
         return account.DayChange == 0 ? freeMoney : $"{localizer[BudgetMudTexts.DAY_CHANGE_NOTE, new MoneyText(mask).FormatChange(account.DayChange)]} · {freeMoney}";
     }
 
+    // Подпись накопительного счёта в списке: ставка и ожидаемая выплата. Пока ставка неизвестна, назван способ начисления.
+    public static string GetSavings(IStringLocalizer localizer, JanusMask mask, SavingsAccountDetails account, DateOnly today)
+    {
+        if (account.CurrentRate is null)
+        {
+            return localizer[GetFixedInterestBasis(account.Basis)];
+        }
+
+        string rate = FormatRate(account.CurrentRate.Value);
+
+        return account.ExpectedInterest > 0
+            ? $"{rate} · {localizer[BudgetMudTexts.SAVINGS_NOTE, GetDate(localizer, GetMonthEnd(today), today), Format(mask, account.ExpectedInterest.Value)]}"
+            : rate;
+    }
+
+    public static string GetInterestBasis(InterestBasis basis)
+    {
+        return basis == InterestBasis.MonthlyMinimum ? BudgetMudTexts.BASIS_MINIMUM : BudgetMudTexts.BASIS_DAILY;
+    }
+
+    // Способ начисления созданного счёта: его нельзя изменить, поэтому он назван целой фразой.
+    public static string GetFixedInterestBasis(InterestBasis basis)
+    {
+        return basis == InterestBasis.MonthlyMinimum ? BudgetMudTexts.INTEREST_MINIMUM : BudgetMudTexts.INTEREST_DAILY;
+    }
+
+    public static string FormatRate(decimal rate)
+    {
+        return rate.ToString("0.##", CultureInfo.CurrentCulture) + "\u00a0%";
+    }
+
+    // Проценты банк выплачивает в последний день месяца.
+    public static DateOnly GetMonthEnd(DateOnly date)
+    {
+        return new DateOnly(date.Year, date.Month, DateTime.DaysInMonth(date.Year, date.Month));
+    }
+
     // Прибыль в рублях и в процентах от потраченного.
     public static string GetProfit(JanusMask mask, decimal profit, decimal cost)
     {
@@ -334,7 +371,7 @@ internal static class BudgetLabels
         return new MoneyText(mask).Format(amount);
     }
 
-    private static string GetMonth(DateOnly date)
+    public static string GetMonth(DateOnly date)
     {
         return CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(date.Month);
     }

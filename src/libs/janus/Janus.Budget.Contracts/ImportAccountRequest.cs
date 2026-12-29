@@ -32,7 +32,14 @@ public sealed record ImportAccountRequest
 
     /// <summary>
     /// Возвращает или инициализирует вид счёта и данные этого вида. <see langword="null"/> оставляет вид прежним, новый счёт — обычным.
-    /// Название и остаток из этих данных не используются: их задают <see cref="Name"/> и <see cref="Balance"/>.
+    /// Название и остаток из этих данных не используются: их задают <see cref="Name"/> и <see cref="Balance"/>, а договоры — <see cref="ContractNumbers"/>.
     /// </summary>
     public SaveAccountRequest? Settings { get; init; }
+
+    /// <summary>
+    /// Возвращает или инициализирует номера договоров, по которым импорт узнаёт счёт. Они действуют уже для этой выписки и заменяют прежние,
+    /// а <see langword="null"/> оставляет прежние без изменений.
+    /// </summary>
+    [MaxLength(BudgetLimits.ACCOUNT_CONTRACTS_MAX_COUNT)]
+    public IReadOnlyList<string>? ContractNumbers { get; init; }
 }

@@ -14,9 +14,9 @@ internal sealed class BudgetWriter
 {
     private readonly JanusBudgetContext _context;
     private readonly IAccountKind[] _kinds;
-    private readonly RepaymentContracts _contracts;
+    private readonly ContractAccounts _contracts;
 
-    public BudgetWriter(JanusBudgetContext context, IEnumerable<IAccountKind> kinds, RepaymentContracts contracts)
+    public BudgetWriter(JanusBudgetContext context, IEnumerable<IAccountKind> kinds, ContractAccounts contracts)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(kinds);
@@ -40,6 +40,11 @@ internal sealed class BudgetWriter
             return ApiTexts.BANK_ACCOUNT_DIGITS_INVALID;
         }
 
+        if (request.ContractNumbers?.All(ContractNumber.IsValid) == false)
+        {
+            return ApiTexts.CONTRACT_NUMBER_INVALID;
+        }
+
         if (!IsAmountValid(Math.Abs(request.OpeningBalance)))
         {
             return ApiTexts.AMOUNT_INVALID;
@@ -59,7 +64,15 @@ internal sealed class BudgetWriter
             }
         }
 
-        return null;
+        return await ValidateContractsAsync(userId, id, request, cancellationToken).ConfigureAwait(false);
+    }
+
+    // Договор принадлежит только одному счёту. У нового счёта id равен null.
+    public async Task<string?> ValidateContractsAsync(Guid userId, Guid? id, SaveAccountRequest request, CancellationToken cancellationToken)
+    {
+        return request.ContractNumbers is { Count: > 0 } numbers && await _contracts.IsTakenAsync(userId, id, numbers, cancellationToken).ConfigureAwait(false)
+            ? ApiTexts.CONTRACT_NUMBER_TAKEN
+            : null;
     }
 
     public static string? Validate(SaveCategoryRequest request)
@@ -323,7 +336,7 @@ internal sealed class BudgetWriter
 
         if (request is { Kind: OperationKind.Transfer, TargetAccountId: { } targetId })
         {
-            await _contracts.RememberAsync(operation, targetId, cancellationToken).ConfigureAwait(false);
+            await _contracts.RememberAsync(operation, request.AccountId, targetId, cancellationToken).ConfigureAwait(false);
         }
 
         AccountEntity? card = await FindRepaidCardAsync(operation, request, cancellationToken).ConfigureAwait(false);
@@ -539,6 +552,11 @@ internal sealed class BudgetWriter
         account.OpeningBalance = request.OpeningBalance;
         account.Bank = request.Bank;
         account.BankAccountDigits = string.IsNullOrEmpty(request.BankAccountDigits) ? null : request.BankAccountDigits;
+
+        if (request.ContractNumbers is not null)
+        {
+            await _contracts.ReplaceAsync(account.UserId, account.Id, request.ContractNumbers, cancellationToken).ConfigureAwait(false);
+        }
 
         await ApplyKindAsync(account.Id, request, cancellationToken).ConfigureAwait(false);
     }

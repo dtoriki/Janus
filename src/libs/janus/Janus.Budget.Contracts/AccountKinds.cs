@@ -21,6 +21,11 @@ public static class AccountKinds
     public const string BROKERAGE = "brokerage";
 
     /// <summary>
+    /// Накопительный счёт.
+    /// </summary>
+    public const string SAVINGS = "savings";
+
+    /// <summary>
     /// Счёт, которого у пользователя в списке нет: от него известен только номер. Встречается только в <see cref="AccountKindFlow"/>.
     /// </summary>
     public const string EXTERNAL = "external";

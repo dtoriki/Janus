@@ -91,6 +91,21 @@ public static class BudgetLimits
     public const int CONTRACT_NUMBER_MAX_LENGTH = 40;
 
     /// <summary>
+    /// Наибольшее число договоров у одного счёта.
+    /// </summary>
+    public const int ACCOUNT_CONTRACTS_MAX_COUNT = 20;
+
+    /// <summary>
+    /// Число знаков после запятой в процентной ставке.
+    /// </summary>
+    public const int RATE_SCALE = 2;
+
+    /// <summary>
+    /// Наибольшая ставка в процентах годовых.
+    /// </summary>
+    public const decimal RATE_MAX = 100m;
+
+    /// <summary>
     /// Число знаков после запятой в сумме.
     /// </summary>
     public const int AMOUNT_SCALE = 2;

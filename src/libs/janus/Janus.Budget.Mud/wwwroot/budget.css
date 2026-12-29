@@ -1,6 +1,8 @@
 /* Компоненты главной страницы. Цвета приходят переменными --janus-* и --mud-palette-* из Janus.Mud. */
 
 .budget-page {
+    /* Соседние карточки карусели выступают в стороны и не должны расширять страницу. */
+    overflow-x: clip;
     position: relative;
     box-sizing: border-box;
     min-height: 100vh;
@@ -814,6 +816,7 @@
 }
 
 .budget-summary__sums .budget-summary__note {
+    white-space: normal;
     font-size: 14px;
     font-weight: 400;
     color: var(--janus-text-muted);
@@ -1113,6 +1116,11 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+/* Четыре названия в одну строку узкой формы не помещаются */
+.budget-segments--kinds {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .budget-security {
     display: block;
 }
@@ -1130,6 +1138,14 @@
     font-size: 16px;
     font-weight: 500;
     background: none;
+}
+
+/* Подписи, которым нужны две строки */
+.budget-segments--tall button {
+    height: auto;
+    min-height: 56px;
+    padding: 6px 8px;
+    line-height: 1.25;
 }
 
 :is(.budget-page, .budget-dialog) .budget-segments button {
@@ -1152,6 +1168,10 @@
 .budget-form__hint {
     font-size: 14px;
     color: var(--janus-text-muted);
+}
+
+.budget-form__label {
+    margin-bottom: 6px;
 }
 
 .budget-form__close {
@@ -1404,20 +1424,26 @@
     gap: 16px;
     min-width: 0;
     margin: 0;
-    padding: 8px 20px 20px;
+    padding: 20px;
     border: 1px solid var(--janus-line);
     border-radius: 16px;
+    /* Цвет карточки полупрозрачный, а под ней стоят соседние. */
+    background: linear-gradient(var(--janus-card), var(--janus-card)) var(--janus-background);
 }
 
-.budget-import__account legend {
-    padding: 0 6px;
+.budget-import__account h2 {
     font-size: 18px;
     font-weight: 600;
 }
 
-.budget-import__account legend span {
+.budget-import__account h2 span,
+.budget-import__digits {
     font-weight: 400;
     color: var(--janus-text-muted);
+}
+
+.budget-import__digits {
+    margin-left: 4px;
 }
 
 .budget-file {

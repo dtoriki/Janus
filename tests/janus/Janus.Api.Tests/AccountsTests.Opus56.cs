@@ -10,6 +10,7 @@
  * 3. Закрывается только счёт без денег и плановых платежей. Закрытый открывается вручную или при загрузке выписки.
  * 4. Доходы и расходы счёта складываются по MCC и по названиям.
  * 5. Банк и цифры номера сохраняются, если заданы верно.
+ * 6. Номера договоров заменяют прежние, а без них в запросе прежние остаются. Договор другого счёта указать нельзя.
  */
 
 using System.Globalization;
@@ -290,6 +291,56 @@ public partial class AccountsTests
         // Assert
         AccountDetails account = await GetAccountAsync(api, cancellationToken);
         Assert.Equal((expectedStatus, expectedBank), (response.StatusCode, $"{account.Bank} {account.BankAccountDigits}"));
+    }
+
+    /*
+     * Этот тест проверяет, какие договоры остались у счёта, у которого уже был договор 1234567.
+     */
+    [Theory(Timeout = TestTimeouts.DATABASE)]
+    [InlineData(null, HttpStatusCode.NoContent, "1234567")]
+    [InlineData("", HttpStatusCode.NoContent, "")]
+    [InlineData("AB-0001 1234567 AB-0001", HttpStatusCode.NoContent, "1234567 AB-0001")]
+    [InlineData("1234", HttpStatusCode.BadRequest, "1234567")]
+    [InlineData("аренда", HttpStatusCode.BadRequest, "1234567")]
+    [InlineData("7654321", HttpStatusCode.BadRequest, "1234567")]
+    public async Task Update_SavesContracts_IfValid(string? numbers, HttpStatusCode expectedStatus, string expected)
+    {
+        // Arrange
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        await using ApiFixture api = await ApiFixture.StartAsync(cancellationToken);
+        SaveAccountRequest account = new() { Name = "Копилка", ContractNumbers = ["1234567"] };
+        using HttpResponseMessage created = await api.SendAsUserAsync(HttpMethod.Post, "/api/accounts", cancellationToken, account);
+        Guid id = (await GetAccountAsync(api, cancellationToken)).Id;
+        using HttpResponseMessage other = await api.SendAsUserAsync(HttpMethod.Post, "/api/accounts", cancellationToken, new SaveAccountRequest() { Name = "Другой", ContractNumbers = ["7654321"] });
+        SaveAccountRequest request = account with { ContractNumbers = numbers?.Split(' ', StringSplitOptions.RemoveEmptyEntries) };
+
+        // Act
+        using HttpResponseMessage response = await api.SendAsUserAsync(HttpMethod.Put, $"/api/accounts/{id}", cancellationToken, request);
+
+        // Assert
+        AccountDetails[] accounts = await api.GetAsync<AccountDetails[]>("/api/accounts?on=2026-12-20", cancellationToken);
+        Assert.Equal((expectedStatus, expected), (response.StatusCode, string.Join(' ', accounts.Single(details => details.Id == id).ContractNumbers ?? [])));
+    }
+
+    /*
+     * Этот тест проверяет, что новый счёт с чужим договором не создан, а у другого пользователя тот же договор возможен.
+     */
+    [Theory(Timeout = TestTimeouts.DATABASE)]
+    [InlineData(false, HttpStatusCode.BadRequest)]
+    [InlineData(true, HttpStatusCode.OK)]
+    public async Task Create_RefusesTakenContract(bool isOtherUser, HttpStatusCode expected)
+    {
+        // Arrange
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        await using ApiFixture api = await ApiFixture.StartAsync(cancellationToken);
+        SaveAccountRequest request = new() { Name = "Копилка", ContractNumbers = ["1234567"] };
+        using HttpResponseMessage created = await api.SendAsUserAsync(HttpMethod.Post, "/api/accounts", cancellationToken, request);
+
+        // Act
+        using HttpResponseMessage response = await api.SendAsync(HttpMethod.Post, "/api/accounts", api.CreateToken((isOtherUser ? Guid.NewGuid() : api.UserId).ToString()), cancellationToken, request);
+
+        // Assert
+        Assert.Equal(expected, response.StatusCode);
     }
 
     private static async Task<Dictionary<string, Guid>> FillAsync(ApiFixture api, CancellationToken cancellationToken)

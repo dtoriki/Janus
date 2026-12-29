@@ -483,6 +483,15 @@
   <data name="BankDigitsHint" xml:space="preserve">
     <value>По ним счёт узнаётся при загрузке выписки.</value>
   </data>
+  <data name="FieldContracts" xml:space="preserve">
+    <value>Номер договора</value>
+  </data>
+  <data name="ContractsHint" xml:space="preserve">
+    <value>По нему импорт узнаёт деньги с этого счёта, а у кредитного — погашения. Если договоров несколько, укажите их через запятую.</value>
+  </data>
+  <data name="ContractsError" xml:space="preserve">
+    <value>От 5 до 40 букв и цифр, хотя бы одна цифра.</value>
+  </data>
   <data name="BankDigitsError" xml:space="preserve">
     <value>Только цифры, не больше четырёх.</value>
   </data>
@@ -1004,5 +1013,95 @@
   </data>
   <data name="Close" xml:space="preserve">
     <value>Закрыть</value>
+  </data>
+  <data name="KindSavings" xml:space="preserve">
+    <value>Накопительный</value>
+  </data>
+  <data name="InterestBasis" xml:space="preserve">
+    <value>Проценты начисляются</value>
+  </data>
+  <data name="BasisDaily" xml:space="preserve">
+    <value>На ежедневный остаток</value>
+  </data>
+  <data name="BasisMinimum" xml:space="preserve">
+    <value>На минимальный за месяц</value>
+  </data>
+  <data name="InterestDaily" xml:space="preserve">
+    <value>Проценты начисляются на ежедневный остаток</value>
+  </data>
+  <data name="InterestMinimum" xml:space="preserve">
+    <value>Проценты начисляются на минимальный остаток за месяц</value>
+  </data>
+  <data name="InterestBasisError" xml:space="preserve">
+    <value>Выберите, на какой остаток начисляются проценты. Потом это не изменить.</value>
+  </data>
+  <data name="FieldRate" xml:space="preserve">
+    <value>Ставка, % годовых</value>
+  </data>
+  <data name="RatePlaceholder" xml:space="preserve">
+    <value>Как в последней выплате</value>
+  </data>
+  <data name="RateError" xml:space="preserve">
+    <value>Введите ставку до 100 %, например 8,75</value>
+  </data>
+  <data name="FieldRateLimit" xml:space="preserve">
+    <value>Действует до суммы, ₽</value>
+  </data>
+  <data name="RateLimitPlaceholder" xml:space="preserve">
+    <value>Без предела</value>
+  </data>
+  <data name="RateLimitError" xml:space="preserve">
+    <value>Введите сумму, до которой действует ставка</value>
+  </data>
+  <data name="FieldBaseRate" xml:space="preserve">
+    <value>Сверх неё, % годовых</value>
+  </data>
+  <data name="BaseRatePlaceholder" xml:space="preserve">
+    <value>Например, 5</value>
+  </data>
+  <data name="SavingsSummary" xml:space="preserve">
+    <value>Проценты по счёту</value>
+  </data>
+  <data name="Rate" xml:space="preserve">
+    <value>Ставка</value>
+  </data>
+  <data name="RateUnknown" xml:space="preserve">
+    <value>Неизвестна</value>
+  </data>
+  <data name="RateOwnNote" xml:space="preserve">
+    <value>указана в настройках счёта</value>
+  </data>
+  <data name="RateMonthNote" xml:space="preserve">
+    <value>за {0}</value>
+  </data>
+  <data name="RateLimitNote" xml:space="preserve">
+    <value>до {0}, сверх — {1}</value>
+  </data>
+  <data name="ExpectedInterest" xml:space="preserve">
+    <value>Ожидается за {0}</value>
+  </data>
+  <data name="Approximately" xml:space="preserve">
+    <value>≈ {0}</value>
+  </data>
+  <data name="InterestPaid" xml:space="preserve">
+    <value>Уже выплачено</value>
+  </data>
+  <data name="LastInterest" xml:space="preserve">
+    <value>Последняя выплата</value>
+  </data>
+  <data name="NoInterest" xml:space="preserve">
+    <value>Не было</value>
+  </data>
+  <data name="InterestTotal" xml:space="preserve">
+    <value>Получено процентов</value>
+  </data>
+  <data name="InterestTotalNote" xml:space="preserve">
+    <value>по загруженным выпискам</value>
+  </data>
+  <data name="SavingsNote" xml:space="preserve">
+    <value>{0} придёт около {1}</value>
+  </data>
+  <data name="ImportAccounts" xml:space="preserve">
+    <value>Счета выписки</value>
   </data>
 </root>

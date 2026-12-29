@@ -38,6 +38,12 @@ public partial class MoneyField
     public decimal? EmptyAmount { get; set; }
 
     /// <summary>
+    /// Возвращает или задаёт подсказку пустого поля. <see langword="null"/> — подсказка о том, что введённое значение является суммой.
+    /// </summary>
+    [Parameter]
+    public string? Placeholder { get; set; }
+
+    /// <summary>
     /// Возвращает или задаёт текст ошибки либо <see langword="null"/>, если ошибки нет.
     /// </summary>
     [Parameter]
@@ -70,6 +76,11 @@ public partial class MoneyField
     // Подсказка — слова, а не число: число в пустом поле выглядит как введённая сумма. Маска её не скрывает: это не данные пользователя.
     private string GetPlaceholder()
     {
+        if (Placeholder is not null)
+        {
+            return Placeholder;
+        }
+
         return EmptyAmount is null
             ? Localizer[BudgetMudTexts.AMOUNT_PLACEHOLDER]
             : Localizer[BudgetMudTexts.AMOUNT_PLACEHOLDER_EMPTY, new MoneyText(JanusMask.Visible).Format(EmptyAmount.Value)];

@@ -91,7 +91,7 @@ internal sealed class StatementRows
             .ToDictionary(contract => contract.Key, contract => contract.First());
     }
 
-    // Возвращает номер договора из описания строки или null.
+    // Возвращает номер договора строки или null.
     public string? FindContract(string? key)
     {
         return key is null ? null : _rows.GetValueOrDefault(key)?.ContractNumber;

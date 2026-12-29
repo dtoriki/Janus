@@ -44,13 +44,14 @@ internal sealed class BudgetReader
         DateOnly on,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        // Данные видов читаются до счетов: соединение не выполняет второй запрос, пока не прочитан первый.
+        // Договоры и данные видов читаются до счетов: соединение не выполняет второй запрос, пока не прочитан первый.
         List<Func<AccountDetails, AccountDetails>> extensions = [];
         foreach (IAccountKind kind in _kinds)
         {
             extensions.Add(await kind.LoadAsync(userId, on, cancellationToken).ConfigureAwait(false));
         }
 
+        Dictionary<Guid, string[]> contracts = await LoadContractsAsync(userId, cancellationToken).ConfigureAwait(false);
         IQueryable<OperationEntity> operations = GetOperations(userId).Where(operation => operation.Date <= on);
 
         IAsyncEnumerable<AccountDetails> accounts = GetAccounts(userId)
@@ -73,7 +74,9 @@ internal sealed class BudgetReader
             .AsAsyncEnumerable();
         await foreach (AccountDetails account in accounts.WithCancellation(cancellationToken).ConfigureAwait(false))
         {
-            yield return extensions.Aggregate(account, (details, extend) => extend(details));
+            yield return extensions.Aggregate(
+                account with { ContractNumbers = contracts.GetValueOrDefault(account.Id) },
+                (details, extend) => extend(details));
         }
     }
 
@@ -489,6 +492,20 @@ internal sealed class BudgetReader
             .ConfigureAwait(false);
 
         return opening + change;
+    }
+
+    private async Task<Dictionary<Guid, string[]>> LoadContractsAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        ContractAccountEntity[] contracts = await _context.ContractAccounts
+            .AsNoTracking()
+            .Where(contract => contract.UserId == userId)
+            .OrderBy(contract => contract.ContractNumber)
+            .ToArrayAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return contracts
+            .GroupBy(contract => contract.AccountId, contract => contract.ContractNumber)
+            .ToDictionary(numbers => numbers.Key, numbers => numbers.ToArray());
     }
 
     private IQueryable<AccountEntity> GetOwnAccounts(Guid userId)

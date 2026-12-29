@@ -54,10 +54,11 @@ public sealed class AppStartup
         services.AddJanusQuotes(_configuration);
         services.AddScoped<IAccountKind, CreditAccountKind>();
         services.AddScoped<IAccountKind, BrokerageAccountKind>();
+        services.AddScoped<IAccountKind, SavingsAccountKind>();
         services.AddScoped<Portfolio>();
         services.AddScoped<BudgetReader>();
         services.AddScoped<OperationSearcher>();
-        services.AddScoped<RepaymentContracts>();
+        services.AddScoped<ContractAccounts>();
         services.AddScoped<OperationCardReader>();
         services.AddScoped<BudgetWriter>();
         services.AddScoped<BrokerageReader>();

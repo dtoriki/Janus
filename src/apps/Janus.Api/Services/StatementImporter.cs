@@ -17,9 +17,9 @@ internal sealed class StatementImporter
     private readonly JanusBudgetContext _context;
     private readonly BudgetReader _reader;
     private readonly BudgetWriter _writer;
-    private readonly RepaymentContracts _contracts;
+    private readonly ContractAccounts _contracts;
 
-    public StatementImporter(JanusBudgetContext context, BudgetReader reader, BudgetWriter writer, RepaymentContracts contracts)
+    public StatementImporter(JanusBudgetContext context, BudgetReader reader, BudgetWriter writer, ContractAccounts contracts)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(reader);
@@ -38,6 +38,9 @@ internal sealed class StatementImporter
         AccountEntity[] accounts = await GetBankAccounts(userId).AsNoTracking().ToArrayAsync(cancellationToken).ConfigureAwait(false);
         ILookup<string, Guid> accountIds = accounts.ToLookup(account => account.BankAccountDigits!, account => account.Id);
 
+        // У счёта для инвестиций банк вместо двадцати цифр может назвать номер договора.
+        Dictionary<string, AccountEntity> contracts = await _contracts.LoadAsync(userId, cancellationToken).ConfigureAwait(false);
+
         StatementAccount[] statementAccounts = statement.Operations
             .GroupBy(operation => operation.AccountNumber)
             .Select(operations => new StatementAccount(
@@ -47,7 +50,8 @@ internal sealed class StatementImporter
                 operations.Where(operation => operation.Kind == OperationKind.Income).Sum(operation => operation.Amount),
                 operations.Where(operation => operation.Kind == OperationKind.Expense).Sum(operation => operation.Amount),
                 FindId(operations.Key),
-                statement.Accounts[operations.Key].Kind))
+                statement.Accounts[operations.Key].Kind,
+                statement.Accounts[operations.Key].Settings))
             .ToArray();
 
         // Списание со счёта выписки — пополнение для счёта, на который ушли деньги.
@@ -76,7 +80,7 @@ internal sealed class StatementImporter
 
         Guid? FindId(string number)
         {
-            return accountIds[GetDigits(number)].Select(id => (Guid?)id).FirstOrDefault();
+            return contracts.GetValueOrDefault(number)?.Id ?? accountIds[GetDigits(number)].Select(id => (Guid?)id).FirstOrDefault();
         }
     }
 
@@ -115,6 +119,18 @@ internal sealed class StatementImporter
             return settingsReason;
         }
 
+        string[] contracts = request.Accounts.SelectMany(account => account.ContractNumbers ?? []).ToArray();
+        if (!contracts.All(ContractNumber.IsValid))
+        {
+            return ApiTexts.CONTRACT_NUMBER_INVALID;
+        }
+
+        // Один договор не может принадлежать двум счетам этой же загрузки.
+        if (request.Accounts.SelectMany(account => (account.ContractNumbers ?? []).Distinct()).GroupBy(number => number).Any(group => group.Count() > 1))
+        {
+            return ApiTexts.CONTRACT_NUMBER_TAKEN;
+        }
+
         int count = await _context.Accounts
             .CountAsync(account => account.UserId == userId && ids.Contains(account.Id), cancellationToken)
             .ConfigureAwait(false);
@@ -129,6 +145,14 @@ internal sealed class StatementImporter
             if (await _writer.ValidateChangeAsync(userId, account.AccountId!.Value, account.Settings!, cancellationToken).ConfigureAwait(false) is { } reason)
             {
                 return reason;
+            }
+        }
+
+        foreach (ImportAccountRequest account in request.Accounts.Where(account => account.ContractNumbers is { Count: > 0 }))
+        {
+            if (await _contracts.IsTakenAsync(userId, account.AccountId, account.ContractNumbers!, cancellationToken).ConfigureAwait(false))
+            {
+                return ApiTexts.CONTRACT_NUMBER_TAKEN;
             }
         }
 
@@ -169,7 +193,8 @@ internal sealed class StatementImporter
         HashSet<Guid> brokerageIds = await FindBrokerageIdsAsync(knownAccounts.Keys, cancellationToken).ConfigureAwait(false);
         HashSet<Guid> creditIds = await FindCreditIdsAsync(knownAccounts.Keys, cancellationToken).ConfigureAwait(false);
         StatementRows rows = await StatementRows.LoadAsync(_context, userId, cancellationToken).ConfigureAwait(false);
-        Dictionary<string, AccountEntity> cards = await _contracts.LoadAsync(userId, cancellationToken).ConfigureAwait(false);
+        Dictionary<string, AccountEntity> contracts = await LoadContractsAsync(userId, request.Accounts, accounts, cancellationToken).ConfigureAwait(false);
+        HashSet<Guid> cardIds = await FindCreditIdsAsync(contracts.Values.Select(account => account.Id).ToHashSet(), cancellationToken).ConfigureAwait(false);
 
         // Пополнение счёта, операции которого загружены, видно среди них. Поэтому без номера оно относится только к счёту без операций.
         HashSet<string> loadedNumbers = statement.Operations.Select(operation => operation.AccountNumber).ToHashSet();
@@ -186,10 +211,11 @@ internal sealed class StatementImporter
             _context,
             stored,
             number => FindAccount(number, numbers, accounts, bankAccounts),
-            operation => rows.FindContract(operation.ImportKey) is { } contract ? cards.GetValueOrDefault(contract) : null,
+            operation => FindByContract(operation.ImportKey, true),
             operation => rows.FindContract(operation.ImportKey) is { } contract && contractAccounts.Value.TryGetValue(contract, out Guid id)
                 ? knownAccounts.GetValueOrDefault(id)
                 : null,
+            key => FindByContract(key, false),
             brokerages.Length == 1 ? brokerages[0] : null,
             brokerageIds);
 
@@ -227,6 +253,16 @@ internal sealed class StatementImporter
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
 
         return result;
+
+        // Кредитный счёт договора погашают, а с остальных по договору приходят деньги.
+        AccountEntity? FindByContract(string? key, bool isCard)
+        {
+            return rows.FindContract(key) is { } number
+                && contracts.TryGetValue(number, out AccountEntity? account)
+                && cardIds.Contains(account.Id) == isCard
+                    ? account
+                    : null;
+        }
     }
 
     private ImportResult ImportAccount(
@@ -402,6 +438,34 @@ internal sealed class StatementImporter
             IsPending = operation.IsPending,
             IsTrade = isTrade,
         };
+    }
+
+    // Возвращает договоры с учётом тех, что указаны в этой загрузке, и записывает их в контекст.
+    private async Task<Dictionary<string, AccountEntity>> LoadContractsAsync(
+        Guid userId,
+        IReadOnlyList<ImportAccountRequest> targets,
+        Dictionary<string, AccountEntity> accounts,
+        CancellationToken cancellationToken)
+    {
+        Dictionary<string, AccountEntity> contracts = await _contracts.LoadAsync(userId, cancellationToken).ConfigureAwait(false);
+        foreach (ImportAccountRequest target in targets.Where(target => target.ContractNumbers is not null))
+        {
+            AccountEntity account = accounts[target.Number];
+            string[] numbers = target.ContractNumbers!.Distinct().ToArray();
+            await _contracts.ReplaceAsync(userId, account.Id, numbers, cancellationToken).ConfigureAwait(false);
+
+            foreach (string number in contracts.Where(pair => pair.Value.Id == account.Id).Select(pair => pair.Key).Except(numbers).ToArray())
+            {
+                contracts.Remove(number);
+            }
+
+            foreach (string number in numbers)
+            {
+                contracts[number] = account;
+            }
+        }
+
+        return contracts;
     }
 
     private async Task<AccountEntity> GetAccountAsync(Guid userId, ImportAccountRequest target, CancellationToken cancellationToken)

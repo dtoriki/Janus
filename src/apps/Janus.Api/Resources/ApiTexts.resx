@@ -48,8 +48,23 @@
   <data name="CreditLimitInvalid" xml:space="preserve">
     <value>Введите кредитный лимит больше нуля, не больше 999 999 999,99 ₽.</value>
   </data>
+  <data name="SavingsRateInvalid" xml:space="preserve">
+    <value>Ставка — больше нуля и не больше 100 %, до двух знаков после запятой.</value>
+  </data>
+  <data name="SavingsBasisFixed" xml:space="preserve">
+    <value>Способ начисления процентов у накопительного счёта не меняется.</value>
+  </data>
+  <data name="SavingsLimitInvalid" xml:space="preserve">
+    <value>Укажите сумму больше нуля и обе ставки: до этой суммы и сверх неё.</value>
+  </data>
   <data name="GracePeriodInvalid" xml:space="preserve">
     <value>Беспроцентный период — от 1 до 730 дней.</value>
+  </data>
+  <data name="ContractNumberInvalid" xml:space="preserve">
+    <value>В номере договора от 5 до 40 букв и цифр, хотя бы одна цифра.</value>
+  </data>
+  <data name="ContractNumberTaken" xml:space="preserve">
+    <value>Этот договор уже указан у другого счёта.</value>
   </data>
   <data name="BankAccountDigitsInvalid" xml:space="preserve">
     <value>Выберите банк и укажите до четырёх последних цифр номера счёта.</value>

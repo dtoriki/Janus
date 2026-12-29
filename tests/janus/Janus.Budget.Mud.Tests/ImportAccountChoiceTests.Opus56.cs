@@ -9,6 +9,7 @@
  * 2. Условия кредита, долг и последний день без процентов уходят на сервер.
  * 3. Без лимита или остатка загрузить выписку нельзя.
  * 4. Счёт, от которого известен только номер, по умолчанию не создаётся, а узнанный брокерский создаётся.
+ * 5. Договор взят у выбранного счёта или из выписки, если банк назвал его вместо номера счёта.
  */
 
 using Janus.Budget.Contracts;
@@ -239,6 +240,69 @@ public partial class ImportAccountChoiceTests
 
         // Assert
         Assert.Equal(expected, choice.IsSkipped);
+    }
+
+    /*
+     * Этот тест проверяет, какой договор подставлен: у выбранного счёта — его собственный, у нового — номер из выписки,
+     * если это не двадцать цифр номера счёта и договор не указан у другого счёта.
+     */
+    [Theory(Timeout = TestTimeouts.UNIT)]
+    [InlineData("1234567", false, null, "1234567")]
+    [InlineData(NUMBER, false, null, "")]
+    [InlineData("1234567", false, "1234567", "")]
+    [InlineData("1234567", true, "7654321", "7654321")]
+    public void Contracts_AreSuggested(string number, bool isKnown, string? stored, string expected)
+    {
+        // Arrange
+        AccountDetails account = _card with { ContractNumbers = stored is null ? null : [stored] };
+        StatementAccount source = new(number, "Копилка", 1, 0m, 100m, isKnown ? account.Id : null);
+
+        // Act
+        ImportAccountChoice choice = new(source, [account]);
+
+        // Assert
+        Assert.Equal(expected, choice.Contracts);
+    }
+
+    /*
+     * Этот тест проверяет, что номера договоров уходят на сервер по одному.
+     */
+    [Fact(Timeout = TestTimeouts.UNIT)]
+    public void CreateRequest_ContainsContracts()
+    {
+        // Arrange
+        ImportAccountChoice choice = CreateChoice(null, null);
+        choice.Contracts = "№ 1234567, 7654321";
+
+        // Act
+        ImportAccountRequest request = choice.CreateRequest(_today);
+
+        // Assert
+        Assert.Equal(["1234567", "7654321"], request.ContractNumbers);
+    }
+
+    /*
+     * Этот тест проверяет, что с ошибкой в договоре загрузить счёт нельзя, а пропущенному счёту договор не нужен.
+     */
+    [Theory(Timeout = TestTimeouts.UNIT)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void IsInvalid_WhenContractIsWrong(bool isSkipped, bool expected)
+    {
+        // Arrange
+        ImportAccountChoice choice = CreateChoice(null, null);
+        if (isSkipped)
+        {
+            choice.SelectTarget(ImportAccountChoice.SkippedAccount);
+        }
+
+        choice.Amount = 100m;
+
+        // Act
+        choice.Contracts = "12";
+
+        // Assert
+        Assert.Equal(expected, choice.IsInvalid);
     }
 
     private static ImportAccountChoice CreateChoice(Guid? accountId, string? kind)

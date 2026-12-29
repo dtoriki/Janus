@@ -1,0 +1,31 @@
+@namespace Janus.Budget.Mud.Components
+@inherits BudgetComponentBase
+
+@if (Input.IsBasisFixed)
+{
+    <p class="budget-form__hint">@Localizer[BudgetLabels.GetFixedInterestBasis(Input.Basis!.Value)]</p>
+}
+else
+{
+    <div>
+        <p id="@_labelId" class="budget-form__hint budget-form__label">@Localizer[BudgetMudTexts.INTEREST_BASIS]</p>
+        <div class="budget-segments budget-segments--pair budget-segments--tall" role="group" aria-labelledby="@_labelId">
+            @foreach (InterestBasis basis in Enum.GetValues<InterestBasis>())
+            {
+                <button @key="basis" type="button" aria-pressed="@(basis == Input.Basis ? "true" : "false")" @onclick="@(() => Input.Basis = basis)">@Localizer[BudgetLabels.GetInterestBasis(basis)]</button>
+            }
+        </div>
+    </div>
+    @if (GetError(Input.IsBasisMissing, BudgetMudTexts.INTEREST_BASIS_ERROR) is { } basisError)
+    {
+        <p class="budget-form__error" role="alert">@basisError</p>
+    }
+}
+<MudTextField T="string" Class="budget-money" @bind-Value="Input.RateText" Immediate="true" Label="@Localizer[BudgetMudTexts.FIELD_RATE]" Placeholder="@Localizer[BudgetMudTexts.RATE_PLACEHOLDER]" Variant="Variant.Outlined" InputMode="@(InputMode.@decimal)" autocomplete="off" Error="@(RateError is not null)" ErrorText="@RateError" />
+@if (Input.HasRate)
+{
+    <div class="budget-form__pair">
+        <MoneyField @bind-Value="Input.Limit" EmptyAmount="0" Label="@Localizer[BudgetMudTexts.FIELD_RATE_LIMIT]" Placeholder="@Localizer[BudgetMudTexts.RATE_LIMIT_PLACEHOLDER]" ErrorText="@GetError(Input.IsLimitInvalid, BudgetMudTexts.RATE_LIMIT_ERROR)" />
+        <MudTextField T="string" Class="budget-money" @bind-Value="Input.BaseRateText" Immediate="true" Label="@Localizer[BudgetMudTexts.FIELD_BASE_RATE]" Placeholder="@Localizer[BudgetMudTexts.BASE_RATE_PLACEHOLDER]" Variant="Variant.Outlined" InputMode="@(InputMode.@decimal)" autocomplete="off" Error="@(BaseRateError is not null)" ErrorText="@BaseRateError" />
+    </div>
+}

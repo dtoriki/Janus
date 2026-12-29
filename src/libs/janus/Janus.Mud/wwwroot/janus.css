@@ -452,3 +452,190 @@ body {
         margin-top: 16px;
     }
 }
+
+/* Соседние карточки выступают из-за выбранной на --janus-carousel-peek. */
+.janus-carousel {
+    --janus-carousel-peek: 72px;
+    min-width: 0;
+}
+
+.janus-carousel__tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.janus-carousel .janus-carousel__tab {
+    min-height: 44px;
+    max-width: 100%;
+    padding: 8px 14px;
+    border: 1px solid var(--janus-line);
+    border-radius: 12px;
+    font: 500 15px/1.25 "Golos Text", system-ui, sans-serif;
+    text-align: left;
+    overflow-wrap: anywhere;
+    color: var(--janus-text-muted);
+    background: none;
+    cursor: pointer;
+}
+
+.janus-carousel .janus-carousel__tab[aria-selected="true"] {
+    border-color: var(--janus-action);
+    color: var(--janus-text);
+    background: var(--janus-card);
+}
+
+.janus-carousel .janus-carousel__tab:focus-visible {
+    outline: 2px solid var(--janus-text);
+    outline-offset: 2px;
+}
+
+.janus-carousel__mark {
+    display: inline-block;
+    width: 20px;
+    margin-left: 4px;
+    border-radius: 10px;
+    font-weight: 700;
+    line-height: 20px;
+    text-align: center;
+    color: var(--janus-error-text);
+    background: var(--janus-error-surface);
+}
+
+.janus-carousel__body,
+.janus-carousel__stage {
+    position: relative;
+}
+
+/* Стрелки стоят на выступающих краях соседних карточек и при прокрутке страницы остаются на виду. */
+.janus-carousel__arrows {
+    position: absolute;
+    inset: 0 calc(-1 * var(--janus-carousel-peek));
+    z-index: 3;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    pointer-events: none;
+}
+
+.janus-carousel .janus-carousel__arrow {
+    position: sticky;
+    top: 45vh;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    margin: 24px 12px;
+    padding: 0;
+    border: 1px solid var(--janus-line);
+    border-radius: 50%;
+    color: var(--janus-text);
+    background: linear-gradient(var(--janus-card), var(--janus-card)) var(--janus-background);
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+.janus-carousel .janus-carousel__arrow:hover {
+    border-color: var(--janus-action);
+}
+
+.janus-carousel .janus-carousel__arrow:focus-visible {
+    outline: 2px solid var(--janus-text);
+    outline-offset: 2px;
+}
+
+.janus-carousel .janus-carousel__arrow[aria-disabled="true"] {
+    border-color: var(--janus-line);
+    opacity: .35;
+    cursor: default;
+}
+
+.janus-carousel__counter {
+    display: none;
+    color: var(--janus-text-muted);
+}
+
+.janus-carousel__slide {
+    transition: transform .3s ease, opacity .3s ease;
+}
+
+.janus-carousel__slide--current {
+    position: relative;
+    z-index: 2;
+}
+
+/* Высоту задаёт выбранная карточка, остальные под неё подрезаются. */
+.janus-carousel__slide:not(.janus-carousel__slide--current) {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    opacity: .5;
+}
+
+.janus-carousel__slide:not(.janus-carousel__slide--current) > .janus-carousel__content,
+.janus-carousel__slide:not(.janus-carousel__slide--current) > .janus-carousel__content > * {
+    box-sizing: border-box;
+    height: 100%;
+    overflow: hidden;
+}
+
+/* Уменьшенная карточка отступает от края на 4% ширины. */
+.janus-carousel__slide--previous,
+.janus-carousel__slide--before {
+    transform: translateX(calc(-4% - var(--janus-carousel-peek))) scale(.92);
+}
+
+.janus-carousel__slide--next,
+.janus-carousel__slide--after {
+    transform: translateX(calc(4% + var(--janus-carousel-peek))) scale(.92);
+}
+
+.janus-carousel__slide:is(.janus-carousel__slide--before, .janus-carousel__slide--after) {
+    visibility: hidden;
+    opacity: 0;
+}
+
+.janus-carousel__cover {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+
+.janus-carousel__slide:not(.janus-carousel__slide--current):hover {
+    opacity: .75;
+}
+
+@media (max-width: 900px) {
+    .janus-carousel {
+        --janus-carousel-peek: 10px;
+    }
+
+    /* По бокам места нет, поэтому стрелки стоят под карточкой. */
+    .janus-carousel__arrows {
+        position: static;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+        margin-top: 12px;
+    }
+
+    .janus-carousel .janus-carousel__arrow {
+        position: static;
+        margin: 0;
+    }
+
+    .janus-carousel__counter {
+        display: inline;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .janus-carousel__slide {
+        transition: none;
+    }
+}

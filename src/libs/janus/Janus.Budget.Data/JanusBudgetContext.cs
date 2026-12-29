@@ -21,6 +21,11 @@ public sealed class JanusBudgetContext : EfContextBase
     public const int AMOUNT_PRECISION = 18;
 
     /// <summary>
+    /// Число значащих цифр в столбцах с процентными ставками.
+    /// </summary>
+    public const int RATE_PRECISION = 5;
+
+    /// <summary>
     /// Число значащих цифр в столбцах с ценами бумаг.
     /// </summary>
     public const int PRICE_PRECISION = 20;
@@ -49,6 +54,11 @@ public sealed class JanusBudgetContext : EfContextBase
     /// Возвращает признаки брокерских счетов.
     /// </summary>
     public DbSet<BrokerageAccountEntity> BrokerageAccounts => Set<BrokerageAccountEntity>();
+
+    /// <summary>
+    /// Возвращает данные накопительных счетов.
+    /// </summary>
+    public DbSet<SavingsAccountEntity> SavingsAccounts => Set<SavingsAccountEntity>();
 
     /// <summary>
     /// Возвращает справочник ценных бумаг.
@@ -113,6 +123,7 @@ public sealed class JanusBudgetContext : EfContextBase
         _ = modelBuilder.ApplyConfiguration(new AccountConfiguration());
         _ = modelBuilder.ApplyConfiguration(new CreditAccountConfiguration());
         _ = modelBuilder.ApplyConfiguration(new BrokerageAccountConfiguration());
+        _ = modelBuilder.ApplyConfiguration(new SavingsAccountConfiguration());
         _ = modelBuilder.ApplyConfiguration(new SecurityConfiguration());
         _ = modelBuilder.ApplyConfiguration(new SecurityPriceConfiguration());
         _ = modelBuilder.ApplyConfiguration(new TradeConfiguration());

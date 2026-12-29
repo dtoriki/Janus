@@ -25,6 +25,8 @@ internal sealed class ImportAccountChoice
 
     public string? Name { get; set; }
 
+    public string? Contracts { get; set; }
+
     public IReadOnlyList<AccountKindInput> Kinds => _kinds.All;
 
     // Введённая сумма при смене вида остаётся прежней: её вводили, глядя на поле, а не на знак остатка.
@@ -61,7 +63,9 @@ internal sealed class ImportAccountChoice
     // В выписке остатка нет. Без него новый счёт показывал бы только разницу пополнений и списаний.
     public bool IsAmountInvalid => !IsSkipped && Amount is null && (IsNew || _isAmountTouched);
 
-    public bool IsInvalid => IsNameMissing || IsAmountInvalid || (!IsSkipped && Kind.IsInvalid);
+    public bool IsContractsInvalid => !IsSkipped && !ContractNumbersText.IsValid(Contracts);
+
+    public bool IsInvalid => IsNameMissing || IsAmountInvalid || IsContractsInvalid || (!IsSkipped && Kind.IsInvalid);
 
     // На выбранный счёт эту выписку ещё не загружали, но на нём могут быть операции, введённые вручную.
     public bool IsFirstImport => !IsNew && !IsSkipped && TargetId != Source.AccountId;
@@ -96,8 +100,9 @@ internal sealed class ImportAccountChoice
         TargetId = id;
         _amount = null;
         _isAmountTouched = false;
-        _kinds = new AccountKindInputs(Account);
+        _kinds = new AccountKindInputs(Account, Source.Settings);
         Kind = Account is null ? FindSourceKind() ?? Kind : Kind;
+        Contracts = FindContracts();
     }
 
     public ImportAccountRequest CreateRequest(DateOnly today)
@@ -109,7 +114,16 @@ internal sealed class ImportAccountChoice
             Name = IsNew ? Name?.Trim() : null,
             Balance = Kind.ConvertAmount(Amount),
             Settings = CreateSettings(today),
+            ContractNumbers = CreateContracts(),
         };
+    }
+
+    // Прежние договоры не передаются: null оставляет их без изменений.
+    private string[]? CreateContracts()
+    {
+        string[] numbers = ContractNumbersText.Parse(Contracts);
+
+        return numbers.SequenceEqual(Account?.ContractNumbers ?? []) ? null : numbers;
     }
 
     // Обычный вид передаётся, только если до загрузки счёт был другого вида.
@@ -118,6 +132,21 @@ internal sealed class ImportAccountChoice
         return Kind.Kind is not null || new AccountKindInputs(Account).Selected.Kind is not null
             ? Kind.CreateRequest(Balance ?? 0, today) with { Name = Account?.Name ?? Name!.Trim() }
             : null;
+    }
+
+    // У счёта для инвестиций банк вместо двадцати цифр может назвать номер договора. Он подставляется, если не указан у другого счёта.
+    private string FindContracts()
+    {
+        if (Account?.ContractNumbers is { Count: > 0 } numbers)
+        {
+            return ContractNumbersText.Format(numbers);
+        }
+
+        bool isContract = Source.Number.Length != BudgetLimits.BANK_ACCOUNT_NUMBER_LENGTH
+            && ContractNumber.IsValid(Source.Number)
+            && !_accounts.Any(account => account.ContractNumbers?.Contains(Source.Number) == true);
+
+        return isContract ? Source.Number : string.Empty;
     }
 
     private AccountKindInput? FindSourceKind()
