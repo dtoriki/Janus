@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Janus.Api.Resources;
 using Janus.Api.Services;
 using Janus.Budget.Contracts;
+using Janus.ServiceDefaults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.Localization;
@@ -56,7 +57,7 @@ public sealed class OperationsController : BudgetController
         [FromQuery] bool oldestFirst = false,
         [FromQuery] Guid? accountId = null)
     {
-        return _reader.GetOperationsAsync(UserId, from, to, limit, oldestFirst, accountId, cancellationToken);
+        return _reader.GetOperationsAsync(UserId, from, to, limit, oldestFirst, accountId, cancellationToken).BufferAsync(cancellationToken);
     }
 
     /// <summary>
@@ -95,7 +96,7 @@ public sealed class OperationsController : BudgetController
         [FromQuery] Guid? exceptId = null,
         [FromQuery] Guid? accountId = null)
     {
-        return _reader.GetSameTitleCountsAsync(UserId, kind, title, exceptId, accountId, cancellationToken);
+        return _reader.GetSameTitleCountsAsync(UserId, kind, title, exceptId, accountId, cancellationToken).BufferAsync(cancellationToken);
     }
 
     /// <summary>

@@ -12,6 +12,8 @@ internal sealed class SingleReaderInterceptor : DbCommandInterceptor
 {
     private readonly ConcurrentDictionary<Guid, string> _openReaders = new();
 
+    public bool HasOpenReaders => !_openReaders.IsEmpty;
+
     public override InterceptionResult<DbDataReader> ReaderExecuting(
         DbCommand command,
         CommandEventData eventData,

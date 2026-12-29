@@ -1,6 +1,7 @@
 using Janus.Api.Resources;
 using Janus.Api.Services;
 using Janus.Budget.Contracts;
+using Janus.ServiceDefaults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.Localization;
@@ -41,7 +42,7 @@ public sealed class AccountsController : BudgetController
     [HttpGet]
     public IAsyncEnumerable<AccountDetails> GetAsync([FromQuery][BindRequired] DateOnly on, CancellationToken cancellationToken)
     {
-        return _reader.GetAccountsAsync(UserId, on, cancellationToken);
+        return _reader.GetAccountsAsync(UserId, on, cancellationToken).BufferAsync(cancellationToken);
     }
 
     /// <summary>

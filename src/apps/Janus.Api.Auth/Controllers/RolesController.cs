@@ -1,6 +1,6 @@
-using System.Runtime.CompilerServices;
 using Janus.Api.Auth.Authorization;
 using Janus.Identity.Data;
+using Janus.ServiceDefaults;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -36,15 +36,12 @@ public sealed class RolesController : ControllerBase
     /// <param name="cancellationToken">Токен отмены операции.</param>
     /// <returns>Имена ролей.</returns>
     [HttpGet]
-    public async IAsyncEnumerable<string> GetAsync([EnumeratorCancellation] CancellationToken cancellationToken)
+    public IAsyncEnumerable<string> GetAsync(CancellationToken cancellationToken)
     {
-        IAsyncEnumerable<string> names = _context.Roles
+        return _context.Roles
             .Select(role => role.Name!)
             .Order()
-            .AsAsyncEnumerable();
-        await foreach (string name in names.WithCancellation(cancellationToken).ConfigureAwait(false))
-        {
-            yield return name;
-        }
+            .AsAsyncEnumerable()
+            .BufferAsync(cancellationToken);
     }
 }

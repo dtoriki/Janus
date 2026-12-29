@@ -1,6 +1,7 @@
 using Janus.Api.Resources;
 using Janus.Api.Services;
 using Janus.Budget.Contracts;
+using Janus.ServiceDefaults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.Localization;
@@ -43,7 +44,7 @@ public sealed class BrokerageController : BudgetController
         [FromQuery][BindRequired] DateOnly on,
         CancellationToken cancellationToken)
     {
-        return _reader.GetHoldingsAsync(UserId, id, on, cancellationToken);
+        return _reader.GetHoldingsAsync(UserId, id, on, cancellationToken).BufferAsync(cancellationToken);
     }
 
     /// <summary>
@@ -55,7 +56,7 @@ public sealed class BrokerageController : BudgetController
     [HttpGet("trades")]
     public IAsyncEnumerable<TradeDetails> GetTradesAsync(Guid id, CancellationToken cancellationToken)
     {
-        return _reader.GetTradesAsync(UserId, id, cancellationToken);
+        return _reader.GetTradesAsync(UserId, id, cancellationToken).BufferAsync(cancellationToken);
     }
 
     /// <summary>
@@ -79,6 +80,6 @@ public sealed class BrokerageController : BudgetController
             return Refuse(ApiTexts.PERIOD_INVALID);
         }
 
-        return Ok(_reader.GetValuesAsync(UserId, id, from, to, cancellationToken));
+        return Ok(_reader.GetValuesAsync(UserId, id, from, to, cancellationToken).BufferAsync(cancellationToken));
     }
 }

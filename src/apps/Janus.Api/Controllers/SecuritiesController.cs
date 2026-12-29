@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Janus.Api.Resources;
 using Janus.Api.Services;
 using Janus.Budget.Contracts;
+using Janus.ServiceDefaults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.Localization;
@@ -44,7 +45,7 @@ public sealed class SecuritiesController : BudgetController
         CancellationToken cancellationToken,
         [FromQuery][Range(1, BudgetLimits.SECURITIES_PAGE_MAX_SIZE)] int limit = BudgetLimits.SECURITIES_PAGE_MAX_SIZE)
     {
-        return _reader.SearchSecuritiesAsync(text, limit, cancellationToken);
+        return _reader.SearchSecuritiesAsync(text, limit, cancellationToken).BufferAsync(cancellationToken);
     }
 
     /// <summary>
@@ -67,6 +68,6 @@ public sealed class SecuritiesController : BudgetController
             return Refuse(ApiTexts.PERIOD_INVALID);
         }
 
-        return Ok(_reader.GetCandlesAsync(id, from, to, cancellationToken));
+        return Ok(_reader.GetCandlesAsync(id, from, to, cancellationToken).BufferAsync(cancellationToken));
     }
 }
