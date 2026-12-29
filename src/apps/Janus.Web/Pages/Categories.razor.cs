@@ -47,7 +47,7 @@ public partial class Categories : BudgetPage
         {
             exception.Redirect();
         }
-        catch (Exception exception) when (exception is HttpRequestException or IOException or JsonException)
+        catch (Exception exception) when (exception is HttpRequestException or IOException or JsonException or OperationCanceledException)
         {
             _isFailed = true;
         }

@@ -44,7 +44,7 @@ public partial class NewAccount : LocalizedComponentBase<WebTexts>
         {
             exception.Redirect();
         }
-        catch (Exception exception) when (exception is HttpRequestException or IOException)
+        catch (Exception exception) when (exception is HttpRequestException or IOException or OperationCanceledException)
         {
             // Об ошибке связи скажет сохранение, а форма одинакова для первого и следующих счетов.
             _isFirst = false;
@@ -63,8 +63,9 @@ public partial class NewAccount : LocalizedComponentBase<WebTexts>
 
             return Localizer[WebTexts.SAVE_FAILED];
         }
-        catch (HttpRequestException)
+        catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
         {
+            // Сохранение никто не отменяет, поэтому отмена означает, что истекло время ожидания ответа.
             return Localizer[WebTexts.SAVE_FAILED];
         }
     }

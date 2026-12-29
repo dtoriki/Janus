@@ -76,7 +76,7 @@ public abstract class BudgetPage : LocalizedComponentBase<WebTexts>
     }
 
     /// <summary>
-    /// Выполняет изменение и заменяет ошибку связи текстом для пользователя.
+    /// Выполняет изменение и заменяет ошибку связи и истёкшее время ожидания текстом для пользователя.
     /// </summary>
     /// <param name="change">Изменение. Возвращает причину отказа либо <see langword="null"/> при успехе.</param>
     /// <returns>Причина отказа либо <see langword="null"/> при успехе.</returns>
@@ -94,8 +94,9 @@ public abstract class BudgetPage : LocalizedComponentBase<WebTexts>
 
             return Localizer[WebTexts.SAVE_FAILED];
         }
-        catch (HttpRequestException)
+        catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
         {
+            // Изменение никто не отменяет, поэтому отмена означает, что истекло время ожидания ответа.
             return Localizer[WebTexts.SAVE_FAILED];
         }
     }
