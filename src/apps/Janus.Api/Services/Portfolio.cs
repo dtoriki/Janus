@@ -9,7 +9,8 @@ namespace Janus.Api.Services;
 
 /*
  * Считает по сделкам, какие бумаги есть на счетах пользователя, и узнаёт их последние цены. Цена берётся из хранилища,
- * которое обновляется раз в минуту. Если оно недоступно или цены в нём нет, подходит последняя цена закрытия из базы.
+ * которое обновляется раз в минуту. Если оно недоступно, цены в нём нет или она старше последней цены закрытия,
+ * подходит цена закрытия из базы.
  */
 internal sealed class Portfolio
 {
@@ -121,7 +122,7 @@ internal sealed class Portfolio
     {
         IReadOnlyDictionary<string, Quote> quotes = await GetQuotesAsync(securities, cancellationToken).ConfigureAwait(false);
         Dictionary<Guid, SecurityPrice> prices = securities
-            .Where(security => quotes.ContainsKey(security.Code))
+            .Where(security => quotes.TryGetValue(security.Code, out Quote? quote) && !IsStale(quote, security))
             .ToDictionary(security => security.Id, security => CreatePrice(quotes[security.Code]));
 
         Guid[] missing = securities.Select(security => security.Id).Where(id => !prices.ContainsKey(id)).ToArray();
@@ -144,7 +145,7 @@ internal sealed class Portfolio
     // Возвращает торговый день, к которому относится цена.
     public static DateOnly GetTradingDay(SecurityPrice price)
     {
-        return DateOnly.FromDateTime(price.PricedAt.ToOffset(_exchangeOffset).DateTime);
+        return GetTradingDay(price.PricedAt);
     }
 
     private IQueryable<TradeEntity> GetTrades(Guid userId, DateOnly to, Guid? accountId)
@@ -260,6 +261,20 @@ internal sealed class Portfolio
         }
 
         return low - 1;
+    }
+
+    /*
+     * Хранилище не удаляет цену, которая перестала обновляться, поэтому цена закрытия бывает новее. Её день записан в самой бумаге,
+     * и запрос к базе для сравнения не нужен. За один и тот же день важнее последняя цена.
+     */
+    private static bool IsStale(Quote quote, SecurityEntity security)
+    {
+        return security.HistoryTill > GetTradingDay(quote.PricedAt);
+    }
+
+    private static DateOnly GetTradingDay(DateTimeOffset pricedAt)
+    {
+        return DateOnly.FromDateTime(pricedAt.ToOffset(_exchangeOffset).DateTime);
     }
 
     private static SecurityPrice CreatePrice(Quote quote)
