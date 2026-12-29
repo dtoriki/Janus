@@ -67,9 +67,11 @@ public partial class StatementImport : LocalizedComponentBase<WebTexts>
         (ImportResult? Result, string? Failure) response = await SendAsync(() => Client.ImportStatementAsync(request));
 
         // Новый счёт должен быть в списке, если пользователь загрузит ещё один файл.
+        // Действие вызывает форма, поэтому сама страница после него заново не выводится.
         if (response.Result is not null)
         {
             await LoadAsync();
+            StateHasChanged();
         }
 
         return response;
