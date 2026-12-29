@@ -395,6 +395,19 @@ body {
     outline-offset: -4px;
 }
 
+/* Подпись видна поверх страницы, но нажатия проходят сквозь неё. */
+.janus-version {
+    position: fixed;
+    right: 12px;
+    bottom: 8px;
+    z-index: 4;
+    font: 400 12px/1.25 "Golos Text", system-ui, sans-serif;
+    color: var(--janus-text-muted);
+    opacity: .6;
+    pointer-events: none;
+    user-select: none;
+}
+
 /* Blazor показывает блок при обрыве работы страницы, поверх содержимого и без прокрутки. */
 #blazor-error-ui {
     position: fixed;

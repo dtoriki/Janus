@@ -1,0 +1,56 @@
+<Project ToolsVersion="latest" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+
+  <!--
+    Версия приложения: мажор.минор.патч.ревизия.
+    Патч: число коммитов после того, в котором изменилось значение MajorMinorVersion. Пока изменение не закоммичено, патч равен 0.
+    Ревизия: первые четыре знака хеша коммита в виде десятичного числа, как у библиотек.
+    Если git недоступен, оба числа задаются снаружи: -p:VersionPatch=12 -p:VersionRevision=345
+  -->
+  <Target Name="SetVersionFromGit" BeforeTargets="GetAssemblyVersion;BeforeCompile;CoreCompile">
+
+    <PropertyGroup>
+      <_VersionFromGit Condition="'$(VersionPatch)' == '' or '$(VersionRevision)' == ''">true</_VersionFromGit>
+      <_VersionLine>MajorMinorVersion.[0-9]</_VersionLine>
+    </PropertyGroup>
+
+    <Exec Condition="'$(_VersionFromGit)' == 'true'" Command="git rev-parse --is-shallow-repository" WorkingDirectory="$(MSBuildThisFileDirectory)" ConsoleToMSBuild="true" StandardOutputImportance="low" StandardErrorImportance="low" IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_GitShallow" />
+      <Output TaskParameter="ExitCode" PropertyName="_GitExitCode" />
+    </Exec>
+    <Error Condition="'$(_VersionFromGit)' == 'true' and '$(_GitExitCode)' != '0'" Text="Версия приложения не вычислена: репозиторий git недоступен. Задайте VersionPatch и VersionRevision." />
+    <Error Condition="'$(_VersionFromGit)' == 'true' and '$(_GitShallow)' == 'true'" Text="Версия приложения не вычислена: история git неполная. Скачайте её целиком (fetch-depth: 0) или задайте VersionPatch и VersionRevision." />
+
+    <Exec Condition="'$(_VersionFromGit)' == 'true'" Command="git rev-parse HEAD" WorkingDirectory="$(MSBuildThisFileDirectory)" ConsoleToMSBuild="true" StandardOutputImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_GitCommit" />
+    </Exec>
+    <Exec Condition="'$(_VersionFromGit)' == 'true'" Command="git -c core.safecrlf=false diff HEAD --name-only -G&quot;$(_VersionLine)&quot; -- Directory.Build.props" WorkingDirectory="$(MSBuildThisFileDirectory)" ConsoleToMSBuild="true" StandardOutputImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_GitVersionEdited" />
+    </Exec>
+    <Exec Condition="'$(_VersionFromGit)' == 'true'" Command="git log -1 --format=%%H -G&quot;$(_VersionLine)&quot; -- Directory.Build.props" WorkingDirectory="$(MSBuildThisFileDirectory)" ConsoleToMSBuild="true" StandardOutputImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_GitVersionCommit" />
+    </Exec>
+
+    <PropertyGroup Condition="'$(_VersionFromGit)' == 'true'">
+      <_GitDepth>0</_GitDepth>
+    </PropertyGroup>
+    <Exec Condition="'$(_VersionFromGit)' == 'true' and '$(_GitVersionCommit)' != '' and '$(_GitVersionEdited)' == ''" Command="git rev-list --count $(_GitVersionCommit)..HEAD" WorkingDirectory="$(MSBuildThisFileDirectory)" ConsoleToMSBuild="true" StandardOutputImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_GitDepth" />
+    </Exec>
+
+    <PropertyGroup>
+      <VersionPatch Condition="'$(VersionPatch)' == ''">$(_GitDepth)</VersionPatch>
+      <!-- Компилятор принимает части версии не больше 65534 -->
+      <VersionRevision Condition="'$(VersionRevision)' == ''">$([System.Math]::Min(65534, $([System.Convert]::ToInt32($(_GitCommit.Substring(0, 4)), 16))))</VersionRevision>
+
+      <VersionPrefix>$(MajorMinorVersion).$(VersionPatch)</VersionPrefix>
+      <Version>$(VersionPrefix)</Version>
+      <Version Condition="'$(VersionSuffix)' != ''">$(VersionPrefix)-$(VersionSuffix)</Version>
+      <PackageVersion>$(Version)</PackageVersion>
+      <AssemblyVersion>$(VersionPrefix).$(VersionRevision)</AssemblyVersion>
+      <FileVersion>$(VersionPrefix).$(VersionRevision)</FileVersion>
+      <InformationalVersion>$(Version)</InformationalVersion>
+    </PropertyGroup>
+
+  </Target>
+
+</Project>
