@@ -62,12 +62,13 @@ public sealed class StatementsController : BudgetController
         {
             BankStatement statement = AlfaBankStatement.Parse(request.File);
 
-            if (await _importer.ValidateAsync(UserId, request, statement, cancellationToken).ConfigureAwait(false) is { } reason)
-            {
-                return Refuse(reason);
-            }
+            ImportOutcome outcome = await _importer.ImportAsync(UserId, request, statement, cancellationToken).ConfigureAwait(false);
 
-            return await _importer.ImportAsync(UserId, request, statement, cancellationToken).ConfigureAwait(false);
+            return outcome switch
+            {
+                ImportResult result => result,
+                ImportRefusal refusal => Refuse(refusal.TextKey),
+            };
         }
         catch (StatementFormatException exception)
         {
