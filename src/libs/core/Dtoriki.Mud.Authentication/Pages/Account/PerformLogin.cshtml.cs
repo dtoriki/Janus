@@ -50,12 +50,12 @@ public sealed class PerformLoginModel : PageModel
     /// Потребляет одноразовый токен, выдаёт аутентификационную куку и перенаправляет пользователя.
     /// </summary>
     /// <param name="token">Одноразовый токен входа.</param>
-    /// <param name="returnUrl">Локальный адрес возврата после успешного входа.</param>
-    /// <returns>Перенаправление на адрес возврата при успехе либо на страницу входа с кодом ошибки.</returns>
+    /// <param name="returnUrl">Локальный адрес возврата после успешного входа. Вместо адреса другого сайта используется корневой адрес.</param>
+    /// <returns>Перенаправление на адрес возврата при успехе либо на страницу входа с кодом ошибки и тем же адресом возврата.</returns>
     /// <exception cref="OperationCanceledException">Выбрасывается, если запрос прерван клиентом.</exception>
     public async Task<IActionResult> OnGetAsync(string? token, string? returnUrl = DEFAULT_RETURN_URL)
     {
-        string loginUrl = _options.Value.LoginUrl;
+        string safeReturnUrl = GetSafeReturnUrl(returnUrl);
 
         SignInTokenProcessResult result;
         try
@@ -70,25 +70,37 @@ public sealed class PerformLoginModel : PageModel
         {
             _logger.LogError(exception, "Непредвиденная ошибка при обработке одноразового токена входа.");
 
-            return LocalRedirect($"{loginUrl}?error=unknown");
+            return RedirectToLogin(SignInErrorCodes.UNKNOWN, safeReturnUrl);
         }
-
-        /*
-         * Защита от зацикливания: неудачная попытка могла оставить в returnUrl адрес этой же
-         * страницы. Без проверки пользователь после успешного входа снова попал бы сюда
-         * с уже потреблённым токеном и получил бы ошибку.
-         */
-        string safeReturnUrl = returnUrl is not null
-            && !returnUrl.StartsWith(Routes.PERFORM_LOGIN, StringComparison.OrdinalIgnoreCase)
-                ? returnUrl
-                : DEFAULT_RETURN_URL;
 
         return result.Status switch
         {
             SignInTokenProcessStatus.Success => LocalRedirect(safeReturnUrl),
-            SignInTokenProcessStatus.TokenExpired => LocalRedirect($"{loginUrl}?error=expired"),
-            SignInTokenProcessStatus.UserNotFound => LocalRedirect($"{loginUrl}?error=not_found"),
-            _ => LocalRedirect($"{loginUrl}?error=unknown"),
+            SignInTokenProcessStatus.TokenExpired => RedirectToLogin(SignInErrorCodes.EXPIRED, safeReturnUrl),
+            SignInTokenProcessStatus.UserNotFound => RedirectToLogin(SignInErrorCodes.NOT_FOUND, safeReturnUrl),
+            _ => RedirectToLogin(SignInErrorCodes.UNKNOWN, safeReturnUrl),
         };
+    }
+
+    /*
+     * Адрес другого сайта отбрасывается: иначе ссылка на эту страницу уводила бы пользователя с сервера.
+     * Адрес самой страницы отбрасывается от зацикливания: после входа пользователь снова попал бы сюда
+     * с уже потреблённым токеном и получил бы ошибку.
+     */
+    private string GetSafeReturnUrl(string? returnUrl)
+    {
+        return Url.IsLocalUrl(returnUrl)
+            && !returnUrl.StartsWith(Routes.PERFORM_LOGIN, StringComparison.OrdinalIgnoreCase)
+                ? returnUrl
+                : DEFAULT_RETURN_URL;
+    }
+
+    private LocalRedirectResult RedirectToLogin(string errorCode, string returnUrl)
+    {
+        string target = $"{_options.Value.LoginUrl}?error={errorCode}";
+
+        return LocalRedirect(returnUrl == DEFAULT_RETURN_URL
+            ? target
+            : $"{target}&returnUrl={Uri.EscapeDataString(returnUrl)}");
     }
 }

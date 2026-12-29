@@ -39,6 +39,9 @@
   <data name="SignInFailed" xml:space="preserve">
     <value>Не удалось выполнить вход. Повторите попытку позже.</value>
   </data>
+  <data name="SignInExpired" xml:space="preserve">
+    <value>Вход не завершился вовремя. Введите данные ещё раз.</value>
+  </data>
   <data name="PasswordLabel" xml:space="preserve">
     <value>Пароль</value>
   </data>

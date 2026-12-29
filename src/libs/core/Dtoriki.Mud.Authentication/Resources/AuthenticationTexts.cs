@@ -14,6 +14,7 @@ public sealed class AuthenticationTexts
     internal const string SIGN_IN_SUBMIT = "SignInSubmit";
     internal const string SIGN_IN_BUSY = "SignInBusy";
     internal const string SIGN_IN_FAILED = "SignInFailed";
+    internal const string SIGN_IN_EXPIRED = "SignInExpired";
     internal const string PASSWORD_LABEL = "PasswordLabel";
     internal const string PASSWORD_SHOW = "PasswordShow";
     internal const string PASSWORD_HIDE = "PasswordHide";

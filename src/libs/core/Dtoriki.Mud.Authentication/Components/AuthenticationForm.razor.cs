@@ -24,6 +24,9 @@ public partial class AuthenticationForm : LocalizedComponentBase<AuthenticationT
     // Хранится итог, а не текст ошибки: текст меняется вместе с языком страницы.
     private SignInOperationResult<Guid>? _failure;
 
+    // После новой попытки входа ошибка предыдущей, пришедшая в адресе страницы, больше не показывается.
+    private bool _isSubmitted;
+
     /// <summary>
     /// Возвращает или задаёт службу проверки учётных данных.
     /// </summary>
@@ -55,6 +58,13 @@ public partial class AuthenticationForm : LocalizedComponentBase<AuthenticationT
     public string? ForgotPasswordUrl { get; set; }
 
     /// <summary>
+    /// Возвращает или задаёт код ошибки, с которым страница <see cref="Routes.PERFORM_LOGIN"/> вернула
+    /// пользователя к форме. Сообщение показывается до следующей попытки входа, неизвестный код не показывается.
+    /// </summary>
+    [Parameter]
+    public string? ErrorCode { get; set; }
+
+    /// <summary>
     /// Возвращает или задаёт обратный вызов, выполняемый после неуспешной попытки входа.
     /// </summary>
     [Parameter]
@@ -73,6 +83,11 @@ public partial class AuthenticationForm : LocalizedComponentBase<AuthenticationT
         get
         {
             ApplyCulture();
+
+            if (!_isSubmitted)
+            {
+                return GetErrorCodeMessage();
+            }
 
             return _failure is null || !string.IsNullOrWhiteSpace(_failure.Reason)
                 ? _failure?.Reason
@@ -97,6 +112,7 @@ public partial class AuthenticationForm : LocalizedComponentBase<AuthenticationT
         }
 
         IsBusy = true;
+        _isSubmitted = true;
         _failure = null;
 
         try
@@ -125,5 +141,17 @@ public partial class AuthenticationForm : LocalizedComponentBase<AuthenticationT
         {
             IsBusy = false;
         }
+    }
+
+    private string? GetErrorCodeMessage()
+    {
+        string? key = ErrorCode switch
+        {
+            SignInErrorCodes.EXPIRED => AuthenticationTexts.SIGN_IN_EXPIRED,
+            SignInErrorCodes.NOT_FOUND or SignInErrorCodes.UNKNOWN => AuthenticationTexts.SIGN_IN_FAILED,
+            _ => null,
+        };
+
+        return key is null ? null : Localizer[key].Value;
     }
 }

@@ -9,7 +9,9 @@
 
 <AuthenticationFrame>
     <ChildContent>
-        <AuthenticationForm ReturnUrl="@ReturnUrl" ForgotPasswordUrl="@(WithReturnUrl("/forgot-password"))" />
+        <AuthenticationForm ReturnUrl="@ReturnUrl"
+                            ForgotPasswordUrl="@(WithReturnUrl("/forgot-password"))"
+                            ErrorCode="@ErrorCode" />
     </ChildContent>
     <Footer>
         @Localizer[AuthTexts.NO_ACCOUNT_QUESTION] <MudLink Href="@(WithReturnUrl("/register"))">@Localizer[AuthTexts.REGISTER_LINK]</MudLink>
@@ -22,6 +24,12 @@
     /// </summary>
     [SupplyParameterFromQuery(Name = "returnUrl")]
     private string? ReturnUrlQuery { get; set; }
+
+    /// <summary>
+    /// Возвращает или задаёт код ошибки предыдущей попытки входа.
+    /// </summary>
+    [SupplyParameterFromQuery(Name = "error")]
+    private string? ErrorCode { get; set; }
 
     private string ReturnUrl => string.IsNullOrWhiteSpace(ReturnUrlQuery) ? "/" : ReturnUrlQuery;
 
