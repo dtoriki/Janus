@@ -79,6 +79,7 @@
   <Folder Name="/tests/core/">
     <Project Path="tests/core/Dtoriki.Blazor.Localization.Tests/Dtoriki.Blazor.Localization.Tests.csproj" />
     <Project Path="tests/core/Dtoriki.Data.Core.Tests/Dtoriki.Data.Core.Tests.csproj" />
+    <Project Path="tests/core/Dtoriki.Data.Npgsql.Tests/Dtoriki.Data.Npgsql.Tests.csproj" />
     <Project Path="tests/core/Dtoriki.Identity.Data.Tests/Dtoriki.Identity.Data.Tests.csproj" />
     <Project Path="tests/core/Dtoriki.Identity.Services.Tests/Dtoriki.Identity.Services.Tests.csproj" />
     <Project Path="tests/core/Dtoriki.Mail.Tests/Dtoriki.Mail.Tests.csproj" />

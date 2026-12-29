@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Npgsql;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Infrastructure;
 
 namespace Dtoriki.Data.Npgsql.DependencyInjection;
@@ -153,6 +154,12 @@ public static class DependencyInjection
         /// <param name="configuration">Конфигурация, содержащая секцию с параметрами подключения.</param>
         /// <param name="configSection">Имя секции конфигурации. Если <see langword="null"/>, используется имя типа <typeparamref name="TConString"/>.</param>
         /// <returns>Привязанный экземпляр опций подключения.</returns>
+        /// <remarks>
+        /// Готовая строка подключения <c>ConnectionStrings:&lt;configSection&gt;</c> важнее секции. Из секции в неё
+        /// добавляются только <c>UsePooling</c>, <c>MinPoolSize</c>, <c>MaxPoolSize</c> и <c>Timeout</c>,
+        /// если они заданы в секции и не заданы в самой строке.
+        /// </remarks>
+        /// <exception cref="ArgumentException">Выбрасывается, если готовая строка подключения или добавляемый в неё параметр секции содержит недопустимое значение.</exception>
         /// <exception cref="ArgumentNullException">Выбрасывается, если <paramref name="configuration"/> равен <see langword="null"/>.</exception>
         /// <exception cref="InvalidOperationException">Выбрасывается, если ни значение <c>ConnectionStrings:&lt;configSection&gt;</c>, ни секция конфигурации <paramref name="configSection"/> не найдены.</exception>
         public TConString AddNpgsqlConnectionStringOptions<TConString>(IConfiguration configuration, string? configSection = null)
@@ -168,12 +175,14 @@ public static class DependencyInjection
              * ConnectionStrings__<section>, которую IConfiguration читает как GetConnectionString(section).
              * Если такое значение присутствует, используем его напрямую и пропускаем бинд секции:
              * это позволяет запускать приложение через AppHost без изменений в appsettings.
+             * Размеров пула в такой строке нет, поэтому они берутся из секции: пул Npgsql по умолчанию
+             * равен пределу соединений PostgreSQL, и одно приложение могло бы занять их все.
              */
             string? aspireConnectionString = configuration.GetConnectionString(section);
 
             if (aspireConnectionString is not null && connectionStringOptions is PostgresContextOptions pgOptions)
             {
-                pgOptions.RawConnectionString = aspireConnectionString;
+                pgOptions.RawConnectionString = AddPoolSettings(aspireConnectionString, configuration.GetSection(section));
             }
             else
             {
@@ -225,6 +234,32 @@ public static class DependencyInjection
                     migrationsHistorySchema));
 
             return services;
+        }
+    }
+
+    private static string AddPoolSettings(string connectionString, IConfigurationSection section)
+    {
+        if (!section.Exists())
+        {
+            return connectionString;
+        }
+
+        NpgsqlConnectionStringBuilder builder = new(connectionString);
+
+        AddMissing("Pooling", nameof(PostgresContextOptions.UsePooling));
+        AddMissing("Minimum Pool Size", nameof(PostgresContextOptions.MinPoolSize));
+        AddMissing("Maximum Pool Size", nameof(PostgresContextOptions.MaxPoolSize));
+        AddMissing("Timeout", nameof(PostgresContextOptions.Timeout));
+
+        return builder.ConnectionString;
+
+        // Разбор строки приводит синонимы к основным именам параметров, поэтому достаточно проверить их.
+        void AddMissing(string keyword, string setting)
+        {
+            if (section[setting] is { Length: > 0 } value && !builder.ShouldSerialize(keyword))
+            {
+                builder[keyword] = value;
+            }
         }
     }
 }
