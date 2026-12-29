@@ -70,6 +70,12 @@ internal sealed class StatementRows
         }
     }
 
+    // Возвращает строку по ключу или null.
+    public StatementRowEntity? Find(string? key)
+    {
+        return key is null ? null : _rows.GetValueOrDefault(key);
+    }
+
     public bool HasRows(Guid accountId)
     {
         return _rows.Values.Any(row => row.AccountId == accountId);
@@ -94,6 +100,11 @@ internal sealed class StatementRows
     // Возвращает номер договора строки или null.
     public string? FindContract(string? key)
     {
-        return key is null ? null : _rows.GetValueOrDefault(key)?.ContractNumber;
+        return Find(key)?.ContractNumber;
+    }
+
+    public static bool IsPending(StatementRowEntity? row)
+    {
+        return AlfaBankStatement.IsPending(row?.Status);
     }
 }

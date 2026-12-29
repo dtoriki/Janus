@@ -14,6 +14,9 @@ namespace Janus.Api.Services;
  */
 internal sealed class StatementImporter
 {
+    // Строка выписки в обработке в том виде, в каком её дал банк: операцию пользователь мог изменить.
+    private sealed record PendingRow(string Key, OperationEntity Operation, Guid AccountId, OperationKind Kind, DateOnly Date, decimal Amount, string? Mcc);
+
     private readonly JanusBudgetContext _context;
     private readonly BudgetReader _reader;
     private readonly BudgetWriter _writer;
@@ -343,7 +346,7 @@ internal sealed class StatementImporter
         {
             AccountEntity account = accounts[target.Number];
             StatementOperation[] operations = statement.Operations.Where(operation => operation.AccountNumber == target.Number).ToArray();
-            ImportResult part = ImportAccount(account, brokerageIds.Contains(account.Id), operations, known, records, categories, linker, rows);
+            ImportResult part = ImportAccount(account, target.Balance is not null, brokerageIds.Contains(account.Id), operations, known, records, categories, linker, rows);
             result = new ImportResult(
                 result.AddedCount + part.AddedCount,
                 result.KnownCount + part.KnownCount,
@@ -384,6 +387,7 @@ internal sealed class StatementImporter
 
     private ImportResult ImportAccount(
         AccountEntity account,
+        bool isBalanceGiven,
         bool isBrokerage,
         StatementOperation[] operations,
         Dictionary<string, OperationEntity> known,
@@ -403,12 +407,11 @@ internal sealed class StatementImporter
         DateOnly to = operations.Max(operation => operation.Date);
 
         // Непроведённые операции этого периода, которых в новой выписке в прежнем виде нет.
-        List<OperationEntity> pending = known.Values
-            .Where(operation => operation.IsPending
-                && operation.AccountId == account.Id
-                && operation.Date >= from
-                && operation.Date <= to
-                && !keys.Contains(operation.ImportKey!))
+        List<PendingRow> pending = known
+            .Where(pair => pair.Value.IsPending && !keys.Contains(pair.Key))
+            .Select(pair => FindPending(pair.Key, pair.Value, rows))
+            .OfType<PendingRow>()
+            .Where(row => row.AccountId == account.Id && row.Date >= from && row.Date <= to)
             .ToList();
         int knownCount = 0;
 
@@ -427,9 +430,10 @@ internal sealed class StatementImporter
             }
 
             bool isTrade = isBrokerage && AlfaBankStatement.IsTrade(operation.Title);
-            OperationEntity? entity = known.GetValueOrDefault(operation.Key) ?? TakePending(pending, operation);
+            PendingRow? posted = known.ContainsKey(operation.Key) ? null : TakePending(pending, operation);
+            OperationEntity? entity = posted?.Operation ?? known.GetValueOrDefault(operation.Key);
 
-            if (entity is null && linker.TryAdopt(account, operation))
+            if (entity is null && linker.TryAdopt(account, operation, isBalanceGiven))
             {
                 knownCount++;
                 continue;
@@ -445,22 +449,27 @@ internal sealed class StatementImporter
             knownCount++;
 
             // У проведённой операции ключ новый, и прежней её строки в выписке уже нет.
-            if (entity.IsPending && entity.Kind != OperationKind.Transfer && entity.ImportKey != operation.Key)
+            if (posted is not null)
             {
-                rows.Remove(entity.ImportKey);
+                rows.Remove(posted.Key);
+                ReplaceKey(entity, posted.Key, operation.Key);
             }
 
-            UpdateOperation(entity, operation, isTrade, categories);
+            UpdateOperation(entity, operation, isTrade, categories, rows);
         }
 
-        // Банк их отменил или провёл с другой суммой: тогда вместо них уже добавлены новые.
-        _context.Operations.RemoveRange(pending);
-        foreach (OperationEntity operation in pending)
+        /*
+         * Банк их отменил или провёл с другой суммой: тогда вместо них уже добавлены новые.
+         * Переводом операцию в обработке делает только пользователь, поэтому такие остаются.
+         */
+        PendingRow[] cancelled = pending.Where(row => row.Operation.Kind != OperationKind.Transfer).ToArray();
+        _context.Operations.RemoveRange(cancelled.Select(row => row.Operation));
+        foreach (PendingRow row in cancelled)
         {
-            rows.Remove(operation.ImportKey);
+            rows.Remove(row.Key);
         }
 
-        return new ImportResult(operations.Length - knownCount, knownCount, pending.Count);
+        return new ImportResult(operations.Length - knownCount, knownCount, cancelled.Length);
     }
 
     // Возвращает число присоединённых записей среди добавленных этой загрузкой.
@@ -482,21 +491,24 @@ internal sealed class StatementImporter
         return count;
     }
 
-    private static void UpdateOperation(OperationEntity entity, StatementOperation operation, bool isTrade, CategoryPicker categories)
+    private static void UpdateOperation(
+        OperationEntity entity,
+        StatementOperation operation,
+        bool isTrade,
+        CategoryPicker categories,
+        StatementRows rows)
     {
+        // Вторая сторона перевода может остаться в обработке, когда первая уже проведена.
+        string? otherKey = entity.ImportKey == operation.Key ? entity.TargetImportKey : entity.ImportKey;
+        entity.IsPending = operation.IsPending || StatementRows.IsPending(rows.Find(otherKey));
+
         // Перевод уже связан с обоими счетами, остальное в нём менять незачем.
         if (entity.Kind == OperationKind.Transfer)
         {
-            entity.IsPending = operation.IsPending;
-
             return;
         }
 
-        // Правку пользователя видно по времени изменения, поэтому проверка идёт до записи.
         bool isUntouched = TransferLinker.IsUntouched(entity);
-        entity.ImportKey = operation.Key;
-        entity.IsPending = operation.IsPending;
-
         if (entity.IsTrade || entity.Kind != operation.Kind || entity.CategoryId is not null || entity.ExternalAccountNumber is not null)
         {
             return;
@@ -517,12 +529,12 @@ internal sealed class StatementImporter
     }
 
     // При проведении банк меняет описание операции, а день, сумму и код точки обычно нет.
-    private static OperationEntity? TakePending(List<OperationEntity> pending, StatementOperation operation)
+    private static PendingRow? TakePending(List<PendingRow> pending, StatementOperation operation)
     {
-        OperationEntity? match = pending.Find(entity => entity.Date == operation.Date
-            && entity.Kind == operation.Kind
-            && entity.Amount == operation.Amount
-            && entity.Mcc == operation.Mcc);
+        PendingRow? match = pending.Find(row => row.Date == operation.Date
+            && row.Kind == operation.Kind
+            && row.Amount == operation.Amount
+            && row.Mcc == operation.Mcc);
 
         if (match is not null)
         {
@@ -530,6 +542,39 @@ internal sealed class StatementImporter
         }
 
         return match;
+    }
+
+    // Возвращает null, если в обработке другая сторона перевода. Без сохранённой строки её данные берутся из операции.
+    private static PendingRow? FindPending(string key, OperationEntity operation, StatementRows rows)
+    {
+        if (rows.Find(key) is { } row)
+        {
+            return StatementRows.IsPending(row) ? new PendingRow(key, operation, row.AccountId, row.Kind, row.Date, row.Amount, row.Mcc) : null;
+        }
+
+        bool isTarget = operation.TargetImportKey == key;
+        OperationKind side = isTarget ? OperationKind.Income : OperationKind.Expense;
+
+        return new PendingRow(
+            key,
+            operation,
+            isTarget ? operation.TargetAccountId!.Value : operation.AccountId,
+            operation.Kind == OperationKind.Transfer ? side : operation.Kind,
+            operation.Date,
+            operation.Amount,
+            operation.Mcc);
+    }
+
+    private static void ReplaceKey(OperationEntity operation, string oldKey, string newKey)
+    {
+        if (operation.ImportKey == oldKey)
+        {
+            operation.ImportKey = newKey;
+        }
+        else
+        {
+            operation.TargetImportKey = newKey;
+        }
     }
 
     private static OperationEntity CreateOperation(

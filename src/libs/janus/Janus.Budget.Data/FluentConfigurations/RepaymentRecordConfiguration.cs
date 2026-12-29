@@ -37,6 +37,11 @@ public sealed class RepaymentRecordConfiguration : IEntityTypeConfiguration<Repa
         builder.Property(record => record.Amount)
             .HasColumnName("amount")
             .HasPrecision(JanusBudgetContext.AMOUNT_PRECISION, BudgetLimits.AMOUNT_SCALE);
+        builder.Property(record => record.AccountId).HasColumnName("account_id");
+        builder.Property(record => record.OpeningChange)
+            .HasColumnName("opening_change")
+            .HasPrecision(JanusBudgetContext.AMOUNT_PRECISION, BudgetLimits.AMOUNT_SCALE);
+        builder.HasOne<AccountEntity>().WithMany().HasForeignKey(record => record.AccountId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<OperationEntity>().WithMany().HasForeignKey(record => record.OperationId).OnDelete(DeleteBehavior.Cascade);
     }
 }

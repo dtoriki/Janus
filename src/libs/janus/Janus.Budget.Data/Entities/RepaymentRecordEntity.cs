@@ -29,6 +29,16 @@ public sealed class RepaymentRecordEntity
     public decimal Amount { get; set; }
 
     /// <summary>
+    /// Возвращает или задаёт кредитный счёт, в выписке которого есть эта запись.
+    /// </summary>
+    public Guid AccountId { get; set; }
+
+    /// <summary>
+    /// Возвращает или задаёт поправку начального остатка этого счёта: она заменяет списание, которого среди операций нет.
+    /// </summary>
+    public decimal OpeningChange { get; set; }
+
+    /// <summary>
     /// Инициализирует новый экземпляр класса <see cref="RepaymentRecordEntity"/>.
     /// </summary>
     public RepaymentRecordEntity()

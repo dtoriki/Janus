@@ -38,6 +38,11 @@ public sealed class OperationConfiguration : EntityBaseImplConfiguration<Operati
             table.HasCheckConstraint(
                 "CK_operations_trade",
                 "not is_trade or (kind <> 'Transfer' and category_id is null and mcc is null and external_account_number is null)");
+
+            // Ключ второй строки есть только у перевода, а одна строка выписки не может быть обеими его сторонами.
+            table.HasCheckConstraint(
+                "CK_operations_target_import_key",
+                "(kind = 'Transfer' or (target_import_key is null and target_opening_change is null)) and (import_key is null or target_import_key is null or import_key <> target_import_key)");
         });
 
         builder.Property(operation => operation.Id).ValueGeneratedNever();
@@ -59,6 +64,13 @@ public sealed class OperationConfiguration : EntityBaseImplConfiguration<Operati
         builder.Property(operation => operation.TargetImportKey).HasColumnName("target_import_key").HasMaxLength(IMPORT_KEY_MAX_LENGTH);
         builder.Property(operation => operation.IsPending).HasColumnName("is_pending");
         builder.Property(operation => operation.IsTrade).HasColumnName("is_trade");
+        builder.Property(operation => operation.IsEdited).HasColumnName("is_edited");
+        builder.Property(operation => operation.OpeningChange)
+            .HasColumnName("opening_change")
+            .HasPrecision(JanusBudgetContext.AMOUNT_PRECISION, BudgetLimits.AMOUNT_SCALE);
+        builder.Property(operation => operation.TargetOpeningChange)
+            .HasColumnName("target_opening_change")
+            .HasPrecision(JanusBudgetContext.AMOUNT_PRECISION, BudgetLimits.AMOUNT_SCALE);
 
         // Счёт с операциями удалить нельзя: вместе с ним изменилась бы история.
         builder.HasOne<AccountEntity>().WithMany().HasForeignKey(operation => operation.AccountId).OnDelete(DeleteBehavior.Restrict);

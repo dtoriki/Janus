@@ -87,6 +87,22 @@ public sealed class OperationEntity : EntityBase<Guid>
     public bool IsTrade { get; set; }
 
     /// <summary>
+    /// Возвращает или задаёт признак того, что операцию ввёл или изменил пользователь.
+    /// </summary>
+    public bool IsEdited { get; set; }
+
+    /// <summary>
+    /// Возвращает или задаёт поправку начального остатка счёта <see cref="AccountId"/>: с ней операция за день не позже создания счёта
+    /// не меняет остаток, с которым его создали. Если операция меняет остаток на всю сумму, равна <see langword="null"/>.
+    /// </summary>
+    public decimal? OpeningChange { get; set; }
+
+    /// <summary>
+    /// Возвращает или задаёт такую же поправку начального остатка счёта <see cref="TargetAccountId"/>.
+    /// </summary>
+    public decimal? TargetOpeningChange { get; set; }
+
+    /// <summary>
     /// Инициализирует новый экземпляр класса <see cref="OperationEntity"/>.
     /// </summary>
     public OperationEntity() : base()

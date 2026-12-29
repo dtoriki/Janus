@@ -16,6 +16,7 @@ internal sealed class BudgetWriter
     private readonly JanusBudgetContext _context;
     private readonly IAccountKind[] _kinds;
     private readonly ContractAccounts _contracts;
+    private readonly OperationSides _sides;
 
     public BudgetWriter(JanusBudgetContext context, IEnumerable<IAccountKind> kinds, ContractAccounts contracts)
     {
@@ -26,6 +27,7 @@ internal sealed class BudgetWriter
         _context = context;
         _kinds = kinds.ToArray();
         _contracts = contracts;
+        _sides = new OperationSides(context);
     }
 
     public string? Validate(SaveAccountRequest request)
@@ -376,12 +378,7 @@ internal sealed class BudgetWriter
             operation = await ConvertToTransferAsync(operation, request, cancellationToken).ConfigureAwait(false);
         }
 
-        // Ключ выписки остаётся у того счёта, в выписке которого найдена операция.
-        else if (card is null && (request.TargetAccountId == operation.AccountId || request.AccountId == operation.TargetAccountId))
-        {
-            (operation.ImportKey, operation.TargetImportKey) = (operation.TargetImportKey, operation.ImportKey);
-        }
-
+        await _sides.ChangeAsync(operation, request, cancellationToken).ConfigureAwait(false);
         Apply(operation, request);
         operation.CategoryId = await GetCategoryIdAsync(userId, request, cancellationToken).ConfigureAwait(false);
         await ApplyCategoryToSameTitleAsync(operation, request, cancellationToken).ConfigureAwait(false);
@@ -406,6 +403,7 @@ internal sealed class BudgetWriter
                     || _context.RepaymentRecords.Any(record => record.OperationId == id && record.UserId == userId && record.ImportKey == row.ImportKey)))
             .ToArrayAsync(cancellationToken)
             .ConfigureAwait(false);
+        await _sides.UndoAsync(operation, cancellationToken).ConfigureAwait(false);
         _context.StatementRows.RemoveRange(rows);
         _context.Operations.Remove(operation);
         await _context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -470,6 +468,7 @@ internal sealed class BudgetWriter
         await foreach (OperationEntity other in others.WithCancellation(cancellationToken).ConfigureAwait(false))
         {
             other.CategoryId = operation.CategoryId;
+            other.IsEdited = true;
         }
     }
 
@@ -522,6 +521,10 @@ internal sealed class BudgetWriter
         AccountEntity other = await _context.Accounts.SingleAsync(account => account.Id == otherId, cancellationToken).ConfigureAwait(false);
         OperationEntity[] others = await FindSameTitleAsync(operation, request).ToArrayAsync(cancellationToken).ConfigureAwait(false);
         OperationEntity[] transfers = await TransferLinker.ConvertAsync(_context, [operation, .. others], other, cancellationToken).ConfigureAwait(false);
+        foreach (OperationEntity transfer in transfers)
+        {
+            transfer.IsEdited = true;
+        }
 
         return transfers[0];
     }
@@ -613,6 +616,7 @@ internal sealed class BudgetWriter
             && string.IsNullOrEmpty(request.ExternalAccountNumber)
             && string.IsNullOrWhiteSpace(request.Category)
             && string.IsNullOrWhiteSpace(request.Mcc);
+        operation.IsEdited = true;
         operation.Kind = request.Kind;
         operation.Date = request.Date;
         operation.Amount = request.Amount;

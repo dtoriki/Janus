@@ -151,34 +151,30 @@ internal sealed class RepaymentLinker
     public static void Convert(OperationEntity record, AccountEntity card, AccountEntity source)
     {
         // Раньше запись уменьшала остаток счёта, а теперь увеличивает.
-        if (IsCounted(record, card))
-        {
-            card.OpeningBalance -= 2 * record.Amount;
-        }
-
-        if (IsCounted(record, source))
-        {
-            source.OpeningBalance += record.Amount;
-        }
+        decimal cardChange = OperationSides.GetOpeningChange(card, record.Date, -2 * record.Amount);
+        decimal sourceChange = OperationSides.GetOpeningChange(source, record.Date, record.Amount);
+        card.OpeningBalance += cardChange;
+        source.OpeningBalance += sourceChange;
 
         (record.ImportKey, record.TargetImportKey) = (null, record.ImportKey);
+        (record.OpeningChange, record.TargetOpeningChange) = (sourceChange, cardChange + (record.OpeningChange ?? 0));
+        TransferLinker.SetTransfer(record, source.Id, card.Id);
     }
 
     private void Join(OperationEntity record, OperationEntity repayment, AccountEntity card)
     {
+        decimal change = OperationSides.GetOpeningChange(card, record.Date, -record.Amount);
+        card.OpeningBalance += change;
+
         _context.RepaymentRecords.Add(new RepaymentRecordEntity()
         {
             UserId = record.UserId,
             ImportKey = record.ImportKey!,
             OperationId = repayment.Id,
             Amount = record.Amount,
+            AccountId = card.Id,
+            OpeningChange = change + (record.OpeningChange ?? 0),
         });
-
-        if (IsCounted(record, card))
-        {
-            card.OpeningBalance -= record.Amount;
-        }
-
         _context.Operations.Remove(record);
     }
 
@@ -308,11 +304,6 @@ internal sealed class RepaymentLinker
             .OrderByDescending(repayment => repayment.Operation.Date)
             .ThenByDescending(repayment => repayment.IsTransfer)
             .FirstOrDefault();
-    }
-
-    private static bool IsCounted(OperationEntity record, AccountEntity account)
-    {
-        return record.Date <= DateOnly.FromDateTime(account.CreatedAtUtc);
     }
 
     // Rest — часть суммы, о которой записей банка ещё нет.

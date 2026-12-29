@@ -125,11 +125,10 @@ internal sealed class OperationCardReader
                 new StatementRecord(operation.TargetAccountId ?? operation.AccountId, OperationKind.Income, operation.Date, operation.Amount));
         }
 
-        // Запись о погашении относится к кредитному счёту, на который сделан перевод.
         IEnumerable<StatementRecord> repaymentRecords = repayments
             .Select(repayment => CreateRecord(
                 repayment.ImportKey,
-                new StatementRecord(operation.TargetAccountId ?? operation.AccountId, OperationKind.Expense, operation.Date, repayment.Amount)))
+                new StatementRecord(repayment.AccountId, OperationKind.Expense, operation.Date, repayment.Amount)))
             .OrderBy(record => record.Date);
         foreach (StatementRecord record in repaymentRecords)
         {
