@@ -39,6 +39,9 @@
   <data name="SignInFailed" xml:space="preserve">
     <value>Couldn't sign you in. Please try again later.</value>
   </data>
+  <data name="SignInExpired" xml:space="preserve">
+    <value>Your sign-in timed out. Please enter your details again.</value>
+  </data>
   <data name="PasswordLabel" xml:space="preserve">
     <value>Password</value>
   </data>

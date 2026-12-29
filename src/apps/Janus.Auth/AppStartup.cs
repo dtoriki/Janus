@@ -155,7 +155,7 @@ public sealed class AppStartup
 
             /*
              * Своей главной страницы у сервера нет. Сюда приводит вход без адреса возврата: со страницы,
-             * открытой напрямую, после смены пароля или по истёкшему одноразовому токену.
+             * открытой напрямую, или после смены пароля.
              */
             endpoints.MapGet("/", () => Results.Redirect(applicationUrl));
             endpoints.MapFallbackToPage("/_Host");
