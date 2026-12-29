@@ -11,9 +11,8 @@ public partial class NewAccountForm : BudgetComponentBase
 {
     private sealed record FirstAccountDrawing(bool IsCreated);
 
-    private static readonly string[] _nameKeys = [BudgetMudTexts.NAME_CARD, BudgetMudTexts.NAME_CASH, BudgetMudTexts.NAME_CREDIT_CARD, BudgetMudTexts.NAME_BROKERAGE];
-
-    private string? _name;
+    // null — пользователь не вводил название, и его подсказывает вид счёта.
+    private string? _enteredName;
     // Смысл суммы зависит от вида: остаток, долг или свободные деньги.
     private decimal? _amount;
     private AccountKindInputs _kinds = new();
@@ -23,9 +22,11 @@ public partial class NewAccountForm : BudgetComponentBase
     private bool _isBusy;
     private bool _isCreated;
 
+    private string Name => _enteredName ?? Localizer[_kinds.Selected.SuggestedName];
+
     private decimal Balance => _kinds.Selected.ConvertAmount(_amount) ?? 0;
 
-    private string? NameError => _isChecked && string.IsNullOrWhiteSpace(_name) ? Localizer[BudgetMudTexts.NAME_ERROR].Value : null;
+    private string? NameError => _isChecked && string.IsNullOrWhiteSpace(Name) ? Localizer[BudgetMudTexts.NAME_ERROR].Value : null;
 
     // Нетронутое поле означает ноль, а введённый с ошибкой текст — нет.
     private bool IsAmountInvalid => _isAmountTouched && _amount is null;
@@ -75,7 +76,7 @@ public partial class NewAccountForm : BudgetComponentBase
     {
         _isChecked = true;
 
-        if (_isBusy || string.IsNullOrWhiteSpace(_name) || IsAmountInvalid || _kinds.Selected.IsInvalid)
+        if (_isBusy || string.IsNullOrWhiteSpace(Name) || IsAmountInvalid || _kinds.Selected.IsInvalid)
         {
             return;
         }
@@ -84,7 +85,7 @@ public partial class NewAccountForm : BudgetComponentBase
 
         try
         {
-            _failure = await OnSave(_kinds.Selected.CreateRequest(Balance, Today) with { Name = _name.Trim(), OpeningBalance = Balance });
+            _failure = await OnSave(_kinds.Selected.CreateRequest(Balance, Today) with { Name = Name.Trim(), OpeningBalance = Balance });
         }
         finally
         {
@@ -94,21 +95,20 @@ public partial class NewAccountForm : BudgetComponentBase
         _isCreated = _failure is null;
     }
 
-    // Название подсказывает и вид счёта. Введённая сумма остаётся прежней: её вводили, глядя на поле, а не на знак остатка.
-    private void SelectName(string key)
+    // Введённая сумма остаётся прежней: её вводили, глядя на поле, а не на знак остатка.
+    private void SelectKind(AccountKindInput kind)
     {
-        _name = Localizer[key];
-        _kinds.Selected = key switch
+        _kinds.Selected = kind;
+
+        if (string.IsNullOrWhiteSpace(_enteredName))
         {
-            BudgetMudTexts.NAME_CREDIT_CARD => _kinds.Credit,
-            BudgetMudTexts.NAME_BROKERAGE => _kinds.Brokerage,
-            _ => _kinds.All[0],
-        };
+            _enteredName = null;
+        }
     }
 
     private void Restart()
     {
-        _name = null;
+        _enteredName = null;
         _amount = null;
         _kinds = new AccountKindInputs();
         _isAmountTouched = false;

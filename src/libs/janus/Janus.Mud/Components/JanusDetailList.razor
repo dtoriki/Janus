@@ -1,0 +1,36 @@
+@namespace Janus.Mud.Components
+@typeparam TItem where TItem : notnull
+@inherits LocalizedComponentBase<JanusMudTexts>
+
+<div class="@($"janus-detail-list{(HasRows ? null : " janus-detail-list--single")}")" style="@($"--janus-detail-list-count: {Items.Count}")">
+    <div class="janus-detail-list__grid">
+        <div class="janus-detail-list__items" role="@(HasRows ? "group" : null)" aria-label="@(HasRows ? Label : null)">
+            @for (int i = 0; i < Items.Count; i++)
+            {
+                int index = i;
+                TItem item = Items[index];
+                bool isInvalid = IsInvalid?.Invoke(item) == true;
+                <div @key="item" class="@GetItemClass(index, isInvalid)">
+                    @if (HasRows)
+                    {
+                        <button @ref="_rows[index]" type="button" id="@GetRowId(index)" class="janus-detail-list__row" aria-expanded="@(index == Current ? "true" : "false")" aria-controls="@GetPanelId(index)" @onclick="@(() => SelectAsync(index))">
+                            @RowContent(item)
+                            @if (isInvalid)
+                            {
+                                <span class="janus-detail-list__mark" role="img" aria-label="@Localizer[JanusMudTexts.DETAIL_LIST_INVALID]">!</span>
+                            }
+                        </button>
+                    }
+                    <div @ref="_panels[index]" id="@GetPanelId(index)" class="janus-detail-list__panel" role="@(HasRows ? "region" : null)" aria-labelledby="@(HasRows ? GetRowId(index) : null)" tabindex="-1" hidden="@(index != Current)">
+                        <h2 class="janus-detail-list__title">@TitleContent(item)</h2>
+                        @ChildContent(item)
+                    </div>
+                </div>
+            }
+        </div>
+        @if (FooterContent is not null)
+        {
+            <div class="janus-detail-list__footer">@FooterContent</div>
+        }
+    </div>
+</div>

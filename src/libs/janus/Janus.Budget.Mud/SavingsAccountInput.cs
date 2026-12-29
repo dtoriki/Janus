@@ -83,6 +83,10 @@ public sealed class SavingsAccountInput : AccountKindInput
 
     internal override string NameLabel => BudgetMudTexts.KIND_SAVINGS;
 
+    internal override string SuggestedName => BudgetMudTexts.NAME_SAVINGS;
+
+    internal override string DataNeeded => IsBasisMissing ? BudgetMudTexts.IMPORT_STATUS_BASIS : base.DataNeeded;
+
     /// <summary>
     /// Инициализирует новый экземпляр класса <see cref="SavingsAccountInput"/> без условий.
     /// </summary>

@@ -510,14 +510,8 @@
   <data name="NextAccountText" xml:space="preserve">
     <value>Name the account and enter what it holds now.</value>
   </data>
-  <data name="FrequentNames" xml:space="preserve">
-    <value>Common names</value>
-  </data>
   <data name="NameCard" xml:space="preserve">
     <value>Card</value>
-  </data>
-  <data name="NameCash" xml:space="preserve">
-    <value>Cash</value>
   </data>
   <data name="AmountPlaceholder" xml:space="preserve">
     <value>Enter amount</value>
@@ -1106,5 +1100,44 @@
   </data>
   <data name="ImportAccounts" xml:space="preserve">
     <value>Statement accounts</value>
+  </data>
+  <data name="NameSavings" xml:space="preserve">
+    <value>Savings account</value>
+  </data>
+  <data name="ImportCount" xml:space="preserve">
+    <value>Transactions: {0}</value>
+  </data>
+  <data name="ImportCounterpartyCount" xml:space="preserve">
+    <value>Transfers: {0}</value>
+  </data>
+  <data name="ImportStatusFilled" xml:space="preserve">
+    <value>Filled in</value>
+  </data>
+  <data name="ImportStatusSkipped" xml:space="preserve">
+    <value>Won't be imported</value>
+  </data>
+  <data name="ImportStatusNumber" xml:space="preserve">
+    <value>Only the number will be kept</value>
+  </data>
+  <data name="ImportStatusName" xml:space="preserve">
+    <value>Name needed</value>
+  </data>
+  <data name="ImportStatusBalance" xml:space="preserve">
+    <value>Balance needed</value>
+  </data>
+  <data name="ImportStatusDebt" xml:space="preserve">
+    <value>Debt needed</value>
+  </data>
+  <data name="ImportStatusFreeMoney" xml:space="preserve">
+    <value>Amount needed</value>
+  </data>
+  <data name="ImportStatusLimit" xml:space="preserve">
+    <value>Credit limit needed</value>
+  </data>
+  <data name="ImportStatusBasis" xml:space="preserve">
+    <value>Interest basis needed</value>
+  </data>
+  <data name="ImportStatusCheck" xml:space="preserve">
+    <value>Check the fields</value>
   </data>
 </root>

@@ -1,8 +1,10 @@
 using System.Globalization;
 using Janus.Budget.Contracts;
 using Janus.Budget.Mud.Resources;
+using Janus.Mud.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
+using MudBlazor;
 
 namespace Janus.Budget.Mud.Components;
 
@@ -21,6 +23,7 @@ public partial class StatementImportForm : BudgetComponentBase
     private bool _isChecked;
     private bool _isBusy;
     private int _selectedIndex;
+    private JanusDetailList<ImportAccountChoice>? _list;
 
     // Новое поле вместо прежнего: иначе повторный выбор того же файла браузер не заметит.
     private int _inputKey;
@@ -119,14 +122,13 @@ public partial class StatementImportForm : BudgetComponentBase
             return;
         }
 
-        // Ошибки соседних карточек не видны, поэтому открывается первая карточка с ошибкой.
-        if (!_choices[_selectedIndex].IsInvalid && _choices.Any(choice => choice.IsInvalid))
+        int invalidIndex = Array.FindIndex(_choices, choice => choice.IsInvalid);
+        if (invalidIndex >= 0)
         {
-            _selectedIndex = Array.FindIndex(_choices, choice => choice.IsInvalid);
-        }
+            // Поля закрытых счетов не видны, поэтому открывается первый счёт с ошибкой.
+            _selectedIndex = invalidIndex;
+            _list?.FocusSelected();
 
-        if (_choices.Any(choice => choice.IsInvalid))
-        {
             return;
         }
 
@@ -174,6 +176,19 @@ public partial class StatementImportForm : BudgetComponentBase
         return choice.IsCounterparty ? Localizer[BudgetMudTexts.IMPORT_COUNTERPARTY] : Mask.Show(choice.Source, nameof(choice.Source.Name));
     }
 
+    private string GetSourceNumber(ImportAccountChoice choice)
+    {
+        return BudgetLabels.GetNumber(Mask.Show(choice.Source, nameof(choice.Source.Number))!);
+    }
+
+    // У пропущенного счёта вида нет: он не создаётся.
+    private string GetSummary(ImportAccountChoice choice)
+    {
+        string count = Localizer[choice.IsCounterparty ? BudgetMudTexts.IMPORT_COUNTERPARTY_COUNT : BudgetMudTexts.IMPORT_COUNT, FormatCount(choice.Source.Count)];
+
+        return choice.IsSkipped ? count : $"{Localizer[choice.Kind.NameLabel]} · {count}";
+    }
+
     private string GetTargetName(Guid id, bool isCounterparty)
     {
         if (id == ImportAccountChoice.NewAccount)
@@ -195,6 +210,26 @@ public partial class StatementImportForm : BudgetComponentBase
     private string? GetError(bool isInvalid, string key)
     {
         return _isChecked && isInvalid ? Localizer[key].Value : null;
+    }
+
+    private static string GetStatusName(ImportAccountChoice choice)
+    {
+        return choice switch
+        {
+            { IsFilled: true } => "filled",
+            { IsSkipped: true } => "skipped",
+            _ => "needed",
+        };
+    }
+
+    private static string GetStatusIcon(ImportAccountChoice choice)
+    {
+        return choice switch
+        {
+            { IsFilled: true } => Icons.Material.Outlined.CheckCircle,
+            { IsSkipped: true } => Icons.Material.Outlined.RemoveCircleOutline,
+            _ => Icons.Material.Outlined.ErrorOutline,
+        };
     }
 
     private static string FormatCount(int count)

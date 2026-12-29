@@ -23,9 +23,7 @@ public sealed class JanusMudTexts
     internal const string MASK_HIDDEN = "MaskHidden";
     internal const string MASK_HIDE = "MaskHide";
     internal const string MASK_SHOW = "MaskShow";
-    internal const string CAROUSEL_INVALID = "CarouselInvalid";
-    internal const string CAROUSEL_PREVIOUS = "CarouselPrevious";
-    internal const string CAROUSEL_NEXT = "CarouselNext";
+    internal const string DETAIL_LIST_INVALID = "DetailListInvalid";
 
     /// <summary>
     /// Инициализирует новый экземпляр класса <see cref="JanusMudTexts"/>.

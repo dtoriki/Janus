@@ -4,14 +4,14 @@
 <section class="budget-start">
     <BudgetCanvas Drawing="startFirstAccount" Data="@(new FirstAccountDrawing(_isCreated))" />
     <div class="budget-start__total" aria-live="polite">
-        <p>@(string.IsNullOrWhiteSpace(_name) ? Localizer[BudgetMudTexts.NOTHING_YET] : _name)</p>
+        <p>@(string.IsNullOrWhiteSpace(Name) ? Localizer[BudgetMudTexts.NOTHING_YET] : Name)</p>
         <strong><JanusMaskedText Text="@MoneyText.Format(Balance)" /></strong>
     </div>
 
     @if (_isCreated)
     {
         <div class="budget-start__form">
-            <h1>@Localizer[BudgetMudTexts.ACCOUNT_CREATED, _name!]</h1>
+            <h1>@Localizer[BudgetMudTexts.ACCOUNT_CREATED, Name]</h1>
             <p>@Localizer[BudgetMudTexts.ACCOUNT_CREATED_TEXT]</p>
             <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="OnComplete">@Localizer[BudgetMudTexts.GO_HOME]</MudButton>
             <button type="button" class="budget-link" @onclick="Restart">@Localizer[BudgetMudTexts.ANOTHER_ACCOUNT]</button>
@@ -22,15 +22,8 @@
         <form class="budget-start__form budget-form" novalidate @onsubmit="SaveAsync">
             <h1>@Localizer[IsFirst ? BudgetMudTexts.FIRST_ACCOUNT_TITLE : BudgetMudTexts.NEW_ACCOUNT]</h1>
             <p>@Localizer[IsFirst ? BudgetMudTexts.FIRST_ACCOUNT_TEXT : BudgetMudTexts.NEXT_ACCOUNT_TEXT]</p>
-            <div class="budget-chips" role="group" aria-label="@Localizer[BudgetMudTexts.FREQUENT_NAMES]">
-                @foreach (string key in _nameKeys)
-                {
-                    string name = Localizer[key];
-                    <button @key="key" type="button" aria-pressed="@(_name == name ? "true" : "false")" @onclick="@(() => SelectName(key))">@name</button>
-                }
-            </div>
-            <MudTextField @bind-Value="_name" Immediate="true" Label="@Localizer[BudgetMudTexts.FIELD_NAME]" Placeholder="@Localizer[BudgetMudTexts.NAME_PLACEHOLDER]" Variant="Variant.Outlined" MaxLength="BudgetLimits.ACCOUNT_NAME_MAX_LENGTH" autocomplete="off" Error="@(NameError is not null)" ErrorText="@NameError" />
-            <AccountKindSwitch Kinds="_kinds.All" @bind-Value="_kinds.Selected" />
+            <AccountKindSwitch Kinds="_kinds.All" Value="_kinds.Selected" ValueChanged="SelectKind" />
+            <MudTextField Value="@Name" ValueChanged="@((string? name) => _enteredName = name)" Immediate="true" Label="@Localizer[BudgetMudTexts.FIELD_NAME]" Placeholder="@Localizer[BudgetMudTexts.NAME_PLACEHOLDER]" Variant="Variant.Outlined" MaxLength="BudgetLimits.ACCOUNT_NAME_MAX_LENGTH" autocomplete="off" Error="@(NameError is not null)" ErrorText="@NameError" />
             <MoneyField @bind-Value="_amount" @bind-Value:after="@(() => _isAmountTouched = true)" Label="@Localizer[_kinds.Selected.AmountLabel]" EmptyAmount="0" ErrorText="@AmountError" />
             @if (_kinds.Selected.AmountHint is not null)
             {

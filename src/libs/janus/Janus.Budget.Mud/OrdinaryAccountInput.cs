@@ -10,6 +10,8 @@ public sealed class OrdinaryAccountInput : AccountKindInput
 {
     internal override string NameLabel => BudgetMudTexts.KIND_ORDINARY;
 
+    internal override string SuggestedName => BudgetMudTexts.NAME_CARD;
+
     /// <summary>
     /// Инициализирует новый экземпляр класса <see cref="OrdinaryAccountInput"/>.
     /// </summary>

@@ -1,8 +1,6 @@
 /* Компоненты главной страницы. Цвета приходят переменными --janus-* и --mud-palette-* из Janus.Mud. */
 
 .budget-page {
-    /* Соседние карточки карусели выступают в стороны и не должны расширять страницу. */
-    overflow-x: clip;
     position: relative;
     box-sizing: border-box;
     min-height: 100vh;
@@ -1418,32 +1416,52 @@
     font-weight: 400;
 }
 
-.budget-import__account {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    min-width: 0;
-    margin: 0;
-    padding: 20px;
-    border: 1px solid var(--janus-line);
-    border-radius: 16px;
-    /* Цвет карточки полупрозрачный, а под ней стоят соседние. */
-    background: linear-gradient(var(--janus-card), var(--janus-card)) var(--janus-background);
+.budget-import--list {
+    max-width: 1028px;
 }
 
-.budget-import__account h2 {
-    font-size: 18px;
-    font-weight: 600;
-}
-
-.budget-import__account h2 span,
 .budget-import__digits {
     font-weight: 400;
     color: var(--janus-text-muted);
 }
 
-.budget-import__digits {
-    margin-left: 4px;
+.budget-import__row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.budget-import__name {
+    font-weight: 600;
+}
+
+.budget-import__about,
+.budget-import__status {
+    font-size: 14px;
+}
+
+.budget-import__about {
+    color: var(--janus-text-muted);
+}
+
+.budget-import__status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 500;
+}
+
+.budget-import__status--filled {
+    color: var(--janus-ins);
+}
+
+.budget-import__status--needed {
+    color: var(--janus-error-text);
+}
+
+.budget-import__status--skipped {
+    color: var(--janus-text-muted);
 }
 
 .budget-file {
@@ -1544,27 +1562,6 @@
 
 .budget-start__form .budget-link {
     align-self: flex-start;
-}
-
-.budget-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
-.budget-chips button {
-    height: 44px;
-    padding: 0 16px;
-    border: 1px solid var(--mud-palette-lines-inputs);
-    border-radius: 22px;
-    font-size: 16px;
-    background: none;
-}
-
-.budget-page .budget-chips button[aria-pressed="true"] {
-    border-color: var(--janus-text);
-    color: var(--janus-background);
-    background: var(--janus-text);
 }
 
 @media (max-width: 900px) {

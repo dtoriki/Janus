@@ -10,9 +10,12 @@
  * 3. Без лимита или остатка загрузить выписку нельзя.
  * 4. Счёт, от которого известен только номер, по умолчанию не создаётся, а узнанный брокерский создаётся.
  * 5. Договор взят у выбранного счёта или из выписки, если банк назвал его вместо номера счёта.
+ * 6. Состояние карточки: чего в ней не хватает, заполнена она или пропущена.
+ * 7. Название из выписки не зависит от вида счёта.
  */
 
 using Janus.Budget.Contracts;
+using Janus.Budget.Mud.Resources;
 
 namespace Janus.Budget.Mud.Tests;
 
@@ -303,6 +306,102 @@ public partial class ImportAccountChoiceTests
 
         // Assert
         Assert.Equal(expected, choice.IsInvalid);
+    }
+
+    /*
+     * Этот тест проверяет, что карточка без суммы просит её словами своего вида, а с суммой называет следующее, чего не хватает.
+     */
+    [Theory(Timeout = TestTimeouts.UNIT)]
+    [InlineData(null, null, BudgetMudTexts.IMPORT_STATUS_BALANCE)]
+    [InlineData(AccountKinds.SAVINGS, null, BudgetMudTexts.IMPORT_STATUS_BALANCE)]
+    [InlineData(AccountKinds.CREDIT, null, BudgetMudTexts.IMPORT_STATUS_DEBT)]
+    [InlineData(AccountKinds.BROKERAGE, null, BudgetMudTexts.IMPORT_STATUS_FREE_MONEY)]
+    [InlineData(null, 100, BudgetMudTexts.IMPORT_STATUS_FILLED)]
+    [InlineData(AccountKinds.SAVINGS, 100, BudgetMudTexts.IMPORT_STATUS_BASIS)]
+    [InlineData(AccountKinds.CREDIT, 100, BudgetMudTexts.IMPORT_STATUS_LIMIT)]
+    [InlineData(AccountKinds.BROKERAGE, 100, BudgetMudTexts.IMPORT_STATUS_FILLED)]
+    public void Status_NamesMissingData(string? kind, int? amount, string expected)
+    {
+        // Arrange
+        ImportAccountChoice choice = CreateChoice(null, kind);
+
+        // Act
+        choice.Amount = amount;
+
+        // Assert
+        Assert.Equal(expected, choice.Status);
+    }
+
+    /*
+     * Этот тест проверяет, что пропущенный счёт не требует суммы и не считается заполненным.
+     */
+    [Theory(Timeout = TestTimeouts.UNIT)]
+    [InlineData(false, BudgetMudTexts.IMPORT_STATUS_SKIPPED)]
+    [InlineData(true, BudgetMudTexts.IMPORT_STATUS_NUMBER)]
+    public void Status_TellsWhatHappens_WhenSkipped(bool isCounterparty, string expected)
+    {
+        // Arrange
+        ImportAccountChoice choice = new(new StatementAccount(NUMBER, "Счёт", 1, 0m, 100m, null), [], isCounterparty);
+
+        // Act
+        choice.SelectTarget(ImportAccountChoice.SkippedAccount);
+
+        // Assert
+        Assert.Equal((expected, false), (choice.Status, choice.IsFilled));
+    }
+
+    /*
+     * Этот тест проверяет состояние карточки без названия, с ошибкой в договоре и в условиях кредита.
+     */
+    [Theory(Timeout = TestTimeouts.UNIT)]
+    [InlineData(" ", null, 30, BudgetMudTexts.IMPORT_STATUS_NAME)]
+    [InlineData("Счёт", "12", 30, BudgetMudTexts.IMPORT_STATUS_CHECK)]
+    [InlineData("Счёт", null, 0, BudgetMudTexts.IMPORT_STATUS_CHECK)]
+    [InlineData("Счёт", null, 30, BudgetMudTexts.IMPORT_STATUS_FILLED)]
+    public void Status_ReportsWrongFields(string name, string? contracts, int graceDays, string expected)
+    {
+        // Arrange
+        ImportAccountChoice choice = CreateChoice(null, AccountKinds.CREDIT);
+        choice.Amount = 100m;
+        choice.Name = name;
+        choice.Contracts = contracts;
+        CreditAccountInput input = (CreditAccountInput)choice.Kind;
+        input.Limit = 1000m;
+
+        // Act
+        input.GraceDays = graceDays;
+
+        // Assert
+        Assert.Equal(expected, choice.Status);
+    }
+
+    /*
+     * Этот тест проверяет, что существующий счёт заполнен и без суммы: его остаток известен.
+     */
+    [Fact(Timeout = TestTimeouts.UNIT)]
+    public void IsFilled_WhenAccountExists()
+    {
+        // Act
+        ImportAccountChoice choice = CreateChoice(_card.Id, null);
+
+        // Assert
+        Assert.True(choice.IsFilled);
+    }
+
+    /*
+     * Этот тест проверяет, что при смене вида название из выписки остаётся.
+     */
+    [Fact(Timeout = TestTimeouts.UNIT)]
+    public void Kind_KeepsName()
+    {
+        // Arrange
+        ImportAccountChoice choice = CreateChoice(null, null);
+
+        // Act
+        choice.Kind = choice.Kinds.Single(kind => kind.Kind == AccountKinds.CREDIT);
+
+        // Assert
+        Assert.Equal("Счёт", choice.Name);
     }
 
     private static ImportAccountChoice CreateChoice(Guid? accountId, string? kind)

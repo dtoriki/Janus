@@ -41,6 +41,8 @@ public sealed class CreditAccountInput : AccountKindInput
 
     internal override string NameLabel => BudgetMudTexts.KIND_CREDIT;
 
+    internal override string SuggestedName => BudgetMudTexts.NAME_CREDIT_CARD;
+
     internal override string AmountLabel => BudgetMudTexts.FIELD_CREDIT_DEBT;
 
     internal override string AmountHint => BudgetMudTexts.CREDIT_DEBT_HINT;
@@ -50,6 +52,10 @@ public sealed class CreditAccountInput : AccountKindInput
     internal override string ExistingImportHint => BudgetMudTexts.IMPORT_DEBT_EXISTING;
 
     internal override string NewImportError => BudgetMudTexts.BALANCE_ERROR;
+
+    internal override string AmountNeeded => BudgetMudTexts.IMPORT_STATUS_DEBT;
+
+    internal override string DataNeeded => IsLimitInvalid ? BudgetMudTexts.IMPORT_STATUS_LIMIT : base.DataNeeded;
 
     /// <summary>
     /// Инициализирует новый экземпляр класса <see cref="CreditAccountInput"/> без условий.

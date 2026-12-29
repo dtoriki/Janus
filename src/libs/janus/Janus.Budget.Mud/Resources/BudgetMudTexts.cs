@@ -117,6 +117,7 @@ public sealed class BudgetMudTexts
     internal const string REPAYMENT_OVER = "RepaymentOver";
     internal const string NAME_CREDIT_CARD = "NameCreditCard";
     internal const string NAME_BROKERAGE = "NameBrokerage";
+    internal const string NAME_SAVINGS = "NameSavings";
     internal const string ACCOUNT_KIND = "AccountKind";
     internal const string KIND_ORDINARY = "KindOrdinary";
     internal const string KIND_CREDIT = "KindCredit";
@@ -331,9 +332,7 @@ public sealed class BudgetMudTexts
     internal const string FIRST_ACCOUNT_TITLE = "FirstAccountTitle";
     internal const string FIRST_ACCOUNT_TEXT = "FirstAccountText";
     internal const string NEXT_ACCOUNT_TEXT = "NextAccountText";
-    internal const string FREQUENT_NAMES = "FrequentNames";
     internal const string NAME_CARD = "NameCard";
-    internal const string NAME_CASH = "NameCash";
     internal const string AMOUNT_PLACEHOLDER = "AmountPlaceholder";
     internal const string AMOUNT_PLACEHOLDER_EMPTY = "AmountPlaceholderEmpty";
     internal const string GRACE_DAYS_PLACEHOLDER = "GraceDaysPlaceholder";
@@ -370,6 +369,18 @@ public sealed class BudgetMudTexts
     internal const string IMPORT_KNOWN = "ImportKnown";
     internal const string IMPORT_REMOVED = "ImportRemoved";
     internal const string IMPORT_ANOTHER = "ImportAnother";
+    internal const string IMPORT_COUNT = "ImportCount";
+    internal const string IMPORT_COUNTERPARTY_COUNT = "ImportCounterpartyCount";
+    internal const string IMPORT_STATUS_FILLED = "ImportStatusFilled";
+    internal const string IMPORT_STATUS_SKIPPED = "ImportStatusSkipped";
+    internal const string IMPORT_STATUS_NUMBER = "ImportStatusNumber";
+    internal const string IMPORT_STATUS_NAME = "ImportStatusName";
+    internal const string IMPORT_STATUS_BALANCE = "ImportStatusBalance";
+    internal const string IMPORT_STATUS_DEBT = "ImportStatusDebt";
+    internal const string IMPORT_STATUS_FREE_MONEY = "ImportStatusFreeMoney";
+    internal const string IMPORT_STATUS_LIMIT = "ImportStatusLimit";
+    internal const string IMPORT_STATUS_BASIS = "ImportStatusBasis";
+    internal const string IMPORT_STATUS_CHECK = "ImportStatusCheck";
 
     /// <summary>
     /// Инициализирует новый экземпляр класса <see cref="BudgetMudTexts"/>.

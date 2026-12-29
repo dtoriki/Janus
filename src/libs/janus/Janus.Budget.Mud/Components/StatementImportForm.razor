@@ -1,7 +1,7 @@
 @namespace Janus.Budget.Mud.Components
 @inherits BudgetComponentBase
 
-<section class="budget-import">
+<section class="@($"budget-import{(_result is null && _choices.Length > 1 ? " budget-import--list" : null)}")">
     <h1><BankIcon Size="44" IsDecorative="true" />@Localizer[BudgetMudTexts.IMPORT_TITLE]</h1>
     @if (_result is not null)
     {
@@ -25,6 +25,15 @@
     }
     else
     {
+        // Стоит под формой счёта, а пока файл не прочитан — под его выбором.
+        RenderFragment ending =
+            @<text>
+                @if (_failure is not null)
+                {
+                    <p class="budget-form__error" role="alert">@_failure</p>
+                }
+                <button type="button" class="budget-link" @onclick="OnComplete">@Localizer[BudgetMudTexts.CANCEL]</button>
+            </text>;
         <p>@Localizer[BudgetMudTexts.IMPORT_TEXT]</p>
         <label class="budget-file" aria-disabled="@(_isBusy ? "true" : "false")">
             <InputFile @key="_inputKey" accept=".xlsx" disabled="@_isBusy" OnChange="ReadAsync" />
@@ -43,63 +52,71 @@
                 {
                     <p class="budget-form__hint">@Localizer[BudgetMudTexts.IMPORT_FOREIGN, FormatCount(_preview.ForeignCount)]</p>
                 }
-                <JanusCarousel Items="_choices" @bind-SelectedIndex="_selectedIndex" IsInvalid="IsInvalid" Label="@Localizer[BudgetMudTexts.IMPORT_ACCOUNTS]">
-                    <TabContent Context="choice"><JanusMaskedText Text="@GetSourceName(choice)" /> <span class="budget-import__digits"><JanusMaskedText Text="@BudgetLabels.GetNumber(Mask.Show(choice.Source, nameof(choice.Source.Number))!)" /></span></TabContent>
+                <JanusDetailList @ref="_list" Items="_choices" @bind-SelectedIndex="_selectedIndex" IsInvalid="IsInvalid" Label="@Localizer[BudgetMudTexts.IMPORT_ACCOUNTS]">
+                    <RowContent Context="choice">
+                        <span class="budget-import__row">
+                            <span class="budget-import__name"><JanusMaskedText Text="@GetSourceName(choice)" /> <span class="budget-import__digits"><JanusMaskedText Text="@GetSourceNumber(choice)" /></span></span>
+                            <span class="budget-import__about">@GetSummary(choice)</span>
+                            <span class="@($"budget-import__status budget-import__status--{GetStatusName(choice)}")"><MudIcon Icon="@GetStatusIcon(choice)" Size="Size.Small" />@Localizer[choice.Status]</span>
+                        </span>
+                    </RowContent>
+                    <TitleContent Context="choice"><JanusMaskedText Text="@GetSourceName(choice)" /> <span class="budget-import__digits"><JanusMaskedText Text="@GetSourceNumber(choice)" /></span></TitleContent>
                     <ChildContent Context="choice">
-                        <div class="budget-import__account">
-                            <h2><JanusMaskedText Text="@GetSourceName(choice)" /> <span><JanusMaskedText Text="@BudgetLabels.GetNumber(Mask.Show(choice.Source, nameof(choice.Source.Number))!)" /></span></h2>
-                            <p class="budget-form__hint"><JanusMaskedText Text="@Localizer[choice.IsCounterparty ? BudgetMudTexts.IMPORT_COUNTERPARTY_TOTALS : BudgetMudTexts.IMPORT_TOTALS, FormatCount(choice.Source.Count), MoneyText.Format(choice.Source.Income), MoneyText.Format(choice.Source.Expenses)]" /></p>
-                            <MudSelect T="Guid" Value="choice.TargetId" ValueChanged="choice.SelectTarget" Label="@Localizer[choice.IsCounterparty ? BudgetMudTexts.IMPORT_COUNTERPARTY_TARGET : BudgetMudTexts.IMPORT_TARGET]" Variant="Variant.Outlined" ToStringFunc="@(id => GetTargetName(id, choice.IsCounterparty))">
-                                <MudSelectItem T="Guid" Value="ImportAccountChoice.NewAccount">@GetTargetName(ImportAccountChoice.NewAccount, choice.IsCounterparty)</MudSelectItem>
-                                @foreach (AccountDetails account in Accounts)
-                                {
-                                    <MudSelectItem @key="account.Id" T="Guid" Value="account.Id"><JanusMaskedText Text="@Mask.Show(account, nameof(account.Name))" /></MudSelectItem>
-                                }
-                                @if (choice.IsCounterparty || _preview.Accounts.Count > 1)
-                                {
-                                    <MudSelectItem T="Guid" Value="ImportAccountChoice.SkippedAccount">@GetTargetName(ImportAccountChoice.SkippedAccount, choice.IsCounterparty)</MudSelectItem>
-                                }
-                            </MudSelect>
+                        <p class="budget-form__hint"><JanusMaskedText Text="@Localizer[choice.IsCounterparty ? BudgetMudTexts.IMPORT_COUNTERPARTY_TOTALS : BudgetMudTexts.IMPORT_TOTALS, FormatCount(choice.Source.Count), MoneyText.Format(choice.Source.Income), MoneyText.Format(choice.Source.Expenses)]" /></p>
+                        <MudSelect T="Guid" Value="choice.TargetId" ValueChanged="choice.SelectTarget" Label="@Localizer[choice.IsCounterparty ? BudgetMudTexts.IMPORT_COUNTERPARTY_TARGET : BudgetMudTexts.IMPORT_TARGET]" Variant="Variant.Outlined" ToStringFunc="@(id => GetTargetName(id, choice.IsCounterparty))">
+                            <MudSelectItem T="Guid" Value="ImportAccountChoice.NewAccount">@GetTargetName(ImportAccountChoice.NewAccount, choice.IsCounterparty)</MudSelectItem>
+                            @foreach (AccountDetails account in Accounts)
+                            {
+                                <MudSelectItem @key="account.Id" T="Guid" Value="account.Id"><JanusMaskedText Text="@Mask.Show(account, nameof(account.Name))" /></MudSelectItem>
+                            }
+                            @if (choice.IsCounterparty || _preview.Accounts.Count > 1)
+                            {
+                                <MudSelectItem T="Guid" Value="ImportAccountChoice.SkippedAccount">@GetTargetName(ImportAccountChoice.SkippedAccount, choice.IsCounterparty)</MudSelectItem>
+                            }
+                        </MudSelect>
+                        @if (!choice.IsSkipped)
+                        {
+                            <AccountKindSwitch Kinds="choice.Kinds" @bind-Value="choice.Kind" />
+                            @if (choice.SuggestedKind is not null)
+                            {
+                                <p class="budget-form__hint">@Localizer[BudgetMudTexts.IMPORT_KIND_SUGGESTED, Localizer[choice.SuggestedKind.NameLabel]]</p>
+                            }
                             @if (choice.IsNew)
                             {
-                                <MudTextField @bind-Value="choice.Name" Label="@Localizer[BudgetMudTexts.FIELD_NAME]" Variant="Variant.Outlined" MaxLength="BudgetLimits.ACCOUNT_NAME_MAX_LENGTH" autocomplete="off" Error="@(GetError(choice.IsNameMissing, BudgetMudTexts.NAME_ERROR) is not null)" ErrorText="@GetError(choice.IsNameMissing, BudgetMudTexts.NAME_ERROR)" />
+                                <MudTextField @bind-Value="choice.Name" Immediate="true" Label="@Localizer[BudgetMudTexts.FIELD_NAME]" Variant="Variant.Outlined" MaxLength="BudgetLimits.ACCOUNT_NAME_MAX_LENGTH" autocomplete="off" Error="@(GetError(choice.IsNameMissing, BudgetMudTexts.NAME_ERROR) is not null)" ErrorText="@GetError(choice.IsNameMissing, BudgetMudTexts.NAME_ERROR)" />
                             }
-                            @if (!choice.IsSkipped)
+                            <MoneyField @key="choice.TargetId" @bind-Value="choice.Amount" Label="@Localizer[choice.Kind.AmountLabel]" ErrorText="@GetError(choice.IsAmountInvalid, choice.AmountError)" />
+                            <p class="budget-form__hint">@Localizer[choice.AmountHint]</p>
+                            @if (choice.IsCredit)
                             {
-                                <AccountKindSwitch Kinds="choice.Kinds" @bind-Value="choice.Kind" />
-                                @if (choice.SuggestedKind is not null)
-                                {
-                                    <p class="budget-form__hint">@Localizer[BudgetMudTexts.IMPORT_KIND_SUGGESTED, Localizer[choice.SuggestedKind.NameLabel]]</p>
-                                }
-                                <MoneyField @key="choice.TargetId" @bind-Value="choice.Amount" Label="@Localizer[choice.Kind.AmountLabel]" ErrorText="@GetError(choice.IsAmountInvalid, choice.AmountError)" />
-                                <p class="budget-form__hint">@Localizer[choice.AmountHint]</p>
-                                @if (choice.IsCredit)
-                                {
-                                    <CreditFields @key="choice.Kind" Input="(CreditAccountInput)choice.Kind" InputChanged="StateHasChanged" Balance="choice.Balance" Today="Today" DebtSince="@((choice.Account as CreditAccountDetails)?.DebtSince)" IsDebtOlderThanOperations="@(choice.Account is CreditAccountDetails { Balance: < 0, DebtSince: null })" IsChecked="_isChecked" />
-                                }
-                                @if (choice.Kind is SavingsAccountInput savings)
-                                {
-                                    <SavingsFields @key="choice.Kind" Input="savings" IsChecked="_isChecked" />
-                                }
-                                <JanusMaskedField @bind-Value="choice.Contracts" Label="@Localizer[BudgetMudTexts.FIELD_CONTRACTS]" Placeholder="@Localizer[BudgetMudTexts.FIELD_TITLE_HINT]" ErrorText="@GetError(choice.IsContractsInvalid, BudgetMudTexts.CONTRACTS_ERROR)" />
-                                <p class="budget-form__hint">@Localizer[BudgetMudTexts.CONTRACTS_HINT]</p>
+                                <CreditFields @key="choice.Kind" Input="(CreditAccountInput)choice.Kind" InputChanged="StateHasChanged" Balance="choice.Balance" Today="Today" DebtSince="@((choice.Account as CreditAccountDetails)?.DebtSince)" IsDebtOlderThanOperations="@(choice.Account is CreditAccountDetails { Balance: < 0, DebtSince: null })" IsChecked="_isChecked" />
                             }
-                            @if (choice.IsFirstImport && !choice.IsCounterparty)
+                            @if (choice.Kind is SavingsAccountInput savings)
                             {
-                                <p class="budget-form__hint">@Localizer[BudgetMudTexts.IMPORT_MANUAL_HINT]</p>
+                                <SavingsFields @key="choice.Kind" Input="savings" InputChanged="StateHasChanged" IsChecked="_isChecked" />
                             }
-                        </div>
+                            <JanusMaskedField @bind-Value="choice.Contracts" Label="@Localizer[BudgetMudTexts.FIELD_CONTRACTS]" Placeholder="@Localizer[BudgetMudTexts.FIELD_TITLE_HINT]" ErrorText="@GetError(choice.IsContractsInvalid, BudgetMudTexts.CONTRACTS_ERROR)" />
+                            <p class="budget-form__hint">@Localizer[BudgetMudTexts.CONTRACTS_HINT]</p>
+                        }
+                        @if (choice.IsFirstImport && !choice.IsCounterparty)
+                        {
+                            <p class="budget-form__hint">@Localizer[BudgetMudTexts.IMPORT_MANUAL_HINT]</p>
+                        }
                     </ChildContent>
-                </JanusCarousel>
-                <MudSwitch T="bool" @bind-Value="_useBankCategories" Color="Color.Primary">@Localizer[BudgetMudTexts.IMPORT_CATEGORIES]</MudSwitch>
-                <p class="budget-form__hint">@Localizer[BudgetMudTexts.IMPORT_CATEGORIES_HINT]</p>
-                <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Disabled="@(_isBusy || _choices.All(choice => choice.IsSkipped))">@Localizer[BudgetMudTexts.IMPORT_START]</MudButton>
+                    <FooterContent>
+                        <div class="budget-form">
+                            <MudSwitch T="bool" @bind-Value="_useBankCategories" Color="Color.Primary">@Localizer[BudgetMudTexts.IMPORT_CATEGORIES]</MudSwitch>
+                            <p class="budget-form__hint">@Localizer[BudgetMudTexts.IMPORT_CATEGORIES_HINT]</p>
+                            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Disabled="@(_isBusy || _choices.All(choice => choice.IsSkipped))">@Localizer[BudgetMudTexts.IMPORT_START]</MudButton>
+                            @ending
+                        </div>
+                    </FooterContent>
+                </JanusDetailList>
             </form>
         }
-        @if (_failure is not null)
+        else
         {
-            <p class="budget-form__error" role="alert">@_failure</p>
+            @ending
         }
-        <button type="button" class="budget-link" @onclick="OnComplete">@Localizer[BudgetMudTexts.CANCEL]</button>
     }
 </section>

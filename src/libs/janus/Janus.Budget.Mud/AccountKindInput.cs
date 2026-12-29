@@ -19,6 +19,9 @@ public abstract class AccountKindInput
     // Название вида.
     internal abstract string NameLabel { get; }
 
+    // Название, которое подсказано новому счёту.
+    internal abstract string SuggestedName { get; }
+
     // Подпись поля суммы.
     internal virtual string AmountLabel => BudgetMudTexts.FIELD_CURRENT_BALANCE;
 
@@ -33,6 +36,12 @@ public abstract class AccountKindInput
 
     // Просьба ввести сумму нового счёта.
     internal virtual string NewImportError => BudgetMudTexts.IMPORT_BALANCE_ERROR;
+
+    // Коротко о том, что сумма не введена.
+    internal virtual string AmountNeeded => BudgetMudTexts.IMPORT_STATUS_BALANCE;
+
+    // Коротко о том, почему данные вида нельзя сохранить.
+    internal virtual string DataNeeded => BudgetMudTexts.IMPORT_STATUS_CHECK;
 
     /// <summary>
     /// Инициализирует новый экземпляр класса <see cref="AccountKindInput"/>.

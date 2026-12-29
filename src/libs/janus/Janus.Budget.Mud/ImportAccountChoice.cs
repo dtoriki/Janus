@@ -67,6 +67,19 @@ internal sealed class ImportAccountChoice
 
     public bool IsInvalid => IsNameMissing || IsAmountInvalid || IsContractsInvalid || (!IsSkipped && Kind.IsInvalid);
 
+    public bool IsFilled => !IsSkipped && !IsInvalid;
+
+    // Что с карточкой: заполнена, пропущена или чего в ней не хватает в первую очередь.
+    public string Status => this switch
+    {
+        { IsSkipped: true } => IsCounterparty ? BudgetMudTexts.IMPORT_STATUS_NUMBER : BudgetMudTexts.IMPORT_STATUS_SKIPPED,
+        { IsNameMissing: true } => BudgetMudTexts.IMPORT_STATUS_NAME,
+        { IsAmountInvalid: true } => Kind.AmountNeeded,
+        { Kind.IsInvalid: true } => Kind.DataNeeded,
+        { IsInvalid: true } => BudgetMudTexts.IMPORT_STATUS_CHECK,
+        _ => BudgetMudTexts.IMPORT_STATUS_FILLED,
+    };
+
     // На выбранный счёт эту выписку ещё не загружали, но на нём могут быть операции, введённые вручную.
     public bool IsFirstImport => !IsNew && !IsSkipped && TargetId != Source.AccountId;
 

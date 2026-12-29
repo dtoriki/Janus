@@ -1,3 +1,4 @@
+using Janus.Budget.Contracts;
 using Janus.Budget.Mud.Resources;
 using Microsoft.AspNetCore.Components;
 
@@ -25,6 +26,12 @@ public partial class SavingsFields : BudgetComponentBase
     public SavingsAccountInput Input { get; set; } = default!;
 
     /// <summary>
+    /// Возвращает или задаёт обработчик, который вызывается после изменения условий.
+    /// </summary>
+    [Parameter]
+    public EventCallback InputChanged { get; set; }
+
+    /// <summary>
     /// Возвращает или задаёт признак того, что ошибки ввода пора показать.
     /// </summary>
     [Parameter]
@@ -35,6 +42,18 @@ public partial class SavingsFields : BudgetComponentBase
     /// </summary>
     public SavingsFields()
     {
+    }
+
+    private Task NotifyAsync()
+    {
+        return InputChanged.InvokeAsync();
+    }
+
+    private Task SelectBasisAsync(InterestBasis basis)
+    {
+        Input.Basis = basis;
+
+        return NotifyAsync();
     }
 
     private string? GetError(bool isInvalid, string key)

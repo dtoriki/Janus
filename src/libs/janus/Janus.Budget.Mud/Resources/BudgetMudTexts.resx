@@ -510,14 +510,8 @@
   <data name="NextAccountText" xml:space="preserve">
     <value>Назовите счёт и укажите, сколько на нём сейчас.</value>
   </data>
-  <data name="FrequentNames" xml:space="preserve">
-    <value>Частые названия</value>
-  </data>
   <data name="NameCard" xml:space="preserve">
     <value>Карта</value>
-  </data>
-  <data name="NameCash" xml:space="preserve">
-    <value>Наличные</value>
   </data>
   <data name="AmountPlaceholder" xml:space="preserve">
     <value>Введите сумму</value>
@@ -1106,5 +1100,44 @@
   </data>
   <data name="ImportAccounts" xml:space="preserve">
     <value>Счета выписки</value>
+  </data>
+  <data name="NameSavings" xml:space="preserve">
+    <value>Накопительный счёт</value>
+  </data>
+  <data name="ImportCount" xml:space="preserve">
+    <value>Операций: {0}</value>
+  </data>
+  <data name="ImportCounterpartyCount" xml:space="preserve">
+    <value>Переводов: {0}</value>
+  </data>
+  <data name="ImportStatusFilled" xml:space="preserve">
+    <value>Заполнено</value>
+  </data>
+  <data name="ImportStatusSkipped" xml:space="preserve">
+    <value>Не загрузится</value>
+  </data>
+  <data name="ImportStatusNumber" xml:space="preserve">
+    <value>Сохранится только номер</value>
+  </data>
+  <data name="ImportStatusName" xml:space="preserve">
+    <value>Нужно название</value>
+  </data>
+  <data name="ImportStatusBalance" xml:space="preserve">
+    <value>Нужен остаток</value>
+  </data>
+  <data name="ImportStatusDebt" xml:space="preserve">
+    <value>Нужен долг</value>
+  </data>
+  <data name="ImportStatusFreeMoney" xml:space="preserve">
+    <value>Нужна сумма</value>
+  </data>
+  <data name="ImportStatusLimit" xml:space="preserve">
+    <value>Нужен кредитный лимит</value>
+  </data>
+  <data name="ImportStatusBasis" xml:space="preserve">
+    <value>Нужен способ начисления процентов</value>
+  </data>
+  <data name="ImportStatusCheck" xml:space="preserve">
+    <value>Проверьте поля</value>
   </data>
 </root>
