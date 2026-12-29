@@ -34,6 +34,7 @@ public partial class Home : BudgetPage, IDisposable
     private OperationDetails[] _planned = [];
     private OperationDetails[] _timelineOperations = [];
     private bool _isFailed;
+    private bool _isDisposed;
 
     [Inject]
     private HomeViewStorage ViewStorage { get; set; } = default!;
@@ -58,6 +59,7 @@ public partial class Home : BudgetPage, IDisposable
     {
         GC.SuppressFinalize(this);
 
+        _isDisposed = true;
         _loading.Cancel();
         _loading.Dispose();
     }
@@ -75,10 +77,17 @@ public partial class Home : BudgetPage, IDisposable
     // Новая загрузка отменяет предыдущую: ответ на прежний выбор не должен заменить нынешний.
     protected override async Task LoadAsync()
     {
-        await _loading.CancelAsync();
-        _loading.Dispose();
+        // Изменение могло сохраниться, когда пользователь уже ушёл со страницы.
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        CancellationTokenSource previous = _loading;
         _loading = new CancellationTokenSource();
         CancellationToken cancellationToken = _loading.Token;
+        await previous.CancelAsync();
+        previous.Dispose();
 
         try
         {

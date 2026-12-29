@@ -44,6 +44,7 @@ public partial class Account : BudgetPage, IDisposable
     private string? _failure;
     private bool _isFailed;
     private bool _isMissing;
+    private bool _isDisposed;
 
     [Inject]
     private HomeViewStorage ViewStorage { get; set; } = default!;
@@ -74,6 +75,7 @@ public partial class Account : BudgetPage, IDisposable
     {
         GC.SuppressFinalize(this);
 
+        _isDisposed = true;
         _refreshing.Cancel();
         _refreshing.Dispose();
         _loading.Cancel();
@@ -88,17 +90,27 @@ public partial class Account : BudgetPage, IDisposable
 
         await LoadAsync();
 
-        _ = RefreshPricesAsync(_refreshing.Token);
+        if (!_isDisposed)
+        {
+            _ = RefreshPricesAsync(_refreshing.Token);
+        }
     }
 
     /// <inheritdoc/>
     // Новая загрузка отменяет предыдущую: ответ на прежний выбор не должен заменить нынешний.
     protected override async Task LoadAsync()
     {
-        await _loading.CancelAsync();
-        _loading.Dispose();
+        // Изменение могло сохраниться, когда пользователь уже ушёл со страницы.
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        CancellationTokenSource previous = _loading;
         _loading = new CancellationTokenSource();
         CancellationToken cancellationToken = _loading.Token;
+        await previous.CancelAsync();
+        previous.Dispose();
 
         try
         {
@@ -277,6 +289,12 @@ public partial class Account : BudgetPage, IDisposable
 
     private async Task ShowCandlesAsync()
     {
+        // Пока выбор сохранялся, пользователь мог уйти со страницы.
+        if (_isDisposed)
+        {
+            return;
+        }
+
         CancellationToken cancellationToken = _loading.Token;
 
         try
