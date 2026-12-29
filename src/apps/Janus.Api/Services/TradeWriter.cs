@@ -76,7 +76,17 @@ internal sealed class TradeWriter
         return trade.Id;
     }
 
-    public async Task<bool> UpdateAsync(Guid userId, Guid id, SaveTradeRequest request, CancellationToken cancellationToken)
+    public Task<bool> UpdateAsync(Guid userId, Guid id, SaveTradeRequest request, CancellationToken cancellationToken)
+    {
+        return ConflictRetry.RunAsync(_context, () => UpdateOnceAsync(userId, id, request, cancellationToken));
+    }
+
+    public Task<TradeDeletionStatus> DeleteAsync(Guid userId, Guid id, CancellationToken cancellationToken)
+    {
+        return ConflictRetry.RunAsync(_context, () => DeleteOnceAsync(userId, id, cancellationToken));
+    }
+
+    private async Task<bool> UpdateOnceAsync(Guid userId, Guid id, SaveTradeRequest request, CancellationToken cancellationToken)
     {
         TradeEntity? trade = await FindAsync(userId, id, cancellationToken).ConfigureAwait(false);
         if (trade is null)
@@ -90,7 +100,7 @@ internal sealed class TradeWriter
         return true;
     }
 
-    public async Task<TradeDeletionStatus> DeleteAsync(Guid userId, Guid id, CancellationToken cancellationToken)
+    private async Task<TradeDeletionStatus> DeleteOnceAsync(Guid userId, Guid id, CancellationToken cancellationToken)
     {
         TradeEntity? trade = await FindAsync(userId, id, cancellationToken).ConfigureAwait(false);
         if (trade is null)

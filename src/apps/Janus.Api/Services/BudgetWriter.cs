@@ -9,6 +9,7 @@ namespace Janus.Api.Services;
 /*
  * Изменяет счета, категории и операции одного пользователя. Чужая запись для него не существует.
  * Методы проверки возвращают ключ текста с причиной отказа или null.
+ * Изменение, которому помешал одновременный запрос, выполняется заново: методы с Once в имени — одна такая попытка.
  */
 internal sealed class BudgetWriter
 {
@@ -166,37 +167,9 @@ internal sealed class BudgetWriter
         }
     }
 
-    public async Task<AccountDeletionStatus> DeleteAccountAsync(Guid userId, Guid id, CancellationToken cancellationToken)
+    public Task<AccountDeletionStatus> DeleteAccountAsync(Guid userId, Guid id, CancellationToken cancellationToken)
     {
-        AccountEntity? account = await FindAccountAsync(userId, id, cancellationToken).ConfigureAwait(false);
-        if (account is null)
-        {
-            return AccountDeletionStatus.NotFound;
-        }
-
-        if (await HasOperationsAsync(id, cancellationToken).ConfigureAwait(false))
-        {
-            return AccountDeletionStatus.HasOperations;
-        }
-
-        _context.Accounts.Remove(account);
-
-        try
-        {
-            await _context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        }
-        catch (DbUpdateException)
-        {
-            // Между проверкой и удалением могла появиться операция: её защищает внешний ключ.
-            if (await HasOperationsAsync(id, cancellationToken).ConfigureAwait(false))
-            {
-                return AccountDeletionStatus.HasOperations;
-            }
-
-            throw;
-        }
-
-        return AccountDeletionStatus.Deleted;
+        return ConflictRetry.RunAsync(_context, () => DeleteAccountOnceAsync(userId, id, cancellationToken));
     }
 
     /*
@@ -267,7 +240,58 @@ internal sealed class BudgetWriter
     }
 
     // Возвращает null, если такое название уже есть.
-    public async Task<Guid?> CreateCategoryAsync(Guid userId, SaveCategoryRequest request, CancellationToken cancellationToken)
+    public Task<Guid?> CreateCategoryAsync(Guid userId, SaveCategoryRequest request, CancellationToken cancellationToken)
+    {
+        return ConflictRetry.RunAsync(_context, () => CreateCategoryOnceAsync(userId, request, cancellationToken));
+    }
+
+    public Task<CategorySaveStatus> UpdateCategoryAsync(Guid userId, Guid id, SaveCategoryRequest request, CancellationToken cancellationToken)
+    {
+        return ConflictRetry.RunAsync(_context, () => UpdateCategoryOnceAsync(userId, id, request, cancellationToken));
+    }
+
+    public Task<bool> DeleteCategoryAsync(Guid userId, Guid id, CancellationToken cancellationToken)
+    {
+        return ConflictRetry.RunAsync(_context, () => DeleteCategoryOnceAsync(userId, id, cancellationToken));
+    }
+
+    public Task<Guid> CreateOperationAsync(Guid userId, SaveOperationRequest request, CancellationToken cancellationToken)
+    {
+        return ConflictRetry.RunAsync(_context, () => CreateOperationOnceAsync(userId, request, cancellationToken));
+    }
+
+    public Task<bool> UpdateOperationAsync(Guid userId, Guid id, SaveOperationRequest request, CancellationToken cancellationToken)
+    {
+        return ConflictRetry.RunAsync(_context, () => UpdateOperationOnceAsync(userId, id, request, cancellationToken));
+    }
+
+    public Task<bool> DeleteOperationAsync(Guid userId, Guid id, CancellationToken cancellationToken)
+    {
+        return ConflictRetry.RunAsync(_context, () => DeleteOperationOnceAsync(userId, id, cancellationToken));
+    }
+
+    private async Task<AccountDeletionStatus> DeleteAccountOnceAsync(Guid userId, Guid id, CancellationToken cancellationToken)
+    {
+        AccountEntity? account = await FindAccountAsync(userId, id, cancellationToken).ConfigureAwait(false);
+        if (account is null)
+        {
+            return AccountDeletionStatus.NotFound;
+        }
+
+        if (await HasOperationsAsync(id, cancellationToken).ConfigureAwait(false))
+        {
+            return AccountDeletionStatus.HasOperations;
+        }
+
+        _context.Accounts.Remove(account);
+
+        // Между проверкой и удалением могла появиться операция: её защищает внешний ключ, а повтор найдёт её при проверке.
+        await _context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        return AccountDeletionStatus.Deleted;
+    }
+
+    private async Task<Guid?> CreateCategoryOnceAsync(Guid userId, SaveCategoryRequest request, CancellationToken cancellationToken)
     {
         if (await FindCategoryAsync(userId, request.Kind, request.Name, cancellationToken).ConfigureAwait(false) is not null)
         {
@@ -280,7 +304,7 @@ internal sealed class BudgetWriter
         return category.Id;
     }
 
-    public async Task<CategorySaveStatus> UpdateCategoryAsync(Guid userId, Guid id, SaveCategoryRequest request, CancellationToken cancellationToken)
+    private async Task<CategorySaveStatus> UpdateCategoryOnceAsync(Guid userId, Guid id, SaveCategoryRequest request, CancellationToken cancellationToken)
     {
         CategoryEntity? category = await FindCategoryAsync(userId, id, cancellationToken).ConfigureAwait(false);
         if (category is null || category.Kind != request.Kind)
@@ -300,7 +324,7 @@ internal sealed class BudgetWriter
         return CategorySaveStatus.Saved;
     }
 
-    public async Task<bool> DeleteCategoryAsync(Guid userId, Guid id, CancellationToken cancellationToken)
+    private async Task<bool> DeleteCategoryOnceAsync(Guid userId, Guid id, CancellationToken cancellationToken)
     {
         CategoryEntity? category = await FindCategoryAsync(userId, id, cancellationToken).ConfigureAwait(false);
         if (category is null)
@@ -314,7 +338,7 @@ internal sealed class BudgetWriter
         return true;
     }
 
-    public async Task<Guid> CreateOperationAsync(Guid userId, SaveOperationRequest request, CancellationToken cancellationToken)
+    private async Task<Guid> CreateOperationOnceAsync(Guid userId, SaveOperationRequest request, CancellationToken cancellationToken)
     {
         OperationEntity operation = new() { Id = Guid.CreateVersion7(), UserId = userId };
         Apply(operation, request);
@@ -326,7 +350,7 @@ internal sealed class BudgetWriter
         return operation.Id;
     }
 
-    public async Task<bool> UpdateOperationAsync(Guid userId, Guid id, SaveOperationRequest request, CancellationToken cancellationToken)
+    private async Task<bool> UpdateOperationOnceAsync(Guid userId, Guid id, SaveOperationRequest request, CancellationToken cancellationToken)
     {
         OperationEntity? operation = await FindOperationAsync(userId, id, cancellationToken).ConfigureAwait(false);
         if (operation is null)
@@ -366,7 +390,7 @@ internal sealed class BudgetWriter
         return true;
     }
 
-    public async Task<bool> DeleteOperationAsync(Guid userId, Guid id, CancellationToken cancellationToken)
+    private async Task<bool> DeleteOperationOnceAsync(Guid userId, Guid id, CancellationToken cancellationToken)
     {
         OperationEntity? operation = await FindOperationAsync(userId, id, cancellationToken).ConfigureAwait(false);
         if (operation is null)

@@ -84,8 +84,125 @@ internal sealed class StatementImporter
         }
     }
 
+    /*
+     * Если ту же выписку одновременно загрузил другой запрос, загрузка повторяется с начала вместе с проверкой
+     * и находит операции уже загруженными.
+     */
+    public Task<ImportOutcome> ImportAsync(
+        Guid userId,
+        ImportStatementRequest request,
+        BankStatement statement,
+        CancellationToken cancellationToken)
+    {
+        return ConflictRetry.RunAsync(_context, () => ImportOnceAsync(userId, request, statement, cancellationToken));
+    }
+
+    private async Task<ImportOutcome> ImportOnceAsync(
+        Guid userId,
+        ImportStatementRequest request,
+        BankStatement statement,
+        CancellationToken cancellationToken)
+    {
+        ImportStatementRequest resolved = await UseLoadedAccountsAsync(userId, request, statement, cancellationToken).ConfigureAwait(false);
+        if (await ValidateAsync(userId, resolved, statement, cancellationToken).ConfigureAwait(false) is { } reason)
+        {
+            return new ImportRefusal(reason);
+        }
+
+        return await SaveAsync(userId, resolved, statement, cancellationToken).ConfigureAwait(false);
+    }
+
+    /*
+     * Если все операции номера уже загружены, новый счёт для него — повтор прошлой загрузки: он остался бы пустым.
+     * Вместо него берётся счёт, на который операции попали тогда.
+     */
+    private async Task<ImportStatementRequest> UseLoadedAccountsAsync(
+        Guid userId,
+        ImportStatementRequest request,
+        BankStatement statement,
+        CancellationToken cancellationToken)
+    {
+        HashSet<string> newNumbers = request.Accounts.Where(account => account.AccountId is null).Select(account => account.Number).ToHashSet();
+        string[] keys = statement.Operations
+            .Where(operation => newNumbers.Contains(operation.AccountNumber)
+                || (operation.CounterpartyNumber is not null && newNumbers.Contains(operation.CounterpartyNumber)))
+            .Select(operation => operation.Key)
+            .Distinct()
+            .ToArray();
+        if (keys.Length == 0)
+        {
+            return request;
+        }
+
+        Dictionary<string, Guid> rows = await _context.StatementRows
+            .Where(row => row.UserId == userId && keys.Contains(row.ImportKey))
+            .ToDictionaryAsync(row => row.ImportKey, row => row.AccountId, cancellationToken)
+            .ConfigureAwait(false);
+        if (rows.Count == 0)
+        {
+            return request;
+        }
+
+        Dictionary<string, Guid> counterparties = await FindCounterpartiesAsync(userId, keys, cancellationToken).ConfigureAwait(false);
+        Dictionary<Guid, string> digits = await GetBankAccounts(userId)
+            .ToDictionaryAsync(account => account.Id, account => account.BankAccountDigits!, cancellationToken)
+            .ConfigureAwait(false);
+        HashSet<Guid> used = request.Accounts.Select(account => account.AccountId).OfType<Guid>().ToHashSet();
+
+        return request with
+        {
+            Accounts = request.Accounts
+                .Select(account => account.AccountId is null && FindLoaded(account.Number) is { } id && used.Add(id) ? account with { AccountId = id } : account)
+                .ToArray(),
+        };
+
+        Guid? FindLoaded(string number)
+        {
+            string[] own = statement.Operations.Where(operation => operation.AccountNumber == number).Select(operation => operation.Key).ToArray();
+            string[] loaded = own.Length > 0
+                ? own
+                : statement.Operations.Where(operation => operation.CounterpartyNumber == number).Select(operation => operation.Key).ToArray();
+            if (loaded.Length == 0 || !loaded.All(rows.ContainsKey))
+            {
+                return null;
+            }
+
+            // Счёт, от которого в выписке есть только номер, виден как вторая сторона переводов.
+            Dictionary<string, Guid> accounts = own.Length > 0 ? rows : counterparties;
+            Guid[] ids = loaded.Where(accounts.ContainsKey).Select(key => accounts[key]).Distinct().ToArray();
+
+            return ids.Length == 1 && digits.GetValueOrDefault(ids[0]) == GetDigits(number) ? ids[0] : null;
+        }
+    }
+
+    // Возвращает по ключу строки выписки счёт на другой стороне перевода.
+    private async Task<Dictionary<string, Guid>> FindCounterpartiesAsync(Guid userId, string[] keys, CancellationToken cancellationToken)
+    {
+        Dictionary<string, Guid> counterparties = [];
+        IAsyncEnumerable<OperationEntity> transfers = _context.Operations
+            .AsNoTracking()
+            .Where(operation => operation.UserId == userId
+                && operation.Kind == OperationKind.Transfer
+                && (keys.Contains(operation.ImportKey) || keys.Contains(operation.TargetImportKey)))
+            .AsAsyncEnumerable();
+        await foreach (OperationEntity transfer in transfers.WithCancellation(cancellationToken).ConfigureAwait(false))
+        {
+            if (transfer.ImportKey is not null)
+            {
+                counterparties[transfer.ImportKey] = transfer.TargetAccountId!.Value;
+            }
+
+            if (transfer.TargetImportKey is not null)
+            {
+                counterparties[transfer.TargetImportKey] = transfer.AccountId;
+            }
+        }
+
+        return counterparties;
+    }
+
     // Возвращает ключ текста с причиной отказа или null.
-    public async Task<string?> ValidateAsync(Guid userId, ImportStatementRequest request, BankStatement statement, CancellationToken cancellationToken)
+    private async Task<string?> ValidateAsync(Guid userId, ImportStatementRequest request, BankStatement statement, CancellationToken cancellationToken)
     {
         if (request.Today == default)
         {
@@ -159,7 +276,7 @@ internal sealed class StatementImporter
         return null;
     }
 
-    public async Task<ImportResult> ImportAsync(Guid userId, ImportStatementRequest request, BankStatement statement, CancellationToken cancellationToken)
+    private async Task<ImportResult> SaveAsync(Guid userId, ImportStatementRequest request, BankStatement statement, CancellationToken cancellationToken)
     {
         // Остаток считается по уже записанным операциям, но виден должен быть только вместе с ними.
         await using IDbContextTransaction transaction = await _context.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);

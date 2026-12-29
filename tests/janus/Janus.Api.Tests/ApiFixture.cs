@@ -42,10 +42,13 @@ internal sealed class ApiFixture : IAsyncDisposable
 
     public QueryGate Queries { get; }
 
-    private ApiFixture(SqliteConnection connection, IHost host, RsaSecurityKey signingKey, FakeQuoteStore quotes, QueryGate queries)
+    public RivalRequest Rival { get; }
+
+    private ApiFixture(SqliteConnection connection, IHost host, RsaSecurityKey signingKey, FakeQuoteStore quotes, QueryGate queries, RivalRequest rival)
     {
         Quotes = quotes;
         Queries = queries;
+        Rival = rival;
         _connection = connection;
         _host = host;
         _signingKey = signingKey;
@@ -63,8 +66,9 @@ internal sealed class ApiFixture : IAsyncDisposable
         RsaSecurityKey signingKey = new(RSA.Create(2048)) { KeyId = "test-key" };
         FakeQuoteStore quotes = new();
         QueryGate queries = new();
-        IHost host = await StartHostAsync(connection, signingKey, quotes, queries, cancellationToken);
-        ApiFixture fixture = new(connection, host, signingKey, quotes, queries);
+        RivalRequest rival = new();
+        IHost host = await StartHostAsync(connection, signingKey, quotes, queries, rival, cancellationToken);
+        ApiFixture fixture = new(connection, host, signingKey, quotes, queries, rival);
 
         await fixture.ExecuteAsync(async provider =>
         {
@@ -181,6 +185,7 @@ internal sealed class ApiFixture : IAsyncDisposable
         RsaSecurityKey signingKey,
         FakeQuoteStore quotes,
         QueryGate queries,
+        RivalRequest rival,
         CancellationToken cancellationToken)
     {
         Dictionary<string, string?> settings = new()
@@ -207,7 +212,7 @@ internal sealed class ApiFixture : IAsyncDisposable
                 {
                     services.RemoveAll<DbContextOptions<JanusBudgetContext>>();
                     services.RemoveAll<IDbContextOptionsConfiguration<JanusBudgetContext>>();
-                    services.AddDbContext<JanusBudgetContext>(options => options.UseSqlite(connection).AddInterceptors(new SingleReaderInterceptor(), queries));
+                    services.AddDbContext<JanusBudgetContext>(options => options.UseSqlite(connection).AddInterceptors(new SingleReaderInterceptor(), queries, rival));
                     services.RemoveAll<IQuoteStore>();
                     services.AddSingleton<IQuoteStore>(quotes);
                     services.Configure<OpenIddictValidationOptions>(options => options.Configuration = configuration);
