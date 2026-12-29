@@ -1,15 +1,15 @@
 @namespace Janus.Budget.Mud.Components
-@inherits LocalizedComponentBase<BudgetMudTexts>
+@inherits BudgetComponentBase
 
 <section class="budget-summary" aria-label="@Localizer[BudgetMudTexts.CREDIT_SUMMARY]">
     <dl class="budget-summary__sums">
         <div>
             <dt>@Localizer[BudgetMudTexts.CREDIT_LIMIT]</dt>
-            <dd>@MoneyText.Format(Account.Limit)</dd>
+            <dd><JanusMaskedText Text="@MoneyText.Format(Account.Limit)" /></dd>
         </div>
         <div>
             <dt>@Localizer[BudgetMudTexts.CREDIT_AVAILABLE]</dt>
-            <dd>@MoneyText.Format(Account.Limit + Account.Balance)</dd>
+            <dd><JanusMaskedText Text="@MoneyText.Format(Account.Limit + Account.Balance)" /></dd>
         </div>
         <div>
             <dt>@Localizer[BudgetMudTexts.GRACE_PERIOD]</dt>

@@ -1,17 +1,13 @@
 @namespace Janus.Budget.Mud.Components
-@inherits LocalizedComponentBase<BudgetMudTexts>
+@inherits BudgetComponentBase
 
-<MudTextField T="string"
-              Class="budget-money"
-              Value="@_text"
-              ValueChanged="OnTextChangedAsync"
-              OnBlur="OnBlur"
-              Label="@Label"
-              Variant="Variant.Outlined"
-              Immediate="true"
-              AutoFocus="@AutoFocus"
-              InputMode="@(InputMode.@decimal)"
-              Placeholder="@GetPlaceholder()"
-              autocomplete="off"
-              Error="@(ErrorText is not null)"
-              ErrorText="@ErrorText" />
+<JanusMaskedField Class="budget-money"
+                  Value="@_text"
+                  ValueChanged="OnTextChangedAsync"
+                  OnBlur="OnBlur"
+                  Label="@Label"
+                  Immediate="true"
+                  AutoFocus="@AutoFocus"
+                  InputMode="@(InputMode.@decimal)"
+                  Placeholder="@GetPlaceholder()"
+                  ErrorText="@ErrorText" />

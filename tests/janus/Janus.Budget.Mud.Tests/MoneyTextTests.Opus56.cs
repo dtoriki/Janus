@@ -11,6 +11,7 @@
  */
 
 using System.Globalization;
+using Janus.Mud;
 
 namespace Janus.Budget.Mud.Tests;
 
@@ -30,7 +31,7 @@ public partial class MoneyTextTests
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(language);
 
         // Act
-        string text = MoneyText.FormatChange(decimal.Parse(amount, CultureInfo.InvariantCulture));
+        string text = new MoneyText(JanusMask.Visible).FormatChange(decimal.Parse(amount, CultureInfo.InvariantCulture));
 
         // Assert
         Assert.Equal(expected, text);

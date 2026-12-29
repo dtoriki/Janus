@@ -1,4 +1,3 @@
-using Dtoriki.Blazor.Localization;
 using Janus.Budget.Mud.Resources;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
@@ -8,7 +7,7 @@ namespace Janus.Budget.Mud.Components;
 /// <summary>
 /// Окно новой операции. Оно закрывается, только если данные сохранены.
 /// </summary>
-public partial class OperationDialog : LocalizedComponentBase<BudgetMudTexts>
+public partial class OperationDialog : BudgetComponentBase
 {
     private readonly string _formId = $"operation-{Guid.NewGuid():N}";
 

@@ -1,4 +1,3 @@
-using Dtoriki.Blazor.Localization;
 using Janus.Budget.Contracts;
 using Janus.Budget.Mud.Resources;
 using Microsoft.AspNetCore.Components;
@@ -13,7 +12,7 @@ namespace Janus.Budget.Mud.Components;
 /// Окно закрывается, только если данные сохранены. Причину отказа оно показывает под полями.
 /// Новый сегодняшний остаток меняет остаток до первой операции, сами операции остаются прежними.
 /// </remarks>
-public partial class AccountDialog : LocalizedComponentBase<BudgetMudTexts>
+public partial class AccountDialog : BudgetComponentBase
 {
     private readonly string _formId = $"account-{Guid.NewGuid():N}";
 

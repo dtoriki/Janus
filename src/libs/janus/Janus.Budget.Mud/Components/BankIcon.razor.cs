@@ -1,4 +1,3 @@
-using Dtoriki.Blazor.Localization;
 using Janus.Budget.Mud.Resources;
 using Microsoft.AspNetCore.Components;
 
@@ -7,7 +6,7 @@ namespace Janus.Budget.Mud.Components;
 /// <summary>
 /// Значок Альфа-Банка.
 /// </summary>
-public partial class BankIcon : LocalizedComponentBase<BudgetMudTexts>
+public partial class BankIcon : BudgetComponentBase
 {
     private const int DEFAULT_SIZE = 20;
 

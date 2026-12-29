@@ -1,5 +1,5 @@
 @namespace Janus.Budget.Mud.Components
-@inherits LocalizedComponentBase<BudgetMudTexts>
+@inherits BudgetComponentBase
 
 <section aria-label="@Localizer[BudgetMudTexts.TIME_TITLE]">
     <div class="budget-timeline__lead">
@@ -7,19 +7,19 @@
             @if (AccountId is null)
             {
                 <p>@Localizer[BudgetMudTexts.BALANCE_NOW]</p>
-                <h1>@MoneyText.Format(TodayBalance.Balance)</h1>
+                <h1><JanusMaskedText Text="@MoneyText.Format(TodayBalance.Balance)" /></h1>
             }
             else
             {
                 <p>@Localizer[HasCreditDebt ? BudgetMudTexts.CREDIT_DEBT_NOW : BudgetMudTexts.ACCOUNT_BALANCE_NOW]</p>
-                <strong>@MoneyText.Format(HasCreditDebt ? -TodayBalance.Balance : TodayBalance.Balance)</strong>
+                <strong><JanusMaskedText Text="@MoneyText.Format(HasCreditDebt ? -TodayBalance.Balance : TodayBalance.Balance)" /></strong>
             }
         </div>
         <div class="budget-timeline__forecast">
-            <p>@GetForecast()</p>
+            <p><JanusMaskedText Text="@GetForecast()" /></p>
             @foreach (CreditRepayment repayment in _repayments)
             {
-                <p>@BudgetLabels.GetRepayment(Localizer, repayment, Today)</p>
+                <p><JanusMaskedText Text="@BudgetLabels.GetRepayment(Localizer, Mask, repayment, Today)" /></p>
             }
         </div>
     </div>
@@ -29,7 +29,7 @@
 
         @foreach (decimal tick in _scale.Ticks.Where(tick => tick != 0))
         {
-            <span @key="tick" class="budget-timeline__tick budget-wide" style="@GetTop(tick)" aria-hidden="true">@MoneyText.FormatNumber(_credit is null ? tick : Math.Abs(tick))</span>
+            <span @key="tick" class="budget-timeline__tick budget-wide" style="@GetTop(tick)" aria-hidden="true"><JanusMaskedText Text="@MoneyText.FormatNumber(_credit is null ? tick : Math.Abs(tick))" /></span>
         }
         @foreach (int day in _axisDays)
         {
@@ -39,8 +39,8 @@
         @foreach (TimelineMark mark in _marks)
         {
             <div @key="mark.Operation.Id" class="@GetMarkClass(mark)" style="@($"{GetLeft(mark.Operation.Date)};{GetTop(GetBalance(mark.Operation.Date))}")" aria-hidden="true">
-                <span>@GetName(mark.Operation)</span>
-                <b>@MoneyText.FormatChange(GetChange(mark.Operation))</b>
+                <span><JanusMaskedText Text="@GetName(mark.Operation)" /></span>
+                <b><JanusMaskedText Text="@MoneyText.FormatChange(GetChange(mark.Operation))" /></b>
             </div>
         }
         @foreach (DailyBalance balance in Balances)
@@ -52,10 +52,10 @@
             <i class="budget-timeline__cursor" style="@GetLeft(_pointed.Date)"></i>
             <div class="@($"budget-timeline__tip{(_pointed.Date > Today ? " budget-timeline__tip--left" : null)}")" style="@GetLeft(_pointed.Date)">
                 <span>@BudgetLabels.GetDay(Localizer, _pointed.Date, Today)</span>
-                <b>@BudgetLabels.GetBalance(Localizer, _pointed.Balance, _credit is not null)</b>
+                <b><JanusMaskedText Text="@BudgetLabels.GetBalance(Localizer, Mask, _pointed.Balance, _credit is not null)" /></b>
                 @foreach (OperationDetails operation in _operations.Where(operation => operation.Date == _pointed.Date && operation.Kind != OperationKind.Transfer).Take(TIP_OPERATIONS))
                 {
-                    <span @key="operation.Id">@GetName(operation) @MoneyText.FormatChange(GetChange(operation))</span>
+                    <span @key="operation.Id"><JanusMaskedText Text="@GetName(operation)" /> <JanusMaskedText Text="@MoneyText.FormatChange(GetChange(operation))" /></span>
                 }
             </div>
         }

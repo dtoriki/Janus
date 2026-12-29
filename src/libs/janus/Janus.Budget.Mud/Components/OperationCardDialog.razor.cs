@@ -1,4 +1,3 @@
-using Dtoriki.Blazor.Localization;
 using Janus.Budget.Contracts;
 using Janus.Budget.Mud.Resources;
 using Microsoft.AspNetCore.Components;
@@ -13,7 +12,7 @@ namespace Janus.Budget.Mud.Components;
 /// <remarks>
 /// Пока данные загружаются и если загрузить их не удалось, показано то, что есть в <see cref="Operation"/>.
 /// </remarks>
-public partial class OperationCardDialog : LocalizedComponentBase<BudgetMudTexts>
+public partial class OperationCardDialog : BudgetComponentBase
 {
     private readonly string _formId = $"operation-{Guid.NewGuid():N}";
 
@@ -199,7 +198,7 @@ public partial class OperationCardDialog : LocalizedComponentBase<BudgetMudTexts
     {
         bool isCredit = RepaymentAccounts.SelectCards(Accounts).Any(card => card.Id == accountId);
 
-        return (Localizer[label], GetAccountName(accountId), balance is null ? null : OperationFacts.GetBalance(Localizer, balance, isCredit), false);
+        return (Localizer[label], GetAccountName(accountId), balance is null ? null : OperationFacts.GetBalance(Localizer, Mask, balance, isCredit), false);
     }
 
     // Сторона, которая не счёт пользователя: чужой счёт, магазин или отправитель.
@@ -207,7 +206,7 @@ public partial class OperationCardDialog : LocalizedComponentBase<BudgetMudTexts
     {
         if (Current.ExternalAccountNumber is not null)
         {
-            return (Localizer[label], Localizer[BudgetMudTexts.UNKNOWN_ACCOUNT], OperationFacts.FormatNumber(Current.ExternalAccountNumber), true);
+            return (Localizer[label], Localizer[BudgetMudTexts.UNKNOWN_ACCOUNT], OperationFacts.FormatNumber(Mask.Show(Current, nameof(Current.ExternalAccountNumber))), true);
         }
 
         if (IsUnclear)
@@ -218,13 +217,20 @@ public partial class OperationCardDialog : LocalizedComponentBase<BudgetMudTexts
         // Без названия операция подписана категорией.
         string? category = Current.Title is null || Current.Category is null ? null : Localizer[BudgetMudTexts.CATEGORY_NOTE, Current.Category].Value;
 
-        return (Localizer[label], BudgetLabels.GetOperation(Localizer, Current), category, false);
+        return (Localizer[label], BudgetLabels.GetOperation(Localizer, Mask, Current), category, false);
     }
 
     private string GetAccountName(Guid id)
     {
         AccountDetails? account = Accounts.FirstOrDefault(account => account.Id == id);
 
-        return account?.BankAccountDigits is null ? account?.Name ?? string.Empty : $"{account.Name} ··{account.BankAccountDigits}";
+        if (account is null)
+        {
+            return string.Empty;
+        }
+
+        string name = Mask.Show(account, nameof(account.Name))!;
+
+        return account.BankAccountDigits is null ? name : $"{name} ··{Mask.Show(account, nameof(account.BankAccountDigits))}";
     }
 }

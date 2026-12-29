@@ -1,5 +1,4 @@
 using System.Globalization;
-using Dtoriki.Blazor.Localization;
 using Janus.Budget.Contracts;
 using Janus.Budget.Mud.Resources;
 using Microsoft.AspNetCore.Components;
@@ -12,7 +11,7 @@ namespace Janus.Budget.Mud.Components;
 /// <remarks>
 /// Шкала начинается не с нуля. Для графика нужно хотя бы два дня, иначе вместо него выводится пояснение.
 /// </remarks>
-public partial class ValueChart : LocalizedComponentBase<BudgetMudTexts>
+public partial class ValueChart : BudgetComponentBase
 {
     private TimelineScale _scale = default!;
     private string _line = string.Empty;

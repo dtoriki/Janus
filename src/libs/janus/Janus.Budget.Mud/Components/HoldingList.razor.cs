@@ -1,4 +1,3 @@
-using Dtoriki.Blazor.Localization;
 using Janus.Budget.Contracts;
 using Janus.Budget.Mud.Resources;
 using Microsoft.AspNetCore.Components;
@@ -8,7 +7,7 @@ namespace Janus.Budget.Mud.Components;
 /// <summary>
 /// Бумаги брокерского счёта по видам. Внутри вида первой стоит самая дорогая.
 /// </summary>
-public partial class HoldingList : LocalizedComponentBase<BudgetMudTexts>
+public partial class HoldingList : BudgetComponentBase
 {
     /// <summary>
     /// Возвращает или задаёт бумаги счёта.

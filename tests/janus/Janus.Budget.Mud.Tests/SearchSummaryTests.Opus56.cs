@@ -11,6 +11,7 @@
 using System.Globalization;
 using Janus.Budget.Contracts;
 using Janus.Budget.Mud.Resources;
+using Janus.Mud;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 
@@ -32,7 +33,7 @@ public partial class SearchSummaryTests
         IStringLocalizer localizer = CreateLocalizer(language);
 
         // Act
-        string summary = BudgetLabels.GetSearchSummary(localizer, new OperationSearchResult(count, income, expenses, []));
+        string summary = BudgetLabels.GetSearchSummary(localizer, JanusMask.Visible, new OperationSearchResult(count, income, expenses, []));
 
         // Assert
         Assert.Equal(expected, summary.Replace('\u00a0', ' '));
@@ -48,7 +49,7 @@ public partial class SearchSummaryTests
         IStringLocalizer localizer = CreateLocalizer("ru");
 
         // Act
-        string summary = BudgetLabels.GetSearchSummary(localizer, null);
+        string summary = BudgetLabels.GetSearchSummary(localizer, JanusMask.Visible, null);
 
         // Assert
         Assert.StartsWith("Поиск по названию", summary, StringComparison.Ordinal);

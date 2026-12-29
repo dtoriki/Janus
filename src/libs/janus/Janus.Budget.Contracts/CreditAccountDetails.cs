@@ -16,6 +16,7 @@ public sealed record CreditAccountDetails : AccountDetails
     /// <summary>
     /// Возвращает или инициализирует длину беспроцентного периода в днях либо <see langword="null"/>, если она не указана.
     /// </summary>
+    [NotSensitive]
     public int? GraceDays { get; init; }
 
     /// <summary>

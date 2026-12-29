@@ -1,5 +1,5 @@
 @namespace Janus.Budget.Mud.Components
-@inherits LocalizedComponentBase<BudgetMudTexts>
+@inherits BudgetComponentBase
 
 <section class="budget-flow" aria-label="@Localizer[BudgetMudTexts.FLOW_TITLE]">
     <BudgetCanvas Drawing="startFlow" Data="_drawing" />
@@ -7,15 +7,15 @@
 
     <div class="budget-flow__total">
         <p>@BalanceTitle</p>
-        <h1 class="@(MoneyText.Format(Report.ClosingBalance).Length > LONG_TEXT ? "budget-flow__long" : null)">@MoneyText.Format(Report.ClosingBalance)</h1>
-        <p>@BudgetLabels.GetChange(Localizer, Period.Kind, Change)</p>
+        <h1 class="@(MoneyText.Format(Report.ClosingBalance).Length > LONG_TEXT ? "budget-flow__long" : null)"><JanusMaskedText Text="@MoneyText.Format(Report.ClosingBalance)" /></h1>
+        <p><JanusMaskedText Text="@BudgetLabels.GetChange(Localizer, Mask, Period.Kind, Change)" /></p>
         @if (SecuritiesChange != 0)
         {
-            <p>@Localizer[BudgetMudTexts.FLOW_SECURITIES, MoneyText.FormatChange(SecuritiesChange)]</p>
+            <p><JanusMaskedText Text="@Localizer[BudgetMudTexts.FLOW_SECURITIES, MoneyText.FormatChange(SecuritiesChange)]" /></p>
         }
         @if (CreditDebt > 0 && Period.GetRange(Today).To == Today)
         {
-            <p class="budget-flow__debt">@Localizer[BudgetMudTexts.CREDIT_DEBT_TOTAL, MoneyText.Format(CreditDebt)]</p>
+            <p class="budget-flow__debt"><JanusMaskedText Text="@Localizer[BudgetMudTexts.CREDIT_DEBT_TOTAL, MoneyText.Format(CreditDebt)]" /></p>
         }
     </div>
 
@@ -24,11 +24,11 @@
     </div>
 
     <div class="budget-flow__side budget-flow__side--in">
-        <div class="budget-flow__sum">@Localizer[BudgetMudTexts.MONEY_IN]<strong>@MoneyText.Format(IncomeTotal)</strong></div>
+        <div class="budget-flow__sum">@Localizer[BudgetMudTexts.MONEY_IN]<strong><JanusMaskedText Text="@MoneyText.Format(IncomeTotal)" /></strong></div>
         @RenderLanes([.. _income, .. _incomeKinds], BudgetMudTexts.NO_INCOME, isIncoming: true)
     </div>
     <div class="budget-flow__side budget-flow__side--out">
-        <div class="budget-flow__sum">@Localizer[BudgetMudTexts.MONEY_OUT]<strong>@MoneyText.Format(ExpenseTotal)</strong></div>
+        <div class="budget-flow__sum">@Localizer[BudgetMudTexts.MONEY_OUT]<strong><JanusMaskedText Text="@MoneyText.Format(ExpenseTotal)" /></strong></div>
         @RenderLanes([.. _expenses, .. _expenseKinds], BudgetMudTexts.NO_EXPENSES, isIncoming: false)
     </div>
 </section>
@@ -39,9 +39,9 @@
             @foreach (FlowLane lane in lanes)
             {
                 string name = lane.AccountKind is null
-                    ? BudgetLabels.GetLane(Localizer, lane, Grouping, Mccs)
+                    ? BudgetLabels.GetLane(Localizer, Mask, lane, Grouping, Mccs)
                     : BudgetLabels.GetAccountKind(Localizer, lane.AccountKind, isIncoming);
-                <li @key="lane" class="@(lane.AccountKind is null ? null : $"budget-flow__kind budget-flow__kind--{lane.AccountKind}")"><span title="@name">@name</span><b>@MoneyText.Format(lane.Amount)</b></li>
+                <li @key="lane" class="@(lane.AccountKind is null ? null : $"budget-flow__kind budget-flow__kind--{lane.AccountKind}")"><span title="@name"><JanusMaskedText Text="@name" /></span><b><JanusMaskedText Text="@MoneyText.Format(lane.Amount)" /></b></li>
             }
             @if (lanes.Length == 0)
             {

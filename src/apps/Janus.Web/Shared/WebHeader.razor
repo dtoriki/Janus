@@ -10,6 +10,7 @@
     }
     @ChildContent
     <AuthorizeView>
+        <JanusMaskSwitch />
         <JanusProfileMenu Name="@context.User.Identity?.Name" Email="@context.User.FindFirst("email")?.Value">
             <button type="button" @onclick="@(() => Navigation.NavigateTo("accounts"))">@Localizer[WebTexts.ACCOUNTS]</button>
             <button type="button" @onclick="@(() => Navigation.NavigateTo("categories"))">@Localizer[WebTexts.CATEGORIES]</button>

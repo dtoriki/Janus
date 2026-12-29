@@ -1,4 +1,3 @@
-using Dtoriki.Blazor.Localization;
 using Janus.Budget.Contracts;
 using Janus.Budget.Mud.Resources;
 using Microsoft.AspNetCore.Components;
@@ -8,7 +7,7 @@ namespace Janus.Budget.Mud.Components;
 /// <summary>
 /// Условия кредитного счёта: лимит, сколько ещё можно потратить, беспроцентный период и его последний день.
 /// </summary>
-public partial class CreditSummary : LocalizedComponentBase<BudgetMudTexts>
+public partial class CreditSummary : BudgetComponentBase
 {
     private string EndText
     {

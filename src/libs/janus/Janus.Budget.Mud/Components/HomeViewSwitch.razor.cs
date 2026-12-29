@@ -1,4 +1,3 @@
-using Dtoriki.Blazor.Localization;
 using Janus.Budget.Mud.Resources;
 using Microsoft.AspNetCore.Components;
 
@@ -7,7 +6,7 @@ namespace Janus.Budget.Mud.Components;
 /// <summary>
 /// Переключатель вида главной страницы: «Поток» или «Время».
 /// </summary>
-public partial class HomeViewSwitch : LocalizedComponentBase<BudgetMudTexts>
+public partial class HomeViewSwitch : BudgetComponentBase
 {
     private const string ICON_STYLE = "fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"";
     private const string FLOW_ICON = $"<path {ICON_STYLE} d=\"M2 5c6 0 5 5 8 5M2 10h8M2 15c6 0 5-5 8-5M10 10c4 0 3-5 8-5M10 10c4 0 3 5 8 5\"/>";

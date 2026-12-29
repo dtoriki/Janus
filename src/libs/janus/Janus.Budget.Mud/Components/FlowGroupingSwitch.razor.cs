@@ -1,4 +1,3 @@
-using Dtoriki.Blazor.Localization;
 using Janus.Budget.Mud.Resources;
 using Microsoft.AspNetCore.Components;
 
@@ -7,7 +6,7 @@ namespace Janus.Budget.Mud.Components;
 /// <summary>
 /// Переключатель признака группировки: по категориям, по MCC или по названию операции.
 /// </summary>
-public partial class FlowGroupingSwitch : LocalizedComponentBase<BudgetMudTexts>
+public partial class FlowGroupingSwitch : BudgetComponentBase
 {
     private static readonly (FlowGrouping Grouping, string Key)[] _groupings =
     [

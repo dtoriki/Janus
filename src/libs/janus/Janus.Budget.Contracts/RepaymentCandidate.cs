@@ -5,4 +5,4 @@ namespace Janus.Budget.Contracts;
 /// </summary>
 /// <param name="AccountId">Кредитный счёт.</param>
 /// <param name="ContractNumber">Номер договора из описания поступления либо <see langword="null"/>, если банк его не назвал.</param>
-public sealed record RepaymentCandidate(Guid AccountId, string? ContractNumber);
+public sealed record RepaymentCandidate(Guid AccountId, [property: Sensitive] string? ContractNumber);

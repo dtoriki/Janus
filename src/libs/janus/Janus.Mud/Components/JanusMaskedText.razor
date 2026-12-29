@@ -1,0 +1,16 @@
+@namespace Janus.Mud.Components
+@inherits LocalizedComponentBase<JanusMudTexts>
+
+@if (Mask.IsHidden && Text is not null)
+{
+    string[] parts = Text.Split(JanusMask.MASK);
+    @parts[0]
+    @foreach (string part in parts.Skip(1))
+    {
+        <span class="janus-masked">@Localizer[JanusMudTexts.MASK_HIDDEN]</span>@part
+    }
+}
+else
+{
+    @Text
+}

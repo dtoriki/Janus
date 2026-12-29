@@ -1,5 +1,5 @@
 @namespace Janus.Budget.Mud.Components
-@inherits LocalizedComponentBase<BudgetMudTexts>
+@inherits BudgetComponentBase
 
 @if (Values.Count < 2)
 {
@@ -11,7 +11,7 @@ else
         <div class="budget-value__plot">
             @foreach (decimal tick in _scale.Ticks)
             {
-                <div @key="tick" class="budget-value__tick" style="@GetTop(tick)" aria-hidden="true"><span>@MoneyText.FormatNumber(tick)</span></div>
+                <div @key="tick" class="budget-value__tick" style="@GetTop(tick)" aria-hidden="true"><span><JanusMaskedText Text="@MoneyText.FormatNumber(tick)" /></span></div>
             }
             <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
                 <polyline points="@_line" vector-effect="non-scaling-stroke" />
@@ -27,9 +27,9 @@ else
                 <i class="budget-value__cursor" style="@GetLeft(_pointed)"></i>
                 <div class="@($"budget-timeline__tip{(GetShare(_pointed) > 50 ? " budget-timeline__tip--left" : null)}")" style="@GetLeft(_pointed)">
                     <span>@BudgetLabels.GetDay(Localizer, _pointed.Date, Today)</span>
-                    <b>@MoneyText.Format(_pointed.Total)</b>
-                    <span>@Localizer[BudgetMudTexts.SECURITIES]: @MoneyText.Format(_pointed.Securities)</span>
-                    <span>@Localizer[BudgetMudTexts.FREE_MONEY]: @MoneyText.Format(_pointed.Money)</span>
+                    <b><JanusMaskedText Text="@MoneyText.Format(_pointed.Total)" /></b>
+                    <span>@Localizer[BudgetMudTexts.SECURITIES]: <JanusMaskedText Text="@MoneyText.Format(_pointed.Securities)" /></span>
+                    <span>@Localizer[BudgetMudTexts.FREE_MONEY]: <JanusMaskedText Text="@MoneyText.Format(_pointed.Money)" /></span>
                 </div>
             }
         </div>

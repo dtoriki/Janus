@@ -8,8 +8,8 @@
         <button type="button" class="janus-profile__backdrop" tabindex="-1" aria-label="@Localizer[JanusMudTexts.PROFILE_MENU_CLOSE]" @onclick="Toggle"></button>
         <div class="janus-profile__menu">
             <div class="janus-profile__user">
-                <b>@Name</b>
-                <span>@Email</span>
+                <b><JanusMaskedText Text="@Protect(Name)" /></b>
+                <span><JanusMaskedText Text="@Protect(Email)" /></span>
             </div>
             <div class="janus-profile__setting"><span>@Localizer[JanusMudTexts.THEME_LABEL]</span><JanusThemeSwitch /></div>
             <div class="janus-profile__setting"><span>@Localizer[JanusMudTexts.LANGUAGE_LABEL]</span><JanusLanguageSwitch /></div>

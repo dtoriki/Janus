@@ -661,6 +661,7 @@
 
 .budget-row__digits {
     margin-left: 6px;
+    white-space: nowrap;
     font-size: 14px;
     color: var(--janus-text-muted);
 }
@@ -703,7 +704,7 @@
     margin-right: 12px;
 }
 
-.budget-account__head h1 span {
+.budget-account__head h1 > span {
     margin-left: 8px;
     font-size: 18px;
     font-weight: 400;

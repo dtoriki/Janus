@@ -1,4 +1,4 @@
-using Dtoriki.Blazor.Localization;
+using System.Globalization;
 using Janus.Budget.Contracts;
 using Janus.Budget.Mud.Resources;
 using Microsoft.AspNetCore.Components;
@@ -12,7 +12,7 @@ namespace Janus.Budget.Mud.Components;
 /// <remarks>
 /// Окно закрывается, только если данные сохранены. Причину отказа оно показывает под полями.
 /// </remarks>
-public partial class TradeDialog : LocalizedComponentBase<BudgetMudTexts>
+public partial class TradeDialog : BudgetComponentBase
 {
     private static readonly (TradeKind Kind, string Key)[] _kinds =
     [
@@ -24,7 +24,7 @@ public partial class TradeDialog : LocalizedComponentBase<BudgetMudTexts>
 
     private TradeKind _kind;
     private SecurityDetails? _security;
-    private int? _quantity;
+    private string? _quantityText;
     private decimal? _amount;
     private decimal? _fee = 0;
     private DateTime? _date;
@@ -36,12 +36,15 @@ public partial class TradeDialog : LocalizedComponentBase<BudgetMudTexts>
     private bool _isBusy;
     private bool _isDeleteAsked;
 
-    private bool IsQuantityInvalid => _quantity is null or < 1 or > BudgetLimits.TRADE_QUANTITY_MAX;
+    // Поле хранит введённый текст, чтобы его могла скрыть маска.
+    private int? Quantity => int.TryParse(_quantityText, NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite, CultureInfo.InvariantCulture, out int quantity) ? quantity : null;
+
+    private bool IsQuantityInvalid => Quantity is null or < 1 or > BudgetLimits.TRADE_QUANTITY_MAX;
 
     // Стоимость введённого количества по последней известной цене.
     private decimal? AmountNow => IsQuantityInvalid || _security?.Price is null
         ? null
-        : decimal.Round(_security.Price.Value * _quantity!.Value, BudgetLimits.AMOUNT_SCALE);
+        : decimal.Round(_security.Price.Value * Quantity!.Value, BudgetLimits.AMOUNT_SCALE);
 
     [CascadingParameter]
     private IMudDialogInstance Dialog { get; set; } = default!;
@@ -110,7 +113,7 @@ public partial class TradeDialog : LocalizedComponentBase<BudgetMudTexts>
     {
         _kind = Trade?.Kind ?? TradeKind.Buy;
         _security = Trade?.Security ?? Security;
-        _quantity = Trade?.Quantity;
+        _quantityText = Trade?.Quantity.ToString(CultureInfo.InvariantCulture);
         _amount = Trade?.Amount;
         _fee = Trade?.Fee ?? 0;
         _date = (Trade?.Date ?? Today).ToDateTime(TimeOnly.MinValue);
@@ -140,7 +143,7 @@ public partial class TradeDialog : LocalizedComponentBase<BudgetMudTexts>
             SecurityId = _security.Id,
             Kind = _kind,
             Date = DateOnly.FromDateTime(_date.Value),
-            Quantity = _quantity!.Value,
+            Quantity = Quantity!.Value,
             Amount = _amount.Value,
             Fee = _fee.Value,
             AffectsMoney = _affectsMoney,

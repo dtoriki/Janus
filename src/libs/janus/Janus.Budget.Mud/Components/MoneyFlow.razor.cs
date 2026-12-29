@@ -1,4 +1,3 @@
-using Dtoriki.Blazor.Localization;
 using Janus.Budget.Contracts;
 using Janus.Budget.Mud.Resources;
 using Microsoft.AspNetCore.Components;
@@ -11,7 +10,7 @@ namespace Janus.Budget.Mud.Components;
 /// <remarks>
 /// С каждой стороны показано не больше шести линий, самые мелкие сложены в одну линию. Линии кредитных денег в суммы доходов и расходов не входят.
 /// </remarks>
-public partial class MoneyFlow : LocalizedComponentBase<BudgetMudTexts>
+public partial class MoneyFlow : BudgetComponentBase
 {
     // Записи с массивами равны, только если равны ссылки, поэтому данные создаются один раз на отчёт и признак группировки.
     private sealed record FlowDrawing(FlowBand[] Ins, FlowBand[] Outs, double Scale);

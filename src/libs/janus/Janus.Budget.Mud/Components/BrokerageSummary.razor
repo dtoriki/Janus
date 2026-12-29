@@ -1,39 +1,39 @@
 @namespace Janus.Budget.Mud.Components
-@inherits LocalizedComponentBase<BudgetMudTexts>
+@inherits BudgetComponentBase
 
 <section class="budget-summary" aria-label="@Localizer[BudgetMudTexts.BROKERAGE_SUMMARY]">
-    <p class="budget-summary__total">@Localizer[BudgetMudTexts.TOTAL_VALUE]<strong>@MoneyText.Format(Account.TotalValue)</strong></p>
+    <p class="budget-summary__total">@Localizer[BudgetMudTexts.TOTAL_VALUE]<strong><JanusMaskedText Text="@MoneyText.Format(Account.TotalValue)" /></strong></p>
     <dl class="budget-summary__sums">
         <div>
             <dt>@Localizer[BudgetMudTexts.FREE_MONEY]</dt>
-            <dd>@MoneyText.Format(Account.Balance)</dd>
+            <dd><JanusMaskedText Text="@MoneyText.Format(Account.Balance)" /></dd>
         </div>
         <div>
             <dt>@Localizer[BudgetMudTexts.SECURITIES]</dt>
-            <dd>@MoneyText.Format(Account.SecuritiesValue)</dd>
+            <dd><JanusMaskedText Text="@MoneyText.Format(Account.SecuritiesValue)" /></dd>
         </div>
         @if (Account.SecuritiesCost > 0)
         {
             <div>
                 <dt>@Localizer[BudgetMudTexts.SECURITIES_COST]</dt>
-                <dd>@MoneyText.Format(Account.SecuritiesCost)</dd>
+                <dd><JanusMaskedText Text="@MoneyText.Format(Account.SecuritiesCost)" /></dd>
             </div>
             <div>
                 <dt>@Localizer[BudgetMudTexts.PROFIT]</dt>
-                <dd>@MoneyText.FormatChange(Profit)</dd>
+                <dd><JanusMaskedText Text="@MoneyText.FormatChange(Profit)" /></dd>
                 <dd class="budget-summary__note">@MoneyText.FormatShareChange(Profit / Account.SecuritiesCost)</dd>
             </div>
             @if (Account.SecuritiesFees > 0 && Account.SecuritiesCost > Account.SecuritiesFees)
             {
                 <div>
                     <dt>@Localizer[BudgetMudTexts.PROFIT_BEFORE_FEES]</dt>
-                    <dd>@MoneyText.FormatChange(Profit + Account.SecuritiesFees)</dd>
+                    <dd><JanusMaskedText Text="@MoneyText.FormatChange(Profit + Account.SecuritiesFees)" /></dd>
                     <dd class="budget-summary__note">@MoneyText.FormatShareChange((Profit + Account.SecuritiesFees) / (Account.SecuritiesCost - Account.SecuritiesFees))</dd>
                 </div>
             }
             <div>
                 <dt>@Localizer[BudgetMudTexts.DAY_CHANGE]</dt>
-                <dd>@MoneyText.FormatChange(Account.DayChange)</dd>
+                <dd><JanusMaskedText Text="@MoneyText.FormatChange(Account.DayChange)" /></dd>
             </div>
         }
     </dl>
@@ -42,21 +42,21 @@
         <dl class="budget-summary__sums">
             <div>
                 <dt>@Localizer[BudgetMudTexts.DEPOSITED]</dt>
-                <dd>@MoneyText.Format(Account.Deposited)</dd>
+                <dd><JanusMaskedText Text="@MoneyText.Format(Account.Deposited)" /></dd>
             </div>
             <div>
                 <dt>@Localizer[BudgetMudTexts.WITHDRAWN]</dt>
-                <dd>@MoneyText.Format(Account.Withdrawn)</dd>
+                <dd><JanusMaskedText Text="@MoneyText.Format(Account.Withdrawn)" /></dd>
             </div>
             <div>
                 <dt>@Localizer[BudgetMudTexts.EARNED]</dt>
-                <dd>@MoneyText.FormatChange(Account.Earned)</dd>
+                <dd><JanusMaskedText Text="@MoneyText.FormatChange(Account.Earned)" /></dd>
             </div>
         </dl>
     }
     @if (Account.UnknownTrades > 0)
     {
-        <p class="budget-summary__prices">@Localizer[BudgetMudTexts.UNKNOWN_TRADES, MoneyText.Format(Account.UnknownTrades)]</p>
+        <p class="budget-summary__prices"><JanusMaskedText Text="@Localizer[BudgetMudTexts.UNKNOWN_TRADES, MoneyText.Format(Account.UnknownTrades)]" /></p>
     }
     @if (Account.PricedAt is not null)
     {

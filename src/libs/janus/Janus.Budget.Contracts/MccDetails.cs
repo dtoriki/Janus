@@ -6,4 +6,7 @@ namespace Janus.Budget.Contracts;
 /// <param name="Code">Код из четырёх цифр.</param>
 /// <param name="Name">Название на русском языке.</param>
 /// <param name="EnglishName">Название на английском языке.</param>
-public sealed record MccDetails(string Code, string Name, string EnglishName);
+public sealed record MccDetails(
+    [property: NotSensitive] string Code,
+    [property: NotSensitive] string Name,
+    [property: NotSensitive] string EnglishName);

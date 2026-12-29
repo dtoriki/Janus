@@ -1,5 +1,5 @@
 @namespace Janus.Budget.Mud.Components
-@inherits LocalizedComponentBase<BudgetMudTexts>
+@inherits BudgetComponentBase
 
 <div class="@($"budget-search{(IsBusy ? " budget-search--busy" : null)}")" aria-busy="@(IsBusy ? "true" : "false")">
     <div class="budget-form">
@@ -21,7 +21,7 @@
     {
         <p class="budget-form__error" role="alert">@Failure</p>
     }
-    <p class="budget-form__hint" role="status">@Summary</p>
+    <p class="budget-form__hint" role="status"><JanusMaskedText Text="@Summary" /></p>
     @if (Result is null)
     {
         @ChildContent

@@ -1,5 +1,5 @@
 @namespace Janus.Budget.Mud.Components
-@inherits LocalizedComponentBase<BudgetMudTexts>
+@inherits BudgetComponentBase
 
 <section class="budget-import">
     <h1><BankIcon Size="44" IsDecorative="true" />@Localizer[BudgetMudTexts.IMPORT_TITLE]</h1>
@@ -29,7 +29,7 @@
         <label class="budget-file" aria-disabled="@(_isBusy ? "true" : "false")">
             <InputFile @key="_inputKey" accept=".xlsx" disabled="@_isBusy" OnChange="ReadAsync" />
             <MudIcon Icon="@Icons.Material.Filled.UploadFile" />
-            <span>@(_fileName ?? Localizer[BudgetMudTexts.IMPORT_CHOOSE_FILE])</span>
+            <span><JanusMaskedText Text="@(_fileName is null ? Localizer[BudgetMudTexts.IMPORT_CHOOSE_FILE] : Mask.Protect(_fileName))" /></span>
         </label>
         @if (_isBusy)
         {
@@ -46,13 +46,13 @@
                 @foreach (ImportAccountChoice choice in _choices)
                 {
                     <fieldset @key="choice.Source.Number" class="budget-import__account">
-                        <legend>@(choice.IsCounterparty ? Localizer[BudgetMudTexts.IMPORT_COUNTERPARTY] : choice.Source.Name) <span>@BudgetLabels.GetNumber(choice.Source.Number)</span></legend>
-                        <p class="budget-form__hint">@Localizer[choice.IsCounterparty ? BudgetMudTexts.IMPORT_COUNTERPARTY_TOTALS : BudgetMudTexts.IMPORT_TOTALS, FormatCount(choice.Source.Count), MoneyText.Format(choice.Source.Income), MoneyText.Format(choice.Source.Expenses)]</p>
+                        <legend><JanusMaskedText Text="@(choice.IsCounterparty ? Localizer[BudgetMudTexts.IMPORT_COUNTERPARTY] : Mask.Show(choice.Source, nameof(choice.Source.Name)))" /> <span><JanusMaskedText Text="@BudgetLabels.GetNumber(Mask.Show(choice.Source, nameof(choice.Source.Number))!)" /></span></legend>
+                        <p class="budget-form__hint"><JanusMaskedText Text="@Localizer[choice.IsCounterparty ? BudgetMudTexts.IMPORT_COUNTERPARTY_TOTALS : BudgetMudTexts.IMPORT_TOTALS, FormatCount(choice.Source.Count), MoneyText.Format(choice.Source.Income), MoneyText.Format(choice.Source.Expenses)]" /></p>
                         <MudSelect T="Guid" Value="choice.TargetId" ValueChanged="choice.SelectTarget" Label="@Localizer[choice.IsCounterparty ? BudgetMudTexts.IMPORT_COUNTERPARTY_TARGET : BudgetMudTexts.IMPORT_TARGET]" Variant="Variant.Outlined" ToStringFunc="@(id => GetTargetName(id, choice.IsCounterparty))">
                             <MudSelectItem T="Guid" Value="ImportAccountChoice.NewAccount">@GetTargetName(ImportAccountChoice.NewAccount, choice.IsCounterparty)</MudSelectItem>
                             @foreach (AccountDetails account in Accounts)
                             {
-                                <MudSelectItem @key="account.Id" T="Guid" Value="account.Id">@account.Name</MudSelectItem>
+                                <MudSelectItem @key="account.Id" T="Guid" Value="account.Id"><JanusMaskedText Text="@Mask.Show(account, nameof(account.Name))" /></MudSelectItem>
                             }
                             @if (choice.IsCounterparty || _preview.Accounts.Count > 1)
                             {

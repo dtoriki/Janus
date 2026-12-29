@@ -1,5 +1,5 @@
 @namespace Janus.Budget.Mud.Components
-@inherits LocalizedComponentBase<BudgetMudTexts>
+@inherits BudgetComponentBase
 
 <div class="budget-view-switch budget-view-switch--text" role="group" aria-label="@Localizer[BudgetMudTexts.BROKERAGE_VIEW]">
     @foreach ((BrokerageView view, string key) in _views)

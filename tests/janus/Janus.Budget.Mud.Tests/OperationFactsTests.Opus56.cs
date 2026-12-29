@@ -14,6 +14,7 @@
 using System.Globalization;
 using Janus.Budget.Contracts;
 using Janus.Budget.Mud.Resources;
+using Janus.Mud;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 
@@ -37,7 +38,7 @@ public partial class OperationFactsTests
         IStringLocalizer localizer = CreateLocalizer("ru");
 
         // Act
-        (string Label, string Value)[] facts = OperationFacts.GetRecord(localizer, _record, _operation, "Дебетовая", []);
+        (string Label, string Value)[] facts = OperationFacts.GetRecord(localizer, JanusMask.Visible, _record, _operation, "Дебетовая", []);
 
         // Assert
         Assert.Equal([("Счёт", "Дебетовая"), ("Вид", "Списание"), ("Сумма", "1 840,00 RUR")], facts.Select(fact => (fact.Label, Clean(fact.Value))));
@@ -57,7 +58,7 @@ public partial class OperationFactsTests
         StatementRecord record = _record with { Date = new DateOnly(2026, 12, day), PostedOn = new DateOnly(2026, 12, postedDay) };
 
         // Act
-        (string Label, string Value)[] facts = OperationFacts.GetRecord(localizer, record, _operation, "Дебетовая", []);
+        (string Label, string Value)[] facts = OperationFacts.GetRecord(localizer, JanusMask.Visible, record, _operation, "Дебетовая", []);
 
         // Assert
         Assert.Equal(expected, string.Join("; ", facts.Where(fact => fact.Label.StartsWith("Дата", StringComparison.Ordinal)).Select(fact => $"{fact.Label}: {fact.Value}")));
@@ -90,10 +91,68 @@ public partial class OperationFactsTests
         };
 
         // Act
-        (string Label, string Value)[] facts = OperationFacts.GetRecord(localizer, record, _operation, "Дебетовая", []);
+        (string Label, string Value)[] facts = OperationFacts.GetRecord(localizer, JanusMask.Visible, record, _operation, "Дебетовая", []);
 
         // Assert
         Assert.Equal(expected, Clean(facts.Single(fact => fact.Label == label).Value));
+    }
+
+    /*
+     * Этот тест проверяет, что маска скрывает номера, сумму, договор и тексты банка, а название счёта и карты, статус и категорию оставляет.
+     */
+    [Theory(Timeout = TestTimeouts.UNIT)]
+    [InlineData("Счёт", "Текущий счёт, ••••")]
+    [InlineData("Карта", "Карта, ••••")]
+    [InlineData("Сумма", "••••")]
+    [InlineData("Кэшбэк", "••••")]
+    [InlineData("Договор", "•••• от 1 февраля 2024")]
+    [InlineData("Описание", "••••")]
+    [InlineData("Комментарий", "••••")]
+    [InlineData("Статус", "Выполнен")]
+    [InlineData("Категория банка", "Прочее")]
+    public void GetRecord_HidesSensitiveData_WhenMasked(string label, string expected)
+    {
+        // Arrange
+        IStringLocalizer localizer = CreateLocalizer("ru");
+        StatementRecord record = _record with
+        {
+            AccountName = "Текущий счёт",
+            AccountNumber = "40817810000000001234",
+            CardName = "Карта",
+            CardNumber = "220000******0000",
+            Status = "Выполнен",
+            Category = "Прочее",
+            Cashback = 12.5m,
+            CashbackUnit = "Рубли",
+            Comment = "Ивану",
+            ContractNumber = "ABC0000001",
+            ContractDate = new DateOnly(2024, 2, 1),
+            Description = "Погашение",
+        };
+
+        // Act
+        (string Label, string Value)[] facts = OperationFacts.GetRecord(localizer, JanusMask.Hidden, record, _operation, "Дебетовая", []);
+
+        // Assert
+        Assert.Equal(expected, Clean(facts.Single(fact => fact.Label == label).Value));
+    }
+
+    /*
+     * Этот тест проверяет, что маска скрывает остаток до и после операции.
+     */
+    [Theory(Timeout = TestTimeouts.UNIT)]
+    [InlineData(-40000, -28000, true, "долг •••• → ••••")]
+    [InlineData(1000, 700, false, "•••• → ••••")]
+    public void GetBalance_HidesStep_WhenMasked(int before, int after, bool isCredit, string expected)
+    {
+        // Arrange
+        IStringLocalizer localizer = CreateLocalizer("ru");
+
+        // Act
+        string text = OperationFacts.GetBalance(localizer, JanusMask.Hidden, new BalanceStep(before, after), isCredit);
+
+        // Assert
+        Assert.Equal(expected, Clean(text));
     }
 
     /*
@@ -108,7 +167,7 @@ public partial class OperationFactsTests
         IStringLocalizer localizer = CreateLocalizer("ru");
 
         // Act
-        (string Label, string Value)[] facts = OperationFacts.GetRecord(localizer, _record with { Mcc = mcc }, _operation, "Дебетовая", []);
+        (string Label, string Value)[] facts = OperationFacts.GetRecord(localizer, JanusMask.Visible, _record with { Mcc = mcc }, _operation, "Дебетовая", []);
 
         // Assert
         Assert.Equal(expected, facts.Any(fact => fact.Label == "MCC"));
@@ -127,7 +186,7 @@ public partial class OperationFactsTests
         IStringLocalizer localizer = CreateLocalizer("ru");
 
         // Act
-        string text = OperationFacts.GetBalance(localizer, new BalanceStep(before, after), isCredit);
+        string text = OperationFacts.GetBalance(localizer, JanusMask.Visible, new BalanceStep(before, after), isCredit);
 
         // Assert
         Assert.Equal(expected, Clean(text));
@@ -164,7 +223,7 @@ public partial class OperationFactsTests
         IStringLocalizer localizer = CreateLocalizer("ru");
 
         // Act
-        (string Label, string Value)[] facts = OperationFacts.GetOwn(localizer, _operation, []);
+        (string Label, string Value)[] facts = OperationFacts.GetOwn(localizer, JanusMask.Visible, _operation, []);
 
         // Assert
         Assert.Equal([("Моя категория", "Продукты"), ("MCC", "5411")], facts);
@@ -185,7 +244,7 @@ public partial class OperationFactsTests
         OperationDetails transfer = new(Guid.Empty, OperationKind.Transfer, _date, 40000m, Guid.Empty, Guid.Empty, null, null, null) { Repaid = repaid };
 
         // Act
-        (string Label, string Value)[] facts = OperationFacts.GetOwn(localizer, transfer, []);
+        (string Label, string Value)[] facts = OperationFacts.GetOwn(localizer, JanusMask.Visible, transfer, []);
 
         // Assert
         Assert.Equal(expected, Clean(string.Join(", ", facts.Select(fact => $"{fact.Label} {fact.Value}"))));

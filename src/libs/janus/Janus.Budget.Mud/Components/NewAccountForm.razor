@@ -1,11 +1,11 @@
 @namespace Janus.Budget.Mud.Components
-@inherits LocalizedComponentBase<BudgetMudTexts>
+@inherits BudgetComponentBase
 
 <section class="budget-start">
     <BudgetCanvas Drawing="startFirstAccount" Data="@(new FirstAccountDrawing(_isCreated))" />
     <div class="budget-start__total" aria-live="polite">
         <p>@(string.IsNullOrWhiteSpace(_name) ? Localizer[BudgetMudTexts.NOTHING_YET] : _name)</p>
-        <strong>@MoneyText.Format(Balance)</strong>
+        <strong><JanusMaskedText Text="@MoneyText.Format(Balance)" /></strong>
     </div>
 
     @if (_isCreated)

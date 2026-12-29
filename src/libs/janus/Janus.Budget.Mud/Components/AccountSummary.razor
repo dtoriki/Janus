@@ -1,5 +1,5 @@
 @namespace Janus.Budget.Mud.Components
-@inherits LocalizedComponentBase<BudgetMudTexts>
+@inherits BudgetComponentBase
 
 <section class="budget-summary" aria-label="@Localizer[BudgetMudTexts.ACCOUNT_SUMMARY]">
     <PeriodPicker Period="Period" PeriodChanged="PeriodChanged" Today="Today" FirstDay="Report.FirstOperationOn" />
@@ -8,7 +8,7 @@
         {
             <div @key="key">
                 <dt>@Localizer[key]</dt>
-                <dd>@sum</dd>
+                <dd><JanusMaskedText Text="@sum" /></dd>
             </div>
         }
     </dl>

@@ -15,6 +15,7 @@
 using System.Globalization;
 using Janus.Budget.Contracts;
 using Janus.Budget.Mud.Resources;
+using Janus.Mud;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 
@@ -109,7 +110,7 @@ public partial class BudgetLabelsTests
             .ToArray();
 
         // Act
-        string forecast = BudgetLabels.GetForecast(localizer, balances, planned, _today);
+        string forecast = BudgetLabels.GetForecast(localizer, JanusMask.Visible, balances, planned, _today);
 
         // Assert
         Assert.Equal(expected, forecast.Replace('\u00a0', ' '));
@@ -130,7 +131,7 @@ public partial class BudgetLabelsTests
         OperationDetails operation = new(Guid.NewGuid(), kind, _today, 100m, Guid.Empty, null, category, null, title);
 
         // Act
-        string label = BudgetLabels.GetOperation(localizer, operation);
+        string label = BudgetLabels.GetOperation(localizer, JanusMask.Visible, operation);
 
         // Assert
         Assert.Equal(expected, label);
@@ -157,7 +158,7 @@ public partial class BudgetLabelsTests
         MccDetails[] mccs = [new MccDetails("5411", "Супермаркеты", "Supermarkets")];
 
         // Act
-        string label = BudgetLabels.GetLane(localizer, new FlowLane(key, 100m, isRest), grouping, mccs);
+        string label = BudgetLabels.GetLane(localizer, JanusMask.Visible, new FlowLane(key, 100m, isRest), grouping, mccs);
 
         // Assert
         Assert.Equal(expected, label);

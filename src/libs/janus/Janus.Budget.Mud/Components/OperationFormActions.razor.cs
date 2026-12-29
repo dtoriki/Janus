@@ -1,4 +1,3 @@
-using Dtoriki.Blazor.Localization;
 using Janus.Budget.Mud.Resources;
 using Microsoft.AspNetCore.Components;
 
@@ -7,7 +6,7 @@ namespace Janus.Budget.Mud.Components;
 /// <summary>
 /// Кнопки формы операции: сохранение, отмена и удаление, которое нужно подтвердить вторым нажатием.
 /// </summary>
-public partial class OperationFormActions : LocalizedComponentBase<BudgetMudTexts>
+public partial class OperationFormActions : BudgetComponentBase
 {
     private bool _isDeleteAsked;
 

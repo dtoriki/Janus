@@ -1,4 +1,3 @@
-using Dtoriki.Blazor.Localization;
 using Janus.Budget.Contracts;
 using Janus.Budget.Mud.Resources;
 using Microsoft.AspNetCore.Components;
@@ -12,7 +11,7 @@ namespace Janus.Budget.Mud.Components;
 /// <remarks>
 /// Окно закрывается, только если данные сохранены. Причину отказа оно показывает под полем.
 /// </remarks>
-public partial class CategoryDialog : LocalizedComponentBase<BudgetMudTexts>
+public partial class CategoryDialog : BudgetComponentBase
 {
     private readonly string _formId = $"category-{Guid.NewGuid():N}";
 

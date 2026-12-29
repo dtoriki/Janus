@@ -9,4 +9,9 @@
     <ProjectReference Include="..\..\..\src\libs\janus\Janus.Budget.Mud\Janus.Budget.Mud.csproj" />
   </ItemGroup>
 
+  <!-- Вывод компонентов без браузера общий с тестами Janus.Mud. -->
+  <ItemGroup>
+    <Compile Include="..\Janus.Mud.Tests\ComponentRenderer.cs" Link="ComponentRenderer.cs" />
+  </ItemGroup>
+
 </Project>

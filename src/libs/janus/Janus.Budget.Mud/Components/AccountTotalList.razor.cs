@@ -1,5 +1,4 @@
 using System.Globalization;
-using Dtoriki.Blazor.Localization;
 using Janus.Budget.Contracts;
 using Janus.Budget.Mud.Resources;
 using Microsoft.AspNetCore.Components;
@@ -12,7 +11,7 @@ namespace Janus.Budget.Mud.Components;
 /// <remarks>
 /// Сначала показаны шесть строк, остальные открываются частями.
 /// </remarks>
-public partial class AccountTotalList : LocalizedComponentBase<BudgetMudTexts>
+public partial class AccountTotalList : BudgetComponentBase
 {
     private const int FIRST_COUNT = 6;
     private const int PAGE_SIZE = 20;

@@ -1,4 +1,3 @@
-using Dtoriki.Blazor.Localization;
 using Janus.Budget.Contracts;
 using Janus.Budget.Mud.Resources;
 using Microsoft.AspNetCore.Components;
@@ -8,7 +7,7 @@ namespace Janus.Budget.Mud.Components;
 /// <summary>
 /// Список операций. Сначала показаны шесть, остальные открываются частями. Полный список показан сразу.
 /// </summary>
-public partial class OperationList : LocalizedComponentBase<BudgetMudTexts>
+public partial class OperationList : BudgetComponentBase
 {
     private const int FIRST_COUNT = 6;
     private const int PAGE_SIZE = 20;
@@ -95,7 +94,7 @@ public partial class OperationList : LocalizedComponentBase<BudgetMudTexts>
 
         if (operation.ExternalAccountNumber is not null)
         {
-            string number = BudgetLabels.GetNumber(operation.ExternalAccountNumber);
+            string number = BudgetLabels.GetNumber(Mask.Show(operation, nameof(operation.ExternalAccountNumber))!);
 
             return operation.Kind == OperationKind.Income ? $"{number} → {account}" : $"{account} → {number}";
         }
@@ -105,7 +104,7 @@ public partial class OperationList : LocalizedComponentBase<BudgetMudTexts>
 
     private string GetAccount(Guid id)
     {
-        return Accounts.FirstOrDefault(account => account.Id == id)?.Name ?? string.Empty;
+        return Accounts.FirstOrDefault(account => account.Id == id) is { } found ? Mask.Show(found, nameof(found.Name))! : string.Empty;
     }
 
     private string GetAmount(OperationDetails operation)

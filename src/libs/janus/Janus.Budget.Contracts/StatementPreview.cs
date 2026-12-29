@@ -12,7 +12,7 @@ public sealed record StatementPreview(
     Bank Bank,
     DateOnly From,
     DateOnly To,
-    int ForeignCount,
+    [property: NotSensitive] int ForeignCount,
     IReadOnlyList<StatementAccount> Accounts)
 {
     /// <summary>

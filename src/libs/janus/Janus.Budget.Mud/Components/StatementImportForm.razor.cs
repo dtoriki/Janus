@@ -1,5 +1,4 @@
 using System.Globalization;
-using Dtoriki.Blazor.Localization;
 using Janus.Budget.Contracts;
 using Janus.Budget.Mud.Resources;
 using Microsoft.AspNetCore.Components;
@@ -10,7 +9,7 @@ namespace Janus.Budget.Mud.Components;
 /// <summary>
 /// Загрузка выписки Альфа-Банка: выбор файла, счетов и категорий, затем итог.
 /// </summary>
-public partial class StatementImportForm : LocalizedComponentBase<BudgetMudTexts>
+public partial class StatementImportForm : BudgetComponentBase
 {
     private byte[] _file = [];
     private string? _fileName;
@@ -161,7 +160,7 @@ public partial class StatementImportForm : LocalizedComponentBase<BudgetMudTexts
 
         return id == ImportAccountChoice.SkippedAccount
             ? Localizer[isCounterparty ? BudgetMudTexts.IMPORT_KEEP_NUMBER : BudgetMudTexts.IMPORT_SKIP]
-            : Accounts.FirstOrDefault(account => account.Id == id)?.Name ?? string.Empty;
+            : Accounts.FirstOrDefault(account => account.Id == id) is { } found ? Mask.Show(found, nameof(found.Name))! : string.Empty;
     }
 
     // Банк назвал только номер, поэтому название подсказывает вид счёта.

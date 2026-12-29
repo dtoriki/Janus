@@ -17,7 +17,7 @@ public sealed record TradeDetails(
     TradeKind Kind,
     DateOnly Date,
     SecurityDetails Security,
-    int Quantity,
+    [property: Sensitive] int Quantity,
     decimal Amount,
     decimal Fee,
     bool AffectsMoney,

@@ -1,4 +1,3 @@
-using Dtoriki.Blazor.Localization;
 using Janus.Budget.Contracts;
 using Janus.Budget.Mud.Resources;
 using Microsoft.AspNetCore.Components;
@@ -8,11 +7,11 @@ namespace Janus.Budget.Mud.Components;
 /// <summary>
 /// Поиск операций: поле с текстом, итоги по найденным операциям и их список.
 /// </summary>
-public partial class OperationSearch : LocalizedComponentBase<BudgetMudTexts>
+public partial class OperationSearch : BudgetComponentBase
 {
     private const int DEBOUNCE_MILLISECONDS = 300;
 
-    private string Summary => BudgetLabels.GetSearchSummary(Localizer, Result);
+    private string Summary => BudgetLabels.GetSearchSummary(Localizer, Mask, Result);
 
     /// <summary>
     /// Возвращает или задаёт искомый текст.

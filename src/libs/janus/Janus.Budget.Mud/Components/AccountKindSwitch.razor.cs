@@ -1,4 +1,3 @@
-using Dtoriki.Blazor.Localization;
 using Janus.Budget.Mud.Resources;
 using Microsoft.AspNetCore.Components;
 
@@ -7,7 +6,7 @@ namespace Janus.Budget.Mud.Components;
 /// <summary>
 /// Переключатель вида счёта.
 /// </summary>
-public partial class AccountKindSwitch : LocalizedComponentBase<BudgetMudTexts>
+public partial class AccountKindSwitch : BudgetComponentBase
 {
     /// <summary>
     /// Возвращает или задаёт данные видов, из которых выбирает пользователь.

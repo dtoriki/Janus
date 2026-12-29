@@ -19,6 +19,7 @@ using System.Globalization;
 using System.Text.Json;
 using Janus.Budget.Contracts;
 using Janus.Budget.Mud.Resources;
+using Janus.Mud;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 
@@ -78,7 +79,7 @@ public partial class CreditAccountsTests
         IStringLocalizer localizer = CreateLocalizer(language);
 
         // Act
-        string text = BudgetLabels.GetBalance(localizer, balance, isCredit);
+        string text = BudgetLabels.GetBalance(localizer, JanusMask.Visible, balance, isCredit);
 
         // Assert
         Assert.Equal(expected, text.Replace('\u00a0', ' '));
@@ -263,7 +264,7 @@ public partial class CreditAccountsTests
         CreditAccountDetails account = CreateAccounts(balance, dueIn is null ? null : _today.AddDays(dueIn.Value)).OfType<CreditAccountDetails>().Single();
 
         // Act
-        string note = BudgetLabels.GetCredit(localizer, account, _today);
+        string note = BudgetLabels.GetCredit(localizer, JanusMask.Visible, account, _today);
 
         // Assert
         Assert.Equal(expected, note.Replace('\u00a0', ' '));
@@ -286,7 +287,7 @@ public partial class CreditAccountsTests
         OperationDetails[] planned = change == 0 ? [] : [CreateOperation(OperationKind.Expense, 1, Math.Abs(change), _credit, null)];
 
         // Act
-        string forecast = BudgetLabels.GetCreditForecast(localizer, balances, planned, 1000m, _today);
+        string forecast = BudgetLabels.GetCreditForecast(localizer, JanusMask.Visible, balances, planned, 1000m, _today);
 
         // Assert
         Assert.Equal(expected, forecast.Replace('\u00a0', ' '));
@@ -303,10 +304,10 @@ public partial class CreditAccountsTests
     {
         // Arrange
         IStringLocalizer localizer = CreateLocalizer(language);
-        CreditRepayment repayment = new("Кредитка", _today.AddDays(dueIn), 300m);
+        CreditRepayment repayment = new(new AccountDetails(_card, "Кредитка", 0m, 0m), _today.AddDays(dueIn), 300m);
 
         // Act
-        string text = BudgetLabels.GetRepayment(localizer, repayment, _today);
+        string text = BudgetLabels.GetRepayment(localizer, JanusMask.Visible, repayment, _today);
 
         // Assert
         Assert.Equal(expected, text.Replace('\u00a0', ' '));

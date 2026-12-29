@@ -1,5 +1,5 @@
 @namespace Janus.Budget.Mud.Components
-@inherits LocalizedComponentBase<BudgetMudTexts>
+@inherits BudgetComponentBase
 
 <MudDialog Class="budget-dialog">
     <TitleContent>
@@ -22,12 +22,12 @@
                 </NoItemsTemplate>
             </MudAutocomplete>
             <div class="budget-form__pair">
-                <MudNumericField T="int?" Class="budget-money" @bind-Value="_quantity" Immediate="true" HideSpinButtons="true" Label="@Localizer[BudgetMudTexts.FIELD_QUANTITY]" Placeholder="@Localizer[BudgetMudTexts.QUANTITY_PLACEHOLDER]" Variant="Variant.Outlined" InputMode="InputMode.numeric" autocomplete="off" Error="@(GetError(IsQuantityInvalid, BudgetMudTexts.QUANTITY_ERROR) is not null)" ErrorText="@GetError(IsQuantityInvalid, BudgetMudTexts.QUANTITY_ERROR)" />
+                <JanusMaskedField Class="budget-money" @bind-Value="_quantityText" Immediate="true" Label="@Localizer[BudgetMudTexts.FIELD_QUANTITY]" Placeholder="@Localizer[BudgetMudTexts.QUANTITY_PLACEHOLDER]" InputMode="InputMode.numeric" ErrorText="@GetError(IsQuantityInvalid, BudgetMudTexts.QUANTITY_ERROR)" />
                 <MoneyField @bind-Value="_amount" Label="@Localizer[BudgetMudTexts.FIELD_TRADE_AMOUNT]" ErrorText="@GetError(_amount is null or <= 0, BudgetMudTexts.AMOUNT_ERROR)" />
             </div>
             @if (AmountNow is not null && AmountNow != _amount)
             {
-                <button type="button" class="budget-link budget-form__close" @onclick="@(() => _amount = AmountNow)">@Localizer[BudgetMudTexts.TRADE_AMOUNT_NOW, MoneyText.Format(AmountNow.Value)]</button>
+                <button type="button" class="budget-link budget-form__close" @onclick="@(() => _amount = AmountNow)"><span><JanusMaskedText Text="@Localizer[BudgetMudTexts.TRADE_AMOUNT_NOW, MoneyText.Format(AmountNow.Value)]" /></span></button>
             }
             @if (_security?.Kind == SecurityKind.Bond)
             {

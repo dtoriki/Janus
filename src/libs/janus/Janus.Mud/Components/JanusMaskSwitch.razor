@@ -1,0 +1,8 @@
+@namespace Janus.Mud.Components
+@inherits LocalizedComponentBase<JanusMudTexts>
+
+<MudIconButton Icon="@(Mask.IsHidden ? Icons.Material.Outlined.VisibilityOff : Icons.Material.Outlined.Visibility)"
+               Class="janus-mask-switch"
+               OnClick="ToggleAsync"
+               title="@Label"
+               aria-label="@Label" />

@@ -10,7 +10,12 @@ namespace Janus.Budget.Contracts;
 /// <param name="Cost">Сколько потрачено на эти бумаги вместе с комиссиями, в рублях. После продажи части уменьшается пропорционально.</param>
 /// <param name="PreviousPrice">Цена одной бумаги в конце предыдущего торгового дня, в рублях, либо <see langword="null"/>, если она неизвестна.</param>
 /// <param name="Fees">Комиссии за покупку этих бумаг, в рублях. Они уже входят в <paramref name="Cost"/>.</param>
-public sealed record HoldingDetails(SecurityDetails Security, long Quantity, decimal Cost, decimal? PreviousPrice = null, decimal Fees = 0)
+public sealed record HoldingDetails(
+    SecurityDetails Security,
+    [property: Sensitive] long Quantity,
+    decimal Cost,
+    decimal? PreviousPrice = null,
+    decimal Fees = 0)
 {
     /// <summary>
     /// Возвращает стоимость бумаг в рублях. Если цены нет, она равна потраченному без комиссий.
