@@ -125,9 +125,13 @@ public sealed class SavingsAccountInput : AccountKindInput
         };
     }
 
+    // Тысяч в ставке не бывает, поэтому запятая и точка на любом языке отделяют доли процента.
     private static decimal? ParseRate(string? text)
     {
-        return MoneyText.TryParse(text?.Replace("%", string.Empty), out decimal rate) && rate is >= 0 and <= BudgetLimits.RATE_MAX ? rate : null;
+        string digits = string.Concat((text ?? string.Empty).Where(symbol => symbol != '%' && !char.IsWhiteSpace(symbol))).Replace(',', '.');
+        bool isParsed = decimal.TryParse(digits, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal rate);
+
+        return isParsed && rate <= BudgetLimits.RATE_MAX && rate.Scale <= BudgetLimits.AMOUNT_SCALE ? rate : null;
     }
 
     private static string? FormatRate(decimal? rate)

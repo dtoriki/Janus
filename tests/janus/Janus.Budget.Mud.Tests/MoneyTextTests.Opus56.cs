@@ -6,7 +6,7 @@
  *
  * Тесты покрывают следующие аспекты:
  * 1. Вывод суммы по правилам русского и английского языков, с копейками и без них.
- * 2. Чтение суммы с пробелами, запятой, точкой и разделителями тысяч.
+ * 2. Чтение суммы с пробелами, запятой, точкой и разделителями тысяч по правилам языка.
  * 3. Отказ на тексте, который не является суммой.
  */
 
@@ -41,16 +41,22 @@ public partial class MoneyTextTests
      * Этот тест проверяет суммы, которые пользователь может ввести или вставить.
      */
     [Theory(Timeout = TestTimeouts.UNIT)]
-    [InlineData("1250", "1250")]
-    [InlineData("1 250,5", "1250.5")]
-    [InlineData("1\u00a0250.55", "1250.55")]
-    [InlineData("1,250", "1250")]
-    [InlineData("1,250.75", "1250.75")]
-    [InlineData("1.234.567", "1234567")]
-    [InlineData("\u221215", "-15")]
-    [InlineData("0,5", "0.5")]
-    public void TryParse_ReadsAmount(string text, string expected)
+    [InlineData("ru", "1250", "1250")]
+    [InlineData("ru", "1 250,5", "1250.5")]
+    [InlineData("ru", "1\u00a0250.55", "1250.55")]
+    [InlineData("ru", "\u221215", "-15")]
+    [InlineData("ru", "0,5", "0.5")]
+    [InlineData("en", "1250", "1250")]
+    [InlineData("en", "1 250.5", "1250.5")]
+    [InlineData("en", "1,250", "1250")]
+    [InlineData("en", "1,250.75", "1250.75")]
+    [InlineData("en", "\u221215", "-15")]
+    [InlineData("en", "0.5", "0.5")]
+    public void TryParse_ReadsAmount(string language, string text, string expected)
     {
+        // Arrange
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(language);
+
         // Act
         _ = MoneyText.TryParse(text, out decimal amount);
 

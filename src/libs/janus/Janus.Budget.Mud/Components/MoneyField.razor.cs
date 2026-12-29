@@ -1,3 +1,4 @@
+using System.Globalization;
 using Janus.Budget.Mud.Resources;
 using Janus.Mud;
 using Microsoft.AspNetCore.Components;
@@ -11,6 +12,7 @@ public partial class MoneyField
 {
     private string? _text;
     private decimal? _shownValue;
+    private CultureInfo? _shownCulture;
 
     /// <summary>
     /// Возвращает или задаёт сумму. <see langword="null"/> — поле пустое или сумма введена с ошибкой.
@@ -65,11 +67,19 @@ public partial class MoneyField
     /// <inheritdoc/>
     protected override void OnParametersSet()
     {
+        // Разделители прежнего языка на новом могут значить другое, поэтому введённая сумма выводится заново.
+        bool isLanguageChanged = _shownCulture is not null && !_shownCulture.Equals(CultureInfo.CurrentCulture);
+        _shownCulture = CultureInfo.CurrentCulture;
+
         // Свой же ввод возвращается сюда параметром, и текст под курсором менять нельзя.
         if (Value != _shownValue)
         {
             _shownValue = Value;
             _text = Value is null ? null : MoneyText.FormatInput(Value.Value);
+        }
+        else if (isLanguageChanged && Value is not null && !string.IsNullOrWhiteSpace(_text))
+        {
+            _text = MoneyText.FormatInput(Value.Value);
         }
     }
 
@@ -88,6 +98,7 @@ public partial class MoneyField
 
     private async Task OnTextChangedAsync(string? text)
     {
+        ApplyCulture();
         _text = text;
         _shownValue = Read(text, EmptyAmount);
 
@@ -98,6 +109,7 @@ public partial class MoneyField
     {
         if (_shownValue is not null)
         {
+            ApplyCulture();
             _text = MoneyText.FormatInput(_shownValue.Value);
         }
     }
