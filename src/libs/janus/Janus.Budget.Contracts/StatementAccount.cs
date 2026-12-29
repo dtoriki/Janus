@@ -10,6 +10,7 @@ namespace Janus.Budget.Contracts;
 /// <param name="Expenses">Сумма списаний в рублях.</param>
 /// <param name="AccountId">Счёт пользователя, узнанный по банку и последним цифрам номера, либо <see langword="null"/>.</param>
 /// <param name="Kind">Вид счёта из <see cref="AccountKinds"/>, узнанный по выписке, либо <see langword="null"/> для обычного.</param>
+/// <param name="Settings">Данные этого вида, узнанные по выписке, либо <see langword="null"/>. Общие данные в них не заполнены.</param>
 public sealed record StatementAccount(
     [property: Sensitive] string Number,
     [property: NotSensitive] string Name,
@@ -17,4 +18,5 @@ public sealed record StatementAccount(
     decimal Income,
     decimal Expenses,
     Guid? AccountId,
-    [property: NotSensitive] string? Kind = null);
+    [property: NotSensitive] string? Kind = null,
+    SaveAccountRequest? Settings = null);

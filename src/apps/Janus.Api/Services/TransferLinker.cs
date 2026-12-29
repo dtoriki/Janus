@@ -8,7 +8,7 @@ namespace Janus.Api.Services;
 
 /*
  * Превращает доходы и расходы выписок в переводы между счетами пользователя. Второй счёт известен, если банк назвал его номер
- * или если для договора из описания пользователь раньше указал кредитный счёт, или если на другом счёте в тот же день есть
+ * или если для договора пользователь раньше указал счёт, или если на другом счёте в тот же день есть
  * встречный перевод на ту же сумму. Перевод, у которого вторая сторона ещё не загружена, получает её ключ, когда загружают вторую выписку.
  * Операции, которые изменил пользователь, и операции в обработке не трогает.
  */
@@ -21,6 +21,7 @@ internal sealed class TransferLinker
     private readonly Func<string, AccountEntity?> _findAccount;
     private readonly Func<OperationEntity, AccountEntity?> _findCard;
     private readonly Func<OperationEntity, AccountEntity?> _findNamedCard;
+    private readonly Func<string?, AccountEntity?> _findSource;
     private readonly AccountEntity? _brokerage;
     private readonly IReadOnlySet<Guid> _brokerageIds;
     private readonly List<OperationEntity> _transfers;
@@ -28,6 +29,7 @@ internal sealed class TransferLinker
     /*
      * findAccount возвращает счёт пользователя по полному номеру или null. findCard возвращает кредитный счёт, который пользователь указал
      * для договора операции, findNamedCard — тот, в выписке которого банк пишет о погашении по этому договору.
+     * findSource возвращает по ключу строки счёт, который пользователь указал для договора поступления.
      * brokerage — счёт для переводов, в которых банк назвал брокерский счёт без номера, brokerageIds — все брокерские счета.
      */
     public TransferLinker(
@@ -36,6 +38,7 @@ internal sealed class TransferLinker
         Func<string, AccountEntity?> findAccount,
         Func<OperationEntity, AccountEntity?> findCard,
         Func<OperationEntity, AccountEntity?> findNamedCard,
+        Func<string?, AccountEntity?> findSource,
         AccountEntity? brokerage,
         IReadOnlySet<Guid> brokerageIds)
     {
@@ -44,12 +47,14 @@ internal sealed class TransferLinker
         ArgumentNullException.ThrowIfNull(findAccount);
         ArgumentNullException.ThrowIfNull(findCard);
         ArgumentNullException.ThrowIfNull(findNamedCard);
+        ArgumentNullException.ThrowIfNull(findSource);
         ArgumentNullException.ThrowIfNull(brokerageIds);
 
         _context = context;
         _findAccount = findAccount;
         _findCard = findCard;
         _findNamedCard = findNamedCard;
+        _findSource = findSource;
         _brokerage = brokerage;
         _brokerageIds = brokerageIds;
         _transfers = known
@@ -66,8 +71,9 @@ internal sealed class TransferLinker
         }
 
         bool isExpense = operation.Kind == OperationKind.Expense;
-        bool isTransfer = operation.CounterpartyNumber is not null || AlfaBankStatement.IsOwnTransfer(operation.Title);
-        Guid? otherId = operation.CounterpartyNumber is null ? null : _findAccount(operation.CounterpartyNumber)?.Id;
+        AccountEntity? source = FindSource(operation.Kind, operation.CounterpartyNumber, operation.Key, account.Id);
+        bool isTransfer = operation.CounterpartyNumber is not null || source is not null || AlfaBankStatement.IsOwnTransfer(operation.Title);
+        Guid? otherId = operation.CounterpartyNumber is null ? source?.Id : _findAccount(operation.CounterpartyNumber)?.Id;
 
         OperationEntity? transfer = _transfers.Find(entity => entity.Date == operation.Date
             && entity.Amount == operation.Amount
@@ -185,6 +191,13 @@ internal sealed class TransferLinker
             return true;
         }
 
+        if (FindSource(leg) is { } source)
+        {
+            other = source;
+
+            return true;
+        }
+
         other = leg.ExternalAccountNumber is not null
             ? _findAccount(leg.ExternalAccountNumber)
             : AlfaBankStatement.IsBrokerageTransfer(leg.Title) ? _brokerage : null;
@@ -198,6 +211,19 @@ internal sealed class TransferLinker
         AccountEntity? card = leg.Kind == OperationKind.Expense && leg.ExternalAccountNumber is null ? findCard(leg) : null;
 
         return card?.Id == leg.AccountId ? null : card;
+    }
+
+    private AccountEntity? FindSource(OperationEntity leg)
+    {
+        return FindSource(leg.Kind, leg.ExternalAccountNumber, leg.ImportKey, leg.AccountId);
+    }
+
+    // Номер счёта, который назвал банк, важнее договора.
+    private AccountEntity? FindSource(OperationKind kind, string? number, string? key, Guid accountId)
+    {
+        AccountEntity? source = kind == OperationKind.Income && number is null ? _findSource(key) : null;
+
+        return source?.Id == accountId ? null : source;
     }
 
     // Пока пользователь сам не указал счёт для договора, погашение должно быть видно и по поступлению на кредитный счёт.
@@ -215,7 +241,10 @@ internal sealed class TransferLinker
     // Чем надёжнее известен второй счёт, тем раньше операция получает свою пару.
     private int GetPriority(OperationEntity leg)
     {
-        if (leg.ExternalAccountNumber is not null || FindRepaidCard(leg, _findCard) is not null || FindRepaidCard(leg, _findNamedCard) is not null)
+        if (leg.ExternalAccountNumber is not null
+            || FindRepaidCard(leg, _findCard) is not null
+            || FindRepaidCard(leg, _findNamedCard) is not null
+            || FindSource(leg) is not null)
         {
             return 0;
         }

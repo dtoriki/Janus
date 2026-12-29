@@ -1,7 +1,7 @@
 namespace Janus.Budget.Data.Entities;
 
 /// <summary>
-/// Кредитный счёт, который пользователь указал для договора с банком.
+/// Счёт, который пользователь указал для договора с банком.
 /// </summary>
 public sealed class ContractAccountEntity
 {
@@ -16,7 +16,7 @@ public sealed class ContractAccountEntity
     public string ContractNumber { get; set; } = string.Empty;
 
     /// <summary>
-    /// Возвращает или задаёт счёт, долг которого погашают по этому договору.
+    /// Возвращает или задаёт счёт, которому принадлежит договор: долг по нему погашают или деньги по нему приходят с этого счёта.
     /// </summary>
     public Guid AccountId { get; set; }
 

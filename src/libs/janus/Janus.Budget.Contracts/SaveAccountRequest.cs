@@ -9,6 +9,7 @@ namespace Janus.Budget.Contracts;
 [JsonPolymorphic(TypeDiscriminatorPropertyName = AccountKinds.DISCRIMINATOR)]
 [JsonDerivedType(typeof(SaveCreditAccountRequest), AccountKinds.CREDIT)]
 [JsonDerivedType(typeof(SaveBrokerageAccountRequest), AccountKinds.BROKERAGE)]
+[JsonDerivedType(typeof(SaveSavingsAccountRequest), AccountKinds.SAVINGS)]
 public record SaveAccountRequest
 {
     /// <summary>
@@ -33,4 +34,11 @@ public record SaveAccountRequest
     /// </summary>
     [StringLength(BudgetLimits.BANK_ACCOUNT_DIGITS_MAX_LENGTH)]
     public string? BankAccountDigits { get; init; }
+
+    /// <summary>
+    /// Возвращает или инициализирует номера договоров, по которым импорт узнаёт счёт. Они заменяют прежние,
+    /// а <see langword="null"/> оставляет прежние без изменений.
+    /// </summary>
+    [MaxLength(BudgetLimits.ACCOUNT_CONTRACTS_MAX_COUNT)]
+    public IReadOnlyList<string>? ContractNumbers { get; init; }
 }

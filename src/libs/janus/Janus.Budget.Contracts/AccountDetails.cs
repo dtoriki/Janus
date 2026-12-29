@@ -15,6 +15,7 @@ namespace Janus.Budget.Contracts;
 [JsonPolymorphic(TypeDiscriminatorPropertyName = AccountKinds.DISCRIMINATOR)]
 [JsonDerivedType(typeof(CreditAccountDetails), AccountKinds.CREDIT)]
 [JsonDerivedType(typeof(BrokerageAccountDetails), AccountKinds.BROKERAGE)]
+[JsonDerivedType(typeof(SavingsAccountDetails), AccountKinds.SAVINGS)]
 public record AccountDetails(
     Guid Id,
     [property: NotSensitive] string Name,
@@ -24,6 +25,12 @@ public record AccountDetails(
     [property: Sensitive] string? BankAccountDigits = null,
     bool IsClosed = false)
 {
+    /// <summary>
+    /// Возвращает или инициализирует номера договоров, по которым импорт узнаёт счёт, либо <see langword="null"/>, если их нет.
+    /// </summary>
+    [Sensitive]
+    public IReadOnlyList<string>? ContractNumbers { get; init; }
+
     /// <summary>
     /// Возвращает признак того, что на счёте лежат деньги пользователя, а не банка, и стоимость счёта входит в общий остаток целиком.
     /// </summary>

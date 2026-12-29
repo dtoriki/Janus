@@ -136,6 +136,8 @@ public partial class SensitiveFieldsTests
     [InlineData(nameof(MoneyTimeline))]
     [InlineData(nameof(OperationList))]
     [InlineData(nameof(BrokerageSummary))]
+    [InlineData(nameof(SavingsFields))]
+    [InlineData(nameof(SavingsSummary))]
     [InlineData(nameof(HoldingList))]
     [InlineData(nameof(OperationForm))]
     [InlineData(nameof(TradeList))]
@@ -162,6 +164,8 @@ public partial class SensitiveFieldsTests
     [InlineData(nameof(MoneyTimeline))]
     [InlineData(nameof(OperationList))]
     [InlineData(nameof(BrokerageSummary))]
+    [InlineData(nameof(SavingsFields))]
+    [InlineData(nameof(SavingsSummary))]
     [InlineData(nameof(HoldingList))]
     [InlineData(nameof(OperationForm))]
     [InlineData(nameof(TradeList))]
@@ -226,6 +230,16 @@ public partial class SensitiveFieldsTests
 
         SecurityDetails security = new(Guid.NewGuid(), "CODE", "Бумага", SecurityKind.Share, 1m);
         BrokerageAccountDetails brokerage = new(_account, "Брокерский", 0m, AMOUNT) { SecuritiesValue = AMOUNT, SecuritiesCost = 1777m, Deposited = AMOUNT, UnknownTrades = AMOUNT };
+        SavingsAccountDetails savings = new(_account, "Копилка", 0m, AMOUNT)
+        {
+            Rate = 15m,
+            RateLimit = AMOUNT,
+            BaseRate = 7m,
+            CurrentRate = 15m,
+            LastPayment = new InterestPayment(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30), AMOUNT, 15m),
+            InterestTotal = AMOUNT,
+            ExpectedInterest = AMOUNT,
+        };
         TradeDetails trade = new(Guid.NewGuid(), TradeKind.Sell, _today, security, 777, AMOUNT, AMOUNT, true, AMOUNT);
         AccountValue[] values = [new AccountValue(_today.AddDays(-1), AMOUNT, 0m), new AccountValue(_today, 1777m, 0m)];
         OperationFormOptions form = new()
@@ -248,6 +262,8 @@ public partial class SensitiveFieldsTests
             nameof(MoneyTimeline) => (typeof(MoneyTimeline), new() { ["Balances"] = balances, ["Operations"] = operations, ["Accounts"] = accounts, ["Today"] = _today }),
             nameof(OperationList) => (typeof(OperationList), new() { ["Operations"] = operations, ["Accounts"] = accounts, ["Today"] = _today }),
             nameof(BrokerageSummary) => (typeof(BrokerageSummary), new() { ["Account"] = brokerage, ["Today"] = _today }),
+            nameof(SavingsFields) => (typeof(SavingsFields), new() { ["Input"] = new SavingsAccountInput(savings) }),
+            nameof(SavingsSummary) => (typeof(SavingsSummary), new() { ["Account"] = savings, ["Today"] = _today }),
             nameof(HoldingList) => (typeof(HoldingList), new() { ["Holdings"] = new[] { new HoldingDetails(security, 777, AMOUNT) } }),
             nameof(OperationForm) => (typeof(OperationForm), new() { ["FormId"] = "form", ["Options"] = form }),
             nameof(TradeList) => (typeof(TradeList), new() { ["Trades"] = new[] { trade }, ["Today"] = _today }),

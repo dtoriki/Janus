@@ -83,6 +83,11 @@ public sealed class AccountsController : BudgetController
             return Refuse(reason);
         }
 
+        if (await _writer.ValidateContractsAsync(UserId, null, request, cancellationToken).ConfigureAwait(false) is { } obstacle)
+        {
+            return Refuse(obstacle);
+        }
+
         return await _writer.CreateAccountAsync(UserId, request, cancellationToken).ConfigureAwait(false);
     }
 

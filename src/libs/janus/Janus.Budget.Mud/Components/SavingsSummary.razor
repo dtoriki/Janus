@@ -1,0 +1,36 @@
+@namespace Janus.Budget.Mud.Components
+@inherits BudgetComponentBase
+
+<section class="budget-summary" aria-label="@Localizer[BudgetMudTexts.SAVINGS_SUMMARY]">
+    <dl class="budget-summary__sums">
+        <div>
+            <dt>@Localizer[BudgetMudTexts.RATE]</dt>
+            <dd>@(Account.CurrentRate is null ? Localizer[BudgetMudTexts.RATE_UNKNOWN] : BudgetLabels.FormatRate(Account.CurrentRate.Value))</dd>
+            @if (RateNote is not null)
+            {
+                <dd class="budget-summary__note"><JanusMaskedText Text="@RateNote" /></dd>
+            }
+        </div>
+        <div>
+            <dt>@Localizer[BudgetMudTexts.EXPECTED_INTEREST, BudgetLabels.GetMonth(Today)]</dt>
+            <dd><JanusMaskedText Text="@ExpectedText" /></dd>
+            @if (Account.ExpectedInterest is not null)
+            {
+                <dd class="budget-summary__note">@BudgetLabels.GetDate(Localizer, BudgetLabels.GetMonthEnd(Today), Today)</dd>
+            }
+        </div>
+        <div>
+            <dt>@Localizer[BudgetMudTexts.LAST_INTEREST]</dt>
+            <dd><JanusMaskedText Text="@(Account.LastPayment is null ? Localizer[BudgetMudTexts.NO_INTEREST] : MoneyText.Format(Account.LastPayment.Amount))" /></dd>
+            @if (Account.LastPayment is not null)
+            {
+                <dd class="budget-summary__note">@BudgetLabels.GetDate(Localizer, Account.LastPayment.PaidOn, Today)</dd>
+            }
+        </div>
+        <div>
+            <dt>@Localizer[BudgetMudTexts.INTEREST_TOTAL]</dt>
+            <dd><JanusMaskedText Text="@MoneyText.Format(Account.InterestTotal)" /></dd>
+            <dd class="budget-summary__note">@Localizer[BudgetMudTexts.INTEREST_TOTAL_NOTE]</dd>
+        </div>
+    </dl>
+</section>

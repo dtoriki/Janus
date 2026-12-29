@@ -66,4 +66,13 @@
   <data name="MaskShow" xml:space="preserve">
     <value>Show personal data</value>
   </data>
+  <data name="CarouselInvalid" xml:space="preserve">
+    <value>check the fields</value>
+  </data>
+  <data name="CarouselPrevious" xml:space="preserve">
+    <value>Previous card</value>
+  </data>
+  <data name="CarouselNext" xml:space="preserve">
+    <value>Next card</value>
+  </data>
 </root>

@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Janus.Budget.Data.FluentConfigurations;
 
 /// <summary>
-/// Конфигурация таблицы кредитных счетов, указанных для договоров.
+/// Конфигурация таблицы счетов, указанных для договоров.
 /// </summary>
 /// <exception cref="ArgumentNullException"/>
 public sealed class ContractAccountConfiguration : IEntityTypeConfiguration<ContractAccountEntity>

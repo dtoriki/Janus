@@ -41,6 +41,7 @@ internal static partial class AlfaBankStatement
     private const string KIND_INCOME = "Пополнение";
     private const string DATE_FORMAT = "dd.MM.yyyy";
     private const string CONTRACT_DATE_FORMAT = "ddMMyy";
+    private const string CONTRACT_LONG_DATE_FORMAT = "dd.MM.yyyy";
     private const decimal ROUNDING_ERROR = 0.000001m;
 
     private static readonly string[] _requiredColumns =
@@ -85,7 +86,7 @@ internal static partial class AlfaBankStatement
             }
 
             StatementOperation operation = ParseOperation(row, number, repeats);
-            AddAccount(accounts, operation.AccountNumber, row);
+            AddAccount(accounts, operation, row);
             operations.Add(operation);
         }
 
@@ -147,6 +148,29 @@ internal static partial class AlfaBankStatement
         return description is not null && RepaymentRecord().IsMatch(description);
     }
 
+    // Возвращает то, что банк написал о выплате процентов, или null, если это не она. Проценты по вкладам и кредитам называются иначе.
+    internal static BankInterest? FindInterest(string? description)
+    {
+        if (description is null || Interest().Match(description) is not { Success: true } interest)
+        {
+            return null;
+        }
+
+        InterestBasis? basis = interest.Groups[1].Value.ToUpperInvariant() switch
+        {
+            "ЕЖЕДНЕВНЫЙ" => InterestBasis.DailyBalance,
+            "МИНИМАЛЬНЫЙ" => InterestBasis.MonthlyMinimum,
+            _ => null,
+        };
+        Match month = InterestMonth().Match(description);
+        Match rate = InterestRate().Match(description);
+
+        return new BankInterest(
+            basis,
+            ParseOptionalDate($"01.{month.Groups[1].Value}", DATE_FORMAT),
+            rate.Success ? decimal.Parse(rate.Groups[1].Value.Replace(',', '.'), CultureInfo.InvariantCulture) : null);
+    }
+
     // Возвращает вид счёта, если его видно по номеру, иначе null.
     internal static string? FindKind(string number)
     {
@@ -155,19 +179,27 @@ internal static partial class AlfaBankStatement
         return number.StartsWith(BROKERAGE_PREFIX, StringComparison.Ordinal) ? AccountKinds.BROKERAGE : null;
     }
 
-    // Вид счёта банк отдельно не указывает, он виден только в названии счёта или карты. Достаточно одной строки с таким названием.
-    private static void AddAccount(Dictionary<string, BankAccount> accounts, string number, Dictionary<string, string> row)
+    /*
+     * Вид счёта банк отдельно не указывает. Накопительный виден по выплате процентов, остальные — по номеру и по названию счёта или карты.
+     * Достаточно одной такой строки.
+     */
+    private static void AddAccount(Dictionary<string, BankAccount> accounts, StatementOperation operation, Dictionary<string, string> row)
     {
+        string number = operation.AccountNumber;
         string name = row.GetValueOrDefault(ACCOUNT_NAME, string.Empty);
-        string? kind = FindKind(number, name, row.GetValueOrDefault(CARD_NAME, string.Empty));
+        BankInterest? interest = operation.Kind == OperationKind.Income ? FindInterest(row[DESCRIPTION]) : null;
+        string? kind = FindKind(number, name, row.GetValueOrDefault(CARD_NAME, string.Empty)) ?? (interest is null ? null : AccountKinds.SAVINGS);
+        SaveSavingsAccountRequest? settings = kind == AccountKinds.SAVINGS && interest?.Basis is { } basis
+            ? new SaveSavingsAccountRequest() { Basis = basis }
+            : null;
 
         if (!accounts.TryGetValue(number, out BankAccount? account))
         {
-            accounts.Add(number, new BankAccount(name, kind));
+            accounts.Add(number, new BankAccount(name, kind, settings));
         }
         else if (account.Kind is null && kind is not null)
         {
-            accounts[number] = account with { Kind = kind };
+            accounts[number] = account with { Kind = kind, Settings = settings };
         }
     }
 
@@ -243,7 +275,12 @@ internal static partial class AlfaBankStatement
     private static StatementRowText CreateRow(Dictionary<string, string> row, string description)
     {
         string text = Spaces().Replace(WebUtility.HtmlDecode(description), " ").Trim();
+        string? comment = Cut(row.GetValueOrDefault(COMMENT), BudgetLimits.STATEMENT_TEXT_MAX_LENGTH);
         (string? contractNumber, DateOnly? contractDate) = FindContract(text);
+        if (contractNumber is null && comment is not null)
+        {
+            (contractNumber, contractDate) = FindContract(comment);
+        }
 
         return new StatementRowText()
         {
@@ -257,7 +294,7 @@ internal static partial class AlfaBankStatement
             Category = GetName(CATEGORY),
             Cashback = ParseCashback(row.GetValueOrDefault(CASHBACK)),
             CashbackUnit = GetName(CASHBACK_UNIT),
-            Comment = Cut(row.GetValueOrDefault(COMMENT), BudgetLimits.STATEMENT_TEXT_MAX_LENGTH),
+            Comment = comment,
             ContractNumber = contractNumber,
             ContractDate = contractDate,
         };
@@ -268,13 +305,13 @@ internal static partial class AlfaBankStatement
         }
     }
 
-    // Возвращает номер договора и день его заключения, если банк назвал их в описании.
-    internal static (string? Number, DateOnly? Date) FindContract(string description)
+    // Возвращает номер договора и день его заключения, если они названы в тексте.
+    internal static (string? Number, DateOnly? Date) FindContract(string text)
     {
-        Match match = Contract().Match(description);
+        Match match = Contract().Match(text);
 
         return match.Success && match.Groups[1].Length <= BudgetLimits.CONTRACT_NUMBER_MAX_LENGTH
-            ? (match.Groups[1].Value, ParseOptionalDate(match.Groups[2].Value, CONTRACT_DATE_FORMAT))
+            ? (match.Groups[1].Value, ParseOptionalDate(match.Groups[2].Value, match.Groups[2].Value.Contains('.') ? CONTRACT_LONG_DATE_FORMAT : CONTRACT_DATE_FORMAT))
             : (null, null);
     }
 
@@ -361,8 +398,8 @@ internal static partial class AlfaBankStatement
     [GeneratedRegex(@"\bсч[её]та?\s*№?\s*(\d{20})(?!\d)", RegexOptions.IgnoreCase)]
     private static partial Regex AccountReference();
 
-    // В номере договора есть хотя бы одна цифра. День заключения записан слитно, например 010224.
-    [GeneratedRegex(@"\bдог(?:\.|овор[а-я]*)\s*№?\s*((?=\S*\d)[\w/-]{5,})(?:\s+от\s+(\d{6})\b)?", RegexOptions.IgnoreCase)]
+    // В номере договора есть хотя бы одна цифра. День заключения записан слитно, например 010224, или через точки.
+    [GeneratedRegex(@"\bдог(?:\.|овор[а-я]*)\s*(?:№\s*|N\s+)?((?=\S*\d)[\w/-]{5,})(?:\s+от\s+(\d{6}|\d{2}\.\d{2}\.\d{4})\b)?", RegexOptions.IgnoreCase)]
     private static partial Regex Contract();
 
     [GeneratedRegex(@"между своими счетами|копилк[аиу]|брокерского сч[её]та", RegexOptions.IgnoreCase)]
@@ -382,6 +419,15 @@ internal static partial class AlfaBankStatement
 
     [GeneratedRegex(@"кредит|без\s*(%|процент)", RegexOptions.IgnoreCase)]
     private static partial Regex CreditName();
+
+    [GeneratedRegex(@"^\s*выплата\s+процентов\s+на\s+(\w+)\s+остаток", RegexOptions.IgnoreCase)]
+    private static partial Regex Interest();
+
+    [GeneratedRegex(@"\bза\s+(\d{2}\.\d{4})\b", RegexOptions.IgnoreCase)]
+    private static partial Regex InterestMonth();
+
+    [GeneratedRegex(@"\bставке\s+(\d{1,2}(?:[.,]\d{1,2})?)\s*%", RegexOptions.IgnoreCase)]
+    private static partial Regex InterestRate();
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex Spaces();

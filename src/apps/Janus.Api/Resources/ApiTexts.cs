@@ -18,7 +18,12 @@ public sealed class ApiTexts
     internal const string NOT_ENOUGH_SECURITIES = "NotEnoughSecurities";
     internal const string CREDIT_LIMIT_INVALID = "CreditLimitInvalid";
     internal const string GRACE_PERIOD_INVALID = "GracePeriodInvalid";
+    internal const string SAVINGS_RATE_INVALID = "SavingsRateInvalid";
+    internal const string SAVINGS_BASIS_FIXED = "SavingsBasisFixed";
+    internal const string SAVINGS_LIMIT_INVALID = "SavingsLimitInvalid";
     internal const string BANK_ACCOUNT_DIGITS_INVALID = "BankAccountDigitsInvalid";
+    internal const string CONTRACT_NUMBER_INVALID = "ContractNumberInvalid";
+    internal const string CONTRACT_NUMBER_TAKEN = "ContractNumberTaken";
     internal const string AMOUNT_INVALID = "AmountInvalid";
     internal const string DATE_REQUIRED = "DateRequired";
     internal const string CATEGORY_KIND_INVALID = "CategoryKindInvalid";

@@ -483,6 +483,15 @@
   <data name="BankDigitsHint" xml:space="preserve">
     <value>They identify the account when you import a statement.</value>
   </data>
+  <data name="FieldContracts" xml:space="preserve">
+    <value>Contract number</value>
+  </data>
+  <data name="ContractsHint" xml:space="preserve">
+    <value>Import uses it to recognize money coming from this account, or repayments if it is a credit account. Separate several numbers with commas.</value>
+  </data>
+  <data name="ContractsError" xml:space="preserve">
+    <value>5 to 40 letters and digits, including at least one digit.</value>
+  </data>
   <data name="BankDigitsError" xml:space="preserve">
     <value>Digits only, no more than four.</value>
   </data>
@@ -1004,5 +1013,95 @@
   </data>
   <data name="Close" xml:space="preserve">
     <value>Close</value>
+  </data>
+  <data name="KindSavings" xml:space="preserve">
+    <value>Savings</value>
+  </data>
+  <data name="InterestBasis" xml:space="preserve">
+    <value>Interest is calculated</value>
+  </data>
+  <data name="BasisDaily" xml:space="preserve">
+    <value>On the daily balance</value>
+  </data>
+  <data name="BasisMinimum" xml:space="preserve">
+    <value>On the monthly minimum</value>
+  </data>
+  <data name="InterestDaily" xml:space="preserve">
+    <value>Interest is calculated on the daily balance</value>
+  </data>
+  <data name="InterestMinimum" xml:space="preserve">
+    <value>Interest is calculated on the lowest balance of the month</value>
+  </data>
+  <data name="InterestBasisError" xml:space="preserve">
+    <value>Choose which balance earns interest. You can’t change this later.</value>
+  </data>
+  <data name="FieldRate" xml:space="preserve">
+    <value>Annual rate, %</value>
+  </data>
+  <data name="RatePlaceholder" xml:space="preserve">
+    <value>Same as in the last payout</value>
+  </data>
+  <data name="RateError" xml:space="preserve">
+    <value>Enter a rate up to 100%, for example 8.75</value>
+  </data>
+  <data name="FieldRateLimit" xml:space="preserve">
+    <value>Applies up to, ₽</value>
+  </data>
+  <data name="RateLimitPlaceholder" xml:space="preserve">
+    <value>No limit</value>
+  </data>
+  <data name="RateLimitError" xml:space="preserve">
+    <value>Enter the amount the rate applies up to</value>
+  </data>
+  <data name="FieldBaseRate" xml:space="preserve">
+    <value>Above it, % a year</value>
+  </data>
+  <data name="BaseRatePlaceholder" xml:space="preserve">
+    <value>For example, 5</value>
+  </data>
+  <data name="SavingsSummary" xml:space="preserve">
+    <value>Account interest</value>
+  </data>
+  <data name="Rate" xml:space="preserve">
+    <value>Rate</value>
+  </data>
+  <data name="RateUnknown" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="RateOwnNote" xml:space="preserve">
+    <value>set in the account settings</value>
+  </data>
+  <data name="RateMonthNote" xml:space="preserve">
+    <value>for {0}</value>
+  </data>
+  <data name="RateLimitNote" xml:space="preserve">
+    <value>up to {0}, {1} above</value>
+  </data>
+  <data name="ExpectedInterest" xml:space="preserve">
+    <value>Expected for {0}</value>
+  </data>
+  <data name="Approximately" xml:space="preserve">
+    <value>≈ {0}</value>
+  </data>
+  <data name="InterestPaid" xml:space="preserve">
+    <value>Already paid</value>
+  </data>
+  <data name="LastInterest" xml:space="preserve">
+    <value>Last payout</value>
+  </data>
+  <data name="NoInterest" xml:space="preserve">
+    <value>None yet</value>
+  </data>
+  <data name="InterestTotal" xml:space="preserve">
+    <value>Interest received</value>
+  </data>
+  <data name="InterestTotalNote" xml:space="preserve">
+    <value>from imported statements</value>
+  </data>
+  <data name="SavingsNote" xml:space="preserve">
+    <value>about {1} due {0}</value>
+  </data>
+  <data name="ImportAccounts" xml:space="preserve">
+    <value>Statement accounts</value>
   </data>
 </root>

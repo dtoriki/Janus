@@ -1,0 +1,46 @@
+@namespace Janus.Mud.Components
+@typeparam TItem where TItem : notnull
+@inherits LocalizedComponentBase<JanusMudTexts>
+@implements IAsyncDisposable
+
+<div class="janus-carousel" @ref="_root">
+    @if (Items.Count > 1)
+    {
+        <div class="janus-carousel__tabs" role="tablist" aria-label="@Label" @onkeydown="OnKeyDownAsync">
+            @for (int i = 0; i < Items.Count; i++)
+            {
+                int index = i;
+                <button @key="Items[index]" @ref="_tabs[index]" type="button" role="tab" id="@GetTabId(index)" class="janus-carousel__tab" aria-controls="@GetSlideId(index)" aria-selected="@(index == Current ? "true" : "false")" tabindex="@(index == Current ? 0 : -1)" @onclick="@(() => SelectAsync(index))">
+                    @TabContent(Items[index])
+                    @if (IsInvalid?.Invoke(Items[index]) == true)
+                    {
+                        <span class="janus-carousel__mark" role="img" aria-label="@Localizer[JanusMudTexts.CAROUSEL_INVALID]">!</span>
+                    }
+                </button>
+            }
+        </div>
+    }
+    <div class="janus-carousel__body">
+        <div class="janus-carousel__stage" @ontouchstart="OnTouchStart" @ontouchend="OnTouchEndAsync">
+            @for (int i = 0; i < Items.Count; i++)
+            {
+                int index = i;
+                <div @key="Items[index]" id="@GetSlideId(index)" class="@($"janus-carousel__slide janus-carousel__slide--{GetPosition(index)}")" role="@(Items.Count > 1 ? "tabpanel" : null)" aria-labelledby="@(Items.Count > 1 ? GetTabId(index) : null)" aria-hidden="@(index == Current ? null : "true")">
+                    <div class="janus-carousel__content" inert="@(index != Current)">@ChildContent(Items[index])</div>
+                    @if (Math.Abs(index - Current) == 1)
+                    {
+                        <button type="button" class="janus-carousel__cover" tabindex="-1" @onclick="@(() => SelectAsync(index))"></button>
+                    }
+                </div>
+            }
+        </div>
+        @if (Items.Count > 1)
+        {
+            <div class="janus-carousel__arrows">
+                <button type="button" class="janus-carousel__arrow janus-carousel__arrow--previous" aria-label="@Localizer[JanusMudTexts.CAROUSEL_PREVIOUS]" aria-disabled="@(Current == 0 ? "true" : "false")" @onclick="@(() => SelectAsync(Current - 1))"><MudIcon Icon="@Icons.Material.Filled.ChevronLeft" /></button>
+                <span class="janus-carousel__counter">@(Current + 1) / @Items.Count</span>
+                <button type="button" class="janus-carousel__arrow janus-carousel__arrow--next" aria-label="@Localizer[JanusMudTexts.CAROUSEL_NEXT]" aria-disabled="@(Current == Items.Count - 1 ? "true" : "false")" @onclick="@(() => SelectAsync(Current + 1))"><MudIcon Icon="@Icons.Material.Filled.ChevronRight" /></button>
+            </div>
+        }
+    </div>
+</div>

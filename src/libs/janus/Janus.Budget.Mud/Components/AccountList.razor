@@ -54,6 +54,10 @@ else
                         {
                             <small><JanusMaskedText Text="@BudgetLabels.GetBrokerage(Localizer, Mask, brokerage)" /></small>
                         }
+                        else if (account is SavingsAccountDetails savings)
+                        {
+                            <small><JanusMaskedText Text="@BudgetLabels.GetSavings(Localizer, Mask, savings, Today)" /></small>
+                        }
                     </button>
                 </li>
             }

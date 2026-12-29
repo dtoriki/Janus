@@ -19,7 +19,7 @@ internal sealed record StatementOperation(
     public required StatementRowText Row { get; init; }
 }
 
-// Остальные данные строки, какими их дал банк. Пустая ячейка — null. Договор банк называет в описании.
+// Остальные данные строки, какими их дал банк. Пустая ячейка — null. Договор банк называет в описании или в комментарии.
 internal sealed record StatementRowText
 {
     public string? AccountName { get; init; }

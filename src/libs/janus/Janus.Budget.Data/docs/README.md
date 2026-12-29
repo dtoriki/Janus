@@ -37,7 +37,7 @@
 
 Классы:
 
-- `JanusBudgetContext` — контекст с таблицами `accounts`, `credit_accounts`, `brokerage_accounts`, `categories`, `contract_accounts`, `mccs`, `operations`, `repayment_records`, `securities`, `security_prices`, `statement_rows` и `trades`. Схема задана константой `SCHEMA_NAME`.
+- `JanusBudgetContext` — контекст с таблицами `accounts`, `credit_accounts`, `brokerage_accounts`, `savings_accounts`, `categories`, `contract_accounts`, `mccs`, `operations`, `repayment_records`, `securities`, `security_prices`, `statement_rows` и `trades`. Схема задана константой `SCHEMA_NAME`.
 
 - `JanusBudgetDbConnection` — параметры подключения. Имя секции конфигурации по умолчанию — `JanusDb` (константа `SECTION_NAME`).
 
@@ -46,6 +46,8 @@
 - `CreditAccountEntity` — условия кредитного счёта: лимит, беспроцентный период и день, указанный вручную. Идентификатор совпадает с идентификатором счёта.
 
 - `BrokerageAccountEntity` — признак брокерского счёта. Идентификатор совпадает с идентификатором счёта.
+
+- `SavingsAccountEntity` — условия накопительного счёта: способ начисления процентов, ставка, её предельная сумма и ставка сверх предела. Идентификатор совпадает с идентификатором счёта.
 
 - `SecurityEntity` — запись справочника бумаг: код, вид, названия и ISIN.
 
@@ -60,10 +62,10 @@
 - `OperationEntity` — операция: владелец, вид, дата, сумма, счета, категория, название, номер неизвестного счёта, ключи импорта обеих сторон перевода, признак обработки банком и признак денег за сделку с бумагами.
 
 - `StatementRowEntity` — строка выписки в том виде, в каком её дал банк: счёт, карта, дни, статус, кэшбэк, описание и договор.
-- `ContractAccountEntity` — кредитный счёт, указанный для договора с банком.
+- `ContractAccountEntity` — счёт, указанный для договора с банком.
 - `RepaymentRecordEntity` — запись выписки кредитного счёта о погашении, которое уже есть среди операций: ключ импорта, сумма и операция.
 
-- `AccountConfiguration`, `CreditAccountConfiguration`, `BrokerageAccountConfiguration`, `CategoryConfiguration`, `ContractAccountConfiguration`, `MccConfiguration`, `OperationConfiguration`, `RepaymentRecordConfiguration`, `SecurityConfiguration`, `SecurityPriceConfiguration`, `StatementRowConfiguration`, `TradeConfiguration` — имена таблиц и столбцов, индексы и связи.
+- `AccountConfiguration`, `CreditAccountConfiguration`, `BrokerageAccountConfiguration`, `SavingsAccountConfiguration`, `CategoryConfiguration`, `ContractAccountConfiguration`, `MccConfiguration`, `OperationConfiguration`, `RepaymentRecordConfiguration`, `SecurityConfiguration`, `SecurityPriceConfiguration`, `StatementRowConfiguration`, `TradeConfiguration` — имена таблиц и столбцов, индексы и связи.
   Исключения: `ArgumentNullException`.
 
 - `DependencyInjection` — метод расширения `AddJanusBudgetData`.
@@ -81,6 +83,7 @@
 | Удаление счёта | По счёту есть операции | Запрещено внешним ключом |
 | Вид счёта | Есть запись в `credit_accounts` | Счёт кредитный, без неё — обычный |
 | Вид счёта | Есть запись в `brokerage_accounts` | Счёт брокерский |
+| Вид счёта | Есть запись в `savings_accounts` | Счёт накопительный |
 | Цена закрытия | Одна бумага и день | Не повторяется |
 | Условия кредита | Счёт удалён | Удаляются вместе с ним |
 | Удаление категории | У категории есть операции | Операции остаются без категории |

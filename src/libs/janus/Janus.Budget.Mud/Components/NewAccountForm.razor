@@ -40,6 +40,10 @@
             {
                 <CreditFields Input="_kinds.Credit" InputChanged="StateHasChanged" Balance="Balance" Today="Today" IsDebtOlderThanOperations="true" IsChecked="_isChecked" />
             }
+            @if (_kinds.Selected == _kinds.Savings)
+            {
+                <SavingsFields Input="_kinds.Savings" IsChecked="_isChecked" />
+            }
             @if (_failure is not null)
             {
                 <p class="budget-form__error" role="alert">@_failure</p>

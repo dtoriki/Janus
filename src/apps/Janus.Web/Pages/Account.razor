@@ -74,6 +74,10 @@ else
             {
                 <CreditSummary Account="credit" Today="_today" />
             }
+            @if (_account is SavingsAccountDetails savings)
+            {
+                <SavingsSummary Account="savings" Today="_today" />
+            }
             @if (_account is BrokerageAccountDetails brokerage)
             {
                 <BrokerageSummary Account="brokerage" Today="_today" />

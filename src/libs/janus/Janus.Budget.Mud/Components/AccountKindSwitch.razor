@@ -1,9 +1,9 @@
 @namespace Janus.Budget.Mud.Components
 @inherits BudgetComponentBase
 
-<div class="budget-segments" role="group" aria-label="@Localizer[BudgetMudTexts.ACCOUNT_KIND]">
+<div class="budget-segments budget-segments--kinds" role="group" aria-label="@Localizer[BudgetMudTexts.ACCOUNT_KIND]">
     @foreach (AccountKindInput kind in Kinds)
     {
         <button @key="kind" type="button" aria-pressed="@(kind == Value ? "true" : "false")" @onclick="@(() => ValueChanged.InvokeAsync(kind))">@Localizer[kind.NameLabel]</button>
     }
-</div>
+</div>

@@ -106,7 +106,7 @@ public sealed class StatementRowEntity
     public string? Comment { get; set; }
 
     /// <summary>
-    /// Возвращает или задаёт номер договора, который назван в описании.
+    /// Возвращает или задаёт номер договора, который назван в описании или комментарии.
     /// </summary>
     public string? ContractNumber { get; set; }
 
