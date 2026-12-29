@@ -780,6 +780,9 @@
   <data name="TradeAffectsMoneyHint" xml:space="preserve">
     <value>Выключите, если бумаги появились раньше, чем вы начали вести счёт в Janus.</value>
   </data>
+  <data name="TradeShortage" xml:space="preserve">
+    <value>На счёте не хватает {0}. Сохранить сделку можно, а пополнение добавить позже.</value>
+  </data>
   <data name="PeriodOpeningFree" xml:space="preserve">
     <value>Свободно в начале</value>
   </data>

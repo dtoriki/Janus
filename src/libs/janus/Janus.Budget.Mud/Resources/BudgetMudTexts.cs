@@ -213,6 +213,7 @@ public sealed class BudgetMudTexts
     internal const string TRADE_BOND_HINT = "TradeBondHint";
     internal const string TRADE_AFFECTS_MONEY = "TradeAffectsMoney";
     internal const string TRADE_AFFECTS_MONEY_HINT = "TradeAffectsMoneyHint";
+    internal const string TRADE_SHORTAGE = "TradeShortage";
     internal const string VIEW_GROUP = "ViewGroup";
     internal const string VIEW_FLOW = "ViewFlow";
     internal const string VIEW_TIME = "ViewTime";
