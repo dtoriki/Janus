@@ -21,6 +21,8 @@
   </Folder>
   <Folder Name="/src/" />
   <Folder Name="/src/apps/">
+    <File Path="src/apps/Directory.Build.props" />
+    <File Path="src/apps/Directory.Build.targets" />
     <Project Path="src/apps/Janus.Api/Janus.Api.csproj" />
     <Project Path="src/apps/Janus.Api.Auth/Janus.Api.Auth.csproj" />
     <Project Path="src/apps/Janus.AppHost/Janus.AppHost.csproj" />
