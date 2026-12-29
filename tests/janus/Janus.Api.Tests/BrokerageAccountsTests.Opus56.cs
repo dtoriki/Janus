@@ -133,6 +133,33 @@ public partial class BrokerageAccountsTests
     }
 
     /*
+     * Этот тест проверяет, что без последней цены у каждой бумаги берётся её собственная последняя цена закрытия,
+     * а бумага с последней ценой оценена по ней.
+     */
+    [Theory(Timeout = TestTimeouts.DATABASE)]
+    [InlineData(false, 1000)]
+    [InlineData(true, 1200)]
+    public async Task GetAccounts_UsesLastCloseOfEachSecurity(bool hasQuote, decimal expected)
+    {
+        // Arrange
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        await using ApiFixture api = await StartAsync(cancellationToken);
+        Guid id = await CreateAccountAsync(api, 0m, cancellationToken);
+        await AddTradesAsync(api, id, _shareId, "12-01:10:500:0:*", cancellationToken);
+        await AddTradesAsync(api, id, _fundId, "12-01:100:200:0:*", cancellationToken);
+        await AddClosesAsync(api, _shareId, "12-02:60 12-10:70", cancellationToken);
+        await AddClosesAsync(api, _fundId, "12-03:2 12-08:3", cancellationToken);
+        Quote[] quotes = hasQuote ? [new Quote("SHARE", 90m, 0m, 70m, _pricedAt)] : [];
+        await api.Quotes.SaveAsync(quotes, cancellationToken);
+
+        // Act
+        BrokerageAccountDetails account = await GetAccountAsync(api, cancellationToken);
+
+        // Assert
+        Assert.Equal(expected, account.SecuritiesValue);
+    }
+
+    /*
      * Этот тест проверяет сводку счёта: стоимость и потраченное складываются по всем бумагам.
      */
     [Fact(Timeout = TestTimeouts.DATABASE)]
@@ -180,6 +207,34 @@ public partial class BrokerageAccountsTests
 
         // Assert
         Assert.Equal(expected, string.Join(' ', values.Select(value => Format($"{value.Date:MM-dd}:{value.Money:0.##}+{value.Securities:0.##}"))));
+    }
+
+    /*
+     * Этот тест проверяет цены нескольких бумаг: у каждой в начале периода действует её собственная последняя цена до него,
+     * цена первого дня периода её заменяет, а бумага без цен до периода стоит столько, сколько заплачено. Цены после периода не нужны.
+     */
+    [Theory(Timeout = TestTimeouts.DATABASE)]
+    [InlineData("12-02:60 12-05:70 12-09:80", "12-03:3", "12-10:1100 12-11:1100")]
+    [InlineData("12-02:60 12-10:90", "12-03:3 12-08:4", "12-10:1300 12-11:1300")]
+    [InlineData("12-09:80", "", "12-10:1000 12-11:1000")]
+    [InlineData("12-09:80", "12-11:5", "12-10:1000 12-11:1300")]
+    [InlineData("", "12-04:3 12-09:6 12-12:9", "12-10:1100 12-11:1100")]
+    public async Task GetValues_UsesLastCloseBeforePeriodOfEachSecurity(string shareCloses, string fundCloses, string expected)
+    {
+        // Arrange
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        await using ApiFixture api = await StartAsync(cancellationToken);
+        Guid id = await CreateAccountAsync(api, 0m, cancellationToken);
+        await AddTradesAsync(api, id, _shareId, "12-01:10:500:0:*", cancellationToken);
+        await AddTradesAsync(api, id, _fundId, "12-01:100:200:0:*", cancellationToken);
+        await AddClosesAsync(api, _shareId, shareCloses, cancellationToken);
+        await AddClosesAsync(api, _fundId, fundCloses, cancellationToken);
+
+        // Act
+        AccountValue[] values = await api.GetAsync<AccountValue[]>($"/api/accounts/{id}/values?from=2026-12-10&to=2026-12-11", cancellationToken);
+
+        // Assert
+        Assert.Equal(expected, string.Join(' ', values.Select(value => Format($"{value.Date:MM-dd}:{value.Securities:0.##}"))));
     }
 
     /*

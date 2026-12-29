@@ -130,11 +130,7 @@ internal sealed class Portfolio
             return prices;
         }
 
-        IAsyncEnumerable<SecurityPriceEntity> closes = _context.SecurityPrices
-            .AsNoTracking()
-            .Where(price => missing.Contains(price.SecurityId)
-                && price.Date == _context.SecurityPrices.Where(other => other.SecurityId == price.SecurityId).Max(other => other.Date))
-            .AsAsyncEnumerable();
+        IAsyncEnumerable<SecurityPriceEntity> closes = GetLastCloses(missing, _context.SecurityPrices).AsNoTracking().AsAsyncEnumerable();
         await foreach (SecurityPriceEntity close in closes.WithCancellation(cancellationToken).ConfigureAwait(false))
         {
             prices.Add(
@@ -159,6 +155,26 @@ internal sealed class Portfolio
             .Where(trade => trade.UserId == userId && trade.Date <= to && (accountId == null || trade.AccountId == accountId));
     }
 
+    /*
+     * Последняя из указанных цен каждой бумаги. Запрос начинается с бумаг, чтобы база искала последний день один раз на бумагу:
+     * в условии на саму цену она искала бы его для каждой строки истории.
+     */
+    private IQueryable<SecurityPriceEntity> GetLastCloses(Guid[] securityIds, IQueryable<SecurityPriceEntity> closes)
+    {
+        return _context.Securities
+            .Where(security => securityIds.Contains(security.Id))
+            .Select(security => new
+            {
+                SecurityId = security.Id,
+                Date = closes.Where(price => price.SecurityId == security.Id).Max(price => (DateOnly?)price.Date),
+            })
+            .Join(
+                _context.SecurityPrices,
+                last => last,
+                price => new { price.SecurityId, Date = (DateOnly?)price.Date },
+                (_, price) => price);
+    }
+
     // Кроме цен за период нужна последняя цена до него: она действует, пока нет следующей.
     private async Task<Dictionary<Guid, SortedList<DateOnly, decimal>>> GetPriceHistoryAsync(
         TradeEntity[] trades,
@@ -171,13 +187,9 @@ internal sealed class Portfolio
         Dictionary<Guid, SortedList<DateOnly, decimal>> prices = ids.ToDictionary(id => id, _ => new SortedList<DateOnly, decimal>());
 
         IAsyncEnumerable<SecurityPriceEntity> closes = _context.SecurityPrices
+            .Where(price => ids.Contains(price.SecurityId) && price.Date >= from && price.Date <= to)
+            .Concat(GetLastCloses(ids, _context.SecurityPrices.Where(price => price.Date < from)))
             .AsNoTracking()
-            .Where(price => ids.Contains(price.SecurityId)
-                && price.Date <= to
-                && (price.Date >= from
-                    || price.Date == _context.SecurityPrices
-                        .Where(other => other.SecurityId == price.SecurityId && other.Date < from)
-                        .Max(other => other.Date)))
             .OrderBy(price => price.Date)
             .AsAsyncEnumerable();
         await foreach (SecurityPriceEntity close in closes.WithCancellation(cancellationToken).ConfigureAwait(false))
