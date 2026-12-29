@@ -89,9 +89,13 @@ builder.ConfigureNpgsqlDbContextOptionsBuilder(connectionStringOptions, callback
 
 Привязывает секцию конфигурации к опциям подключения и регистрирует их как singleton.
 
+**Вход / ранние выходы:** готовая строка `ConnectionStrings:<имя секции>` важнее секции. Из секции в неё добавляются
+только `UsePooling`, `MinPoolSize`, `MaxPoolSize` и `Timeout`, если в самой строке их нет.
+
 **Исключения:**
 
 - `ArgumentNullException` — если конфигурация равна `null`.
+- `ArgumentException` — если готовая строка или добавляемый в неё параметр содержит недопустимое значение.
 - `InvalidOperationException` — если запрошенная секция отсутствует.
 
 #### TryConfigureNpgsqlContext(IServiceCollection)
@@ -115,6 +119,9 @@ builder.ConfigureNpgsqlDbContextOptionsBuilder(connectionStringOptions, callback
 | История миграций | `migrationsHistorySchema` пустая или состоит из пробелов | Используется схема по умолчанию |
 | Повторная регистрация | Контекст уже зарегистрирован | Коллекция сервисов возвращается без изменений |
 | Строка подключения | Пустая или пробельная | Отказ на этапе настройки построителя |
+| Размер пула | Подключение задано готовой строкой | Действуют размеры пула из секции |
+| Общий пул | Строки подключения контекстов совпадают | Контексты одного приложения делят один пул |
+| Пул занят | Все `MaxPoolSize` соединений в работе | Запрос ждёт соединения до `Timeout` секунд |
 
 ---
 
@@ -149,6 +156,8 @@ builder.Services.TryConfigureNpgsqlContext<MyContext, MyDbConnection>(
 | Опции подключения равны `null` | Все методы настройки | `ArgumentNullException` |
 | Включён SSL, колбэк не передан | Оба `ConfigureNpgsqlDbContextOptionsBuilder` | `ArgumentNullException` |
 | Пустая строка подключения | `ConfigureNpgsqlDbContextOptionsBuilder(DbContextOptionsBuilder)` | `ArgumentException` |
+| Соединение не освободилось за `Timeout` | Открытие соединения | `NpgsqlException` |
+| Недопустимое значение в готовой строке | `AddNpgsqlConnectionStringOptions` | `ArgumentException` |
 | Секция конфигурации отсутствует | `AddNpgsqlConnectionStringOptions` | `InvalidOperationException` |
 | У контекста нет подходящего конструктора | `TryConfigureNpgsqlContext` | `InvalidOperationException` |
 
@@ -168,8 +177,8 @@ builder.Services.TryConfigureNpgsqlContext<MyContext, MyDbConnection>(
 
 ## Покрытие тестами
 
-Отдельный тестовый проект не создан: логика библиотеки состоит из конфигурационных вызовов EF Core
-и проверяется косвенно через интеграционные сценарии проектов-потребителей.
+Проект `Dtoriki.Data.Npgsql.Tests`: параметры пула в готовой строке подключения. Остальные вызовы настраивают
+EF Core и проверяются косвенно, через проекты, которые используют библиотеку.
 
 ---
 
@@ -177,6 +186,7 @@ builder.Services.TryConfigureNpgsqlContext<MyContext, MyDbConnection>(
 
 - Хранить строку подключения в пользовательских секретах или переменных окружения, а не в `appsettings.json`.
 - Наследовать `PostgresContextOptions` для каждой базы данных: имя типа задаёт имя секции конфигурации.
+- Держать сумму `MaxPoolSize` всех приложений и их экземпляров ниже `max_connections` сервера PostgreSQL.
 - Включать `UseSSL` в любой среде, где база данных доступна за пределами локальной машины.
 - Указывать имя сборки миграций явно, а не полагаться на сборку контекста.
 
